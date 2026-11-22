@@ -333,3 +333,9 @@ royaleapi.html SHA256: `1f15ac7e94bbc3213b4b00e7977c6b825e6989fdfcd4f40b356e2147
 s65-official.html SHA256: `08f723c8483d21369c7da9e859406e64b940045986274c39809a5c480d686fdc`.
 
 s65-musketeer.jpg SHA256: `ab10af735c64c47ff586f1e9ec096083d45d9adb40163b9ba885c2fcd6b89cf2`.
+
+## Seasons 67–88 audit (November 22, 2026)
+
+[Complete season review](SEASON_REVIEW.md) reconciles all 40 original updates / 570 deltas against 26 RoyaleAPI final/bonus/mid-season reports, two linked rework guides and 34 refreshed official reports. `history-season-reviews.js` is a separately guarded correction ledger, loaded before `history-model.js`; original imports and canonical observations stay intact. It adds 29 source-backed supplemental rows, including a separate uncertain-date July10,2025 bonus maintenance, and records source disagreements without silently replacing official final values.
+
+Per-stat quotes/percentages, reciprocal timing rates, units, dates, source links, Level11 normalization and affected forms are reviewed across all22seasons. Preview/launch adjustments and cast totals remain outside ordinary one-hit comparisons. Two absolute stat pairs remain level-unverified and hidden (Hero Wizard February23,2026; Lava Pups December1,2025). The complete review lists every resulting row, independent normalization controls, conflicts, date qualifications and all62source hashes. Ten bulk-review regression tests verify coverage, guards/idempotence, component scope, percentage arithmetic, date conflicts, missing records and comparison exclusions.

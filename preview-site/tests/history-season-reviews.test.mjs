@@ -1,0 +1,71 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import '../history-data.js';
+import '../history-verifications.js';
+import '../history-season-reviews.js';
+import '../one-shot-model.js';
+import '../history-model.js';
+const raw=HISTORY_DATA.updates.filter(u=>u.effectiveDate>='2025-01-01');
+const reviewed=raw.map(HistoryModel.verifiedUpdate);
+const patch=(date,name,stat,form)=>{const u=reviewed.filter(u=>(u.originalEffectiveDate||u.effectiveDate)===date).find(u=>u.changes.some(c=>c.cardName===name&&(!stat||c.stat===stat)&&(!form||c.formType===form)));assert.ok(u,`${date} ${name} ${stat}`);return [u,u.changes.find(c=>c.cardName===name&&(!stat||c.stat===stat)&&(!form||c.formType===form))];};
+const cards=JSON.parse(readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]).cards;
+const rows=OneShot.build(cards).rows;
+test('all 40 original updates / 570 deltas have guarded reviews and all 22 final reports are linked',()=>{
+ assert.equal(raw.length,40);assert.equal(raw.reduce((n,u)=>n+u.changes.length,0),570);
+ assert.equal(Object.keys(HISTORY_SEASON_REVIEWS.updates).length,40);
+ assert.deepEqual([...new Set(reviewed.map(u=>u.seasonReview.season))].sort((a,b)=>a-b),Array.from({length:22},(_,i)=>67+i));
+ for(const u of raw){const before=JSON.stringify(u),v=HistoryModel.verifiedUpdate(u);assert.equal(v.seasonReview.reviewedChanges,u.changes.length);assert.equal(JSON.stringify(u),before);assert.deepEqual(HistoryModel.verifiedUpdate(v),v);for(const c of u.changes){const r=HISTORY_SEASON_REVIEWS.updates[u.id].changes[c.id];assert.deepEqual(r.expected,[c.cardFormId,c.stat,c.before,c.after,c.unit]);assert.equal(r.patch.primaryEvidence.quote,c.quote);assert.match(r.patch.primaryEvidence.sourceHash,/^[a-f0-9]{64}$/);}}
+ for(let season=67;season<=88;season++)assert.ok(reviewed.some(u=>u.seasonReview.season===season&&u.reviewSources.some(url=>url.includes(`/season-${season}-balance`))));
+});
+test('guards refuse revised identities, values, units, stats, sources or dates',()=>{
+ for(const u of raw){const c=u.changes[0];for(const key of ['cardFormId','stat','before','after','unit']){const altered={...c,[key]:typeof c[key]==='number'?c[key]+1:String(c[key])+' changed'};const v=HistoryModel.verifiedUpdate({...u,changes:[altered]});assert.deepEqual(v.changes.find(x=>x.id===c.id),altered);}
+  assert.equal(HistoryModel.verifiedUpdate({...u,effectiveDate:'2020-01-01'}).seasonReview,undefined);
+  assert.equal(HistoryModel.verifiedUpdate({...u,sourceUrl:'https://example.com/'}).seasonReview,undefined);
+ }
+});
+test('stat-specific percentages and time/rate units agree across the complete review',()=>{
+ for(const u of reviewed)for(const c of u.changes){const p=HistoryModel.changePresentation(u,c);assert.ok(!JSON.stringify(p).includes('NaN'));if(c.presentationPercent!==undefined)assert.equal(p.percent,c.presentationPercent);if(c.presentationRate)assert.deepEqual(p.rate,c.presentationRate);if(c.unit==='seconds'&&c.presentationRate?.unit==='hits/sec'){assert.ok(c.before>0&&c.after>0);assert.ok(Math.abs(Number(p.rate.before)-1/c.before)<.001);assert.ok(Math.abs(Number(p.rate.after)-1/c.after)<.001);}}
+ const [u,c]=patch('2025-01-07','Spear Goblins','First Hit Time');assert.deepEqual([c.before,c.after],[.3,.4]);assert.equal(HistoryModel.changeCategory(u,c),'nerf');
+ const [ru,rc]=patch('2026-08-04','Rune Giant','Hitpoints');assert.equal(HistoryModel.changePresentation(ru,rc).percent,'+5.8%');assert.equal(HistoryModel.changeCategory(ru,rc),'buff');assert.match(rc.presentationNote,/-30%/);
+ const [cu,cc]=patch('2026-10-06','Elixir Collector','Production Speed');assert.deepEqual([cc.before,cc.after],[13,15]);assert.equal(HistoryModel.changePresentation(cu,cc).percent,'+15%');assert.equal(cc.presentationRate.percent,'-13.3%');
+});
+test('conflicts retain primary endpoints and expose both sources instead of silently choosing a secondary value',()=>{
+ for(const [date,name,stat,a,b] of [['2025-01-07','Royal Recruits','Charge Damage',273,266],['2025-07-07','Boss Bandit','Ability Cooldown',0,3],['2025-08-04','Witch','Heal per Skeleton',56,76],['2026-06-01','Rocket','Crown Tower Damage',371,342],['2026-08-04','Fire Spirit','Hitpoints',230,215]]){const [u,c]=patch(date,name,stat);assert.deepEqual([c.before,c.after],[a,b]);assert.ok(c.sourceConflict);assert.match(c.presentationNote,/RoyaleAPI/);assert.ok(u.reviewSources.includes(c.sourceConflict.sourceUrl));}
+ const [,c]=patch('2026-10-19','Skeletons','Spawn Spread');assert.deepEqual([c.before,c.after],[.4,.5]);assert.match(c.presentationNote,/radius0.53/);assert.ok(c.sourceConflict);
+});
+test('raw-value normalization is explicit; unexplained levels stay hidden',()=>{
+ for(const [date,name,stat,a,b] of [['2026-02-02','P.E.K.K.A','Heal Small',160,168],['2026-05-04','Giant Skeleton','Hitpoints',3617,3361],['2026-05-04','Giant Skeleton','Death Bomb Tower Damage',1070,688],['2026-05-04','Electro Giant','Reflected Tower Damage',128,97]]){const [u,c]=patch(date,name,stat);assert.deepEqual([c.before,c.after],[a,b]);assert.equal(c.levelReference,11);assert.ok(c.levelVerification);assert.ok(HistoryModel.level11Values(u,c));}
+ for(const [date,name,stat] of [['2026-02-23','Wizard','Tornado Crown Tower Damage'],['2025-12-01','Lava Hound','Lava Pup Hitpoints']]){const [u,c]=patch(date,name,stat);assert.equal(HistoryModel.level11Values(u,c),false);assert.match(c.presentationNote,/unverified/);}
+ const [,h]=patch('2026-08-04','Battle Healer','Heal Radius');assert.deepEqual([h.before,h.after,h.unit],[4,3,'tiles']);
+ const [,f]=patch('2025-08-06','Furnace','Hitpoints');assert.match(f.levelVerification.imageSha256,/^[a-f0-9]{64}$/);
+});
+test('missing bonus/rework rows are supplied with conservative dates and preview exclusions',()=>{
+ const bonus=HISTORY_SEASON_REVIEWS.supplementalUpdates;assert.equal(bonus.length,1);assert.equal(bonus[0].effectiveDate,'2025-07-10');assert.equal(bonus[0].effectiveDateKnown,false);assert.equal(bonus[0].changes.length,4);assert.deepEqual(HistoryModel.historicalReferences(bonus[0],rows),[]);
+ assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,29);
+ for(const u of reviewed)for(const c of u.changes.filter(c=>c.reviewStatus==='preview')){assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(x=>x.id===c.id));assert.equal(HistoryModel.referenceForChange(c,rows),null);}
+ const [may]=patch('2025-05-05','Goblin Hut','Spawn Interval');assert.ok(may.changes.some(c=>c.cardName==='Goblin Hut'&&c.stat==='Hitpoints'&&c.after===1305));
+ const [aug]=patch('2026-08-04','Battle Healer');assert.ok(!aug.changes.some(c=>c.cardName==='Battle Healer'&&c.unit==='damage'&&c.after===204));assert.ok(aug.changes.some(c=>c.cardName==='Battle Healer'&&c.unit==='damage'&&c.after===268));
+});
+test('confirmed deployment dates replace publication placement; conflicting dates remain qualified',()=>{
+ for(const [date,effective] of [['2025-06-02','2025-06-03'],['2025-07-07','2025-07-08']]){const u=reviewed.find(u=>u.originalEffectiveDate===date);assert.equal(u.effectiveDate,effective);assert.equal(u.effectiveDateKnown,true);}
+ for(const date of ['2025-01-07','2025-04-09']){const u=reviewed.find(u=>u.originalEffectiveDate===date);assert.equal(u.effectiveDateKnown,false);assert.match(u.effectiveDateBasis,/tentatively|incorrectly/);}
+ for(const [date,season] of [['2025-03-31',70],['2025-06-28',73],['2025-09-25',76],['2025-11-21',78],['2025-11-26',78]]){const u=reviewed.find(u=>u.originalEffectiveDate===date);assert.equal(u.seasonReview.season,season);assert.equal(u.effectiveDate,date);}
+ for(const date of ['2025-09-02','2026-04-06','2026-08-04','2026-10-06']){const u=reviewed.find(u=>u.originalEffectiveDate===date);assert.equal(u.effectiveDate,date);assert.equal(u.effectiveDateKnown,true);}
+});
+test('shared forms use explicit relationships and do not project differing Mortar timing or child stats into parents',()=>{
+ const [u,c]=patch('2026-08-04','Goblins','Damage','base');assert.equal(HistoryModel.relatedCards(u,c).length,10);assert.equal(HistoryModel.affectedForms(u,c,rows).length,2);
+ const [mu,mc]=patch('2026-08-04','Mortar','Hit Time','base');assert.deepEqual(HistoryModel.affectedForms(mu,mc,rows),[mc.cardFormId]);assert.equal(mu.changes.find(c=>c.cardName==='Mortar'&&c.formType==='evolution').before,4);
+ const [,bc]=patch('2026-08-04','Suspicious Bush','Bush Goblin Hitpoints');assert.equal(HistoryModel.referenceForChange(bc,rows),null);
+ const [du]=patch('2025-08-04','Dart Goblin','Damage','base');const visible=HistoryModel.displayChanges(du.changes);assert.equal(visible.filter(c=>c.cardName==='Dart Goblin'&&c.stat==='Damage').length,1);assert.ok(visible.some(c=>c.cardName==='Dart Goblin'&&c.stat==='Poison Cloud Duration'));
+ const [au]=patch('2026-08-04','Fire Spirit');assert.equal(HistoryModel.displayChanges(au.changes).filter(c=>['Fire Spirit','Ice Spirit','Heal Spirit','Electro Spirit'].includes(c.cardName)&&c.stat==='Hitpoints').length,1);
+});
+test('cast totals, ongoing DPS, and preview stats cannot become ordinary one-hit attacks',()=>{
+ for(const u of reviewed)for(const c of u.changes){if(c.damageScope==='cast'||c.unit==='dps'||c.reviewStatus==='preview')assert.equal(HistoryModel.changeKind(c),null);}
+ const [,c]=patch('2025-04-09','Tornado','Damage');assert.deepEqual([c.before,c.after,c.damageScope],[168,84,'cast']);
+});
+
+test('bug-fix provenance stays on card badges while relative-only buffs remain visible',()=>{
+ const [u,c]=patch('2026-02-02','Balloon','Hitpoints');assert.equal(HistoryModel.cardCategory(u,[c]),'fix');assert.equal(HistoryModel.changeCategory(u,c),'nerf');
+ const [b,d]=patch('2025-02-11','Berserker','Damage per Second');assert.equal(HistoryModel.level11Values(b,d),true);assert.match(HistoryModel.changePresentation(b,d).after,/\+20%/);
+});

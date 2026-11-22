@@ -203,6 +203,7 @@ function juneSupplement(update){
  return null;
 }
 function verifiedUpdate(update){
+ update=seasonReviewedUpdate(update);
  if(update.id===NOVEMBER_2024)update={...update,changes:update.changes.map(november2024Change)};
  if(update.id===OCTOBER_2024)update={...update,effectiveDateKnown:true,effectiveDateBasis:'RoyaleAPI final report: These will go live on 2024-10-08 Tuesday, around 8-9am UTC.',dateVerification:{sourceUrl:OCTOBER_SOURCE},changes:update.changes.map(october2024Change)};
  if(update.id===OCTOBER_EMERGENCY)update={...update,changes:update.changes.map(c=>{
@@ -245,6 +246,24 @@ function verifiedUpdate(update){
   return {...c,levelReference:11,levelVerification:proof};
  })};
 }
+function seasonReviewedUpdate(update){
+ const review=root.HISTORY_SEASON_REVIEWS?.updates?.[update.id];
+ if(!review||update.seasonReview?.version===root.HISTORY_SEASON_REVIEWS.version)return update;
+ if(update.effectiveDate!==review.expectedDate||update.sourceUrl!==review.expectedSource)return update;
+ const changes=update.changes.map(change=>{
+  const row=review.changes[change.id];
+  if(!row)return change;
+  const actual=[change.cardFormId,change.stat,change.before,change.after,change.unit];
+  if(actual.some((value,i)=>value!==row.expected[i]))return change;
+  return {...change,...row.patch};
+ });
+ for(const extra of review.additions)if(!changes.some(c=>c.id===extra.id))changes.push(extra);
+ const meta=review.metadata;
+ return {...update,effectiveDate:meta.effectiveDate,effectiveDateKnown:meta.effectiveDateKnown,
+  effectiveDateBasis:meta.dateBasis||update.effectiveDateBasis,originalEffectiveDate:update.effectiveDate,
+  reviewSources:meta.sourceUrls,presentation:{...update.presentation,seasonLabel:meta.seasonLabel,...(meta.seasonBasis?{seasonBasis:meta.seasonBasis}:{})},
+  seasonReview:{version:root.HISTORY_SEASON_REVIEWS.version,season:meta.season,reviewedChanges:Object.keys(review.changes).length},changes};
+}
 function snapshotPatches(update){
  const groups=new Map(),data=root.HISTORY_VERIFICATIONS;
  for(const o of data?.observations||[]){
@@ -258,7 +277,7 @@ function snapshotPatches(update){
 function updatePresentation(update){if(update.id===NOVEMBER_2024)return {...update.presentation,seasonLabel:'November 2024 · Season 65'};if([OCTOBER_2024,OCTOBER_EMERGENCY].includes(update.id))return {...update.presentation,seasonLabel:'October 2024 · Season 64'};if(update.id===AUGUST_2024)return {...update.presentation,seasonLabel:'August 2024 · Season 62'};if(update.id===JULY_2024)return {...update.presentation,seasonLabel:'July 2024 · Season 61'};if([JUNE_2024,JUNE_EMERGENCY,'497eeec0-1b76-5c05-b74c-96c1488af255'].includes(update.id))return {...update.presentation,seasonLabel:'June 2024 · Season 60'};if(update.id===MAY_2024)return {...update.presentation,seasonLabel:'May 2024 · Season 59'};if(update.id==='80fa387d-c2eb-530a-a766-f1fcdb675eda')return {...update.presentation,seasonLabel:'December 2022 · Season 42'};if(update.id==='e7d42138-c3d1-50cb-b666-61e56b35b3fe')return {...update.presentation,seasonLabel:'October 2022 · Q3'};const result=update.presentation||presentation[update.id]||{seasonLabel:null,changes:{}};return update.id==='08fc975e-b81d-5767-a1e3-83e716be6662'?{...result,seasonLabel:'November 2021 · Season 29'}:result;}
 function changePresentation(update,change){
  const single=change.unit==='relative'||change.before==null||['','—','-'].includes(change.before);
- const unit=update.id===OCTOBER_2024&&change.unit==='dps'?' HP/sec':change.unit==='value'&&/\n[\d.]+ tiles\n[\d.]+ tiles?$/.test(change.quote||'')?' tiles':change.unit==='seconds'?' s':change.unit==='hits per second'?' hits/sec':change.unit==='healing per second'?' HP/sec':change.unit==='tiles'?' tiles':change.unit==='percent'?'%':change.unit==='multiplier'?'×':change.unit==='elixir'?' elixir':'';
+ const unit=(update.id===OCTOBER_2024||change.sourceCorrection?.audit==='seasons67-88')&&change.unit==='dps'?' HP/sec':change.unit==='value'&&/\n[\d.]+ tiles\n[\d.]+ tiles?$/.test(change.quote||'')?' tiles':change.unit==='seconds'?' s':change.unit==='hits per second'?' hits/sec':change.unit==='healing per second'?' HP/sec':change.unit==='tiles'?' tiles':change.unit==='square tiles'?' tiles²':change.unit==='percent'?'%':change.unit==='multiplier'?'×':change.unit==='elixir'?' elixir':'';
  const sourceLines=(change.quote||'').split('\n').map(s=>s.trim());
  const evolutionBonus=change.formType==='evolution'&&/^(?:.*Bonus|Damage|Hitpoint) Multiplier$/.test(change.stat);
  const format=value=>{if(evolutionBonus&&typeof value==='number'){const bonus=Number(((value-1)*100).toFixed(2));return (bonus>0?'+':'')+bonus+'%';}const signedValue=typeof value==='number'&&value>=0&&sourceLines.slice(1).some(line=>line==='+'+value+(change.unit==='percent'?'%':''));return typeof value==='number'?(signedValue?'+':'')+String(value)+unit:String(value??'').replace(/HP\/sec/g,/Hit Speed/.test(change.stat)?'hits/sec':'HP/sec').replace(/^([+-])\s+(?=\d)/,'$1').replace(/\bhits per sec\b/g,'hits/sec').replace(/\bsec\s+(?:\^\s*)?-1\b/g,'sec⁻¹').replace(/\btiles?\s+(?:\^\s*)?2\b/g,'tiles²');};
@@ -318,6 +337,7 @@ function changePresentation(update,change){
   if(change.formType==='base'&&['Royal Giant','Royal Recruits'].includes(change.cardName))note='Shared base HP increase; Evolution bonus changes below.';
  }
 
+ if(change.sourceCorrection?.audit==='seasons67-88'){percent=change.presentationPercent??null;rate=change.presentationRate||rate;note=change.presentationNote||change.announcementNote||note;}
  return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
 }
 function elixirStages(update,changes){
@@ -328,9 +348,10 @@ function elixirStages(update,changes){
 }
 function displayChanges(changes){
  const hidden=new Set(['d3e51df0-9b13-5d55-be79-657aff2ba3b4','bc9c03ac-f21a-5cab-a6e2-2aadc327f0a1','fc3186b0-22a4-577e-956f-202c76bcb168','f15565da-5a6e-5141-b71f-f2af8902cc13','923a6dbc-6f75-5706-93e5-efe881adb77d','8334bb46-fe89-5776-b98e-f83e9ada5b46','387d5326-0fb6-5b05-a9c6-1c0896c6ea0c','c8234546-eb79-58f0-a8c6-1f16a334701d']);
- const seen=new Set();return changes.filter(c=>{if(hidden.has(c.id))return false;if(c.unit!=='seconds'||!/^Hit Time\b/.test(c.quote||''))return true;const key=[c.cardFormId,c.before,c.after].join('|');if(seen.has(key))return false;seen.add(key);return true;});
+ const seen=new Set();return changes.filter(c=>{if(hidden.has(c.id)||c.displayHidden)return false;if(c.unit!=='seconds'||!/^Hit Time\b/.test(c.quote||''))return true;const key=[c.cardFormId,c.before,c.after].join('|');if(seen.has(key))return false;seen.add(key);return true;});
 }
 function relatedCards(update,change){
+ if(change.relatedCards)return change.relatedCards;
  if(update.id===JUNE_2024&&change.cardName==='Spear Goblins')return ['Spear Goblins','Goblin Gang','Goblin Giant','Goblin Hut'].map(name=>({name,component:(name==='Spear Goblins'?'':'Spawned Spear Goblin · ')+change.stat}));
  if(update.id===MAY_2024&&change.cardName==='Barbarians'&&change.formType==='evolution')return [{name:'Barbarians',formType:'evolution',component:change.stat},{name:'Battle Ram',formType:'evolution',component:'Spawned Evolved Barbarian · '+change.stat}];
  if(update.id==='a669ce0a-8011-536b-b93a-5b3b2700f954'&&change.cardName==='Spear Goblins'&&change.stat==='Attack Range')return ['Spear Goblins','Goblin Hut','Goblin Gang','Goblin Giant'].map(name=>({name,component:name==='Goblin Giant'?'Spawned Spear Goblins · Attack Range':'Spear Goblins · Attack Range'}));
@@ -344,6 +365,7 @@ function relatedCards(update,change){
  return [];
 }
 function changeCategory(update,change){
+ if(change.sourceCorrection?.audit==='seasons67-88'&&change.classification)return change.classification;
  if(update.id===JUNE_2024){
   if(change.unit==='hits per second')return change.after>change.before?'buff':'nerf';
   if(change.cardName==='Void'&&change.stat==='First Hit Time')return 'nerf';
@@ -374,7 +396,7 @@ function changeCategory(update,change){
  return category;
 }
 function changeSymbol(update,change){return ({buff:'↑',nerf:'↓',rework:'⟳',fix:'⟳'})[changeCategory(update,change)]||'⟳';}
-function cardCategory(update,changes){const kinds=[...new Set(changes.map(c=>changeCategory(update,c)))];return kinds.length===1?kinds[0]:kinds.includes('unclassified')?'unclassified':'rework';}
+function cardCategory(update,changes){if(changes.length&&changes.every(c=>c.sourceClassification==='fix'))return 'fix';const kinds=[...new Set(changes.map(c=>changeCategory(update,c)))];return kinds.length===1?kinds[0]:kinds.includes('unclassified')?'unclassified':'rework';}
 
 function damageChanges(update){return update.changes.filter(c=>c.reviewStatus!=='preview'&&c.unit==='damage'&&Number.isFinite(c.before)&&Number.isFinite(c.after));}
 function compare(change,hp){
@@ -402,6 +424,7 @@ function additionalStats(updates,formId,displayedFields={}){
 // as range, time, counts and percentages are independent of card level.
 function level11Values(update,change){
  // Qualitative mechanics do not require a combat-stat normalization level.
+ if(change.unit==='relative')return true;
  if(change.unit==='mechanic'&&!Number.isFinite(change.before)&&!Number.isFinite(change.after))return true;
  if((change.levelReference??update.level)===11)return true;
  if(['seconds','tiles','percent','elixir','multiplier'].includes(change.unit))return true;
@@ -434,6 +457,10 @@ function coreStat(change){
  return null;
 }
 function affectedForms(update,change,rows,history=root.HISTORY_DATA?.updates||[update]){
+ if(change.sourceCorrection?.audit==='seasons67-88'){
+  const card=rows.find(r=>r.form.id===change.cardFormId)?.card;
+  return [...new Set([change.cardFormId,...(change.relatedCards||[]).filter(r=>r.name===change.cardName).flatMap(r=>card?.forms.filter(f=>f.formType===r.formType).map(f=>f.id)||[])])];
+ }
  if(update.id===OCTOBER_2024&&change.cardName==='Bomber'&&change.formType==='base'&&change.stat==='Damage'){const card=rows.find(r=>r.card.name==='Bomber')?.card;return card?card.forms.filter(f=>['base','evolution'].includes(f.formType)).map(f=>f.id):[change.cardFormId];}
  if(update.id===AUGUST_2024&&change.cardName==='Wizard'&&change.formType==='base'&&change.stat==='Hitpoints'){const card=rows.find(r=>r.card.name==='Wizard')?.card;return card?card.forms.filter(f=>['base','evolution'].includes(f.formType)).map(f=>f.id):[change.cardFormId];}
  // Tesla's release explicitly gives it the same ordinary attack as Base.
@@ -506,7 +533,7 @@ function timelineGroups(items,mode,allItems=items){
 
 
 // A dated balance observation can anchor a recorded stat. No current value is a fallback.
-function historicalReferences(update,templates,history=root.HISTORY_DATA?.updates||[]){
+function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.updates||[]),...(root.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[])]){
  if(update.effectiveDateKnown===false)return [];
  const states=new Map();
  const patches=[...history.map(verifiedUpdate),...snapshotPatches(update)].filter(u=>inScope(u)&&u.effectiveDate<=update.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||Number(!!a.referenceSnapshot)-Number(!!b.referenceSnapshot)||a.id.localeCompare(b.id));
