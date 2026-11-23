@@ -337,7 +337,7 @@ function changePresentation(update,change){
   if(change.formType==='base'&&['Royal Giant','Royal Recruits'].includes(change.cardName))note='Shared base HP increase; Evolution bonus changes below.';
  }
 
- if(change.sourceCorrection?.audit==='seasons67-88'){percent=change.presentationPercent??null;rate=change.presentationRate||rate;note=change.presentationNote||change.announcementNote||note;}
+ if(change.sourceCorrection?.audit==='seasons67-88'){percent=change.presentationPercent??null;rate=Object.hasOwn(change,'presentationRate')?change.presentationRate:rate;note=change.presentationNote||change.announcementNote||note;}
  return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
 }
 function elixirStages(update,changes){

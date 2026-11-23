@@ -91,5 +91,6 @@ test('S68 keeps two separate Chef cooking nerfs together and groups component bu
  const [february]=patch('2025-02-04','Royal Chef');const visible=HistoryModel.displayChanges(february.changes);
  const cooking=visible.filter(c=>c.cardName==='Royal Chef'&&/^(Minimum|Maximum) Cooking Time$/.test(c.stat)).sort((a,b)=>a.displayOrder-b.displayOrder);
  assert.deepEqual(cooking.map(c=>[c.stat,c.before,c.after,HistoryModel.changeCategory(february,c)]),[['Minimum Cooking Time',18,24,'nerf'],['Maximum Cooking Time',30,40,'nerf']]);
- for(const [leader,duplicate] of [['Fire Spirit','Furnace'],['Musketeer','Three Musketeers']]){const c=visible.find(c=>c.cardName===leader);assert.ok(c);assert.deepEqual(c.relatedCards.map(c=>c.name),[leader,duplicate]);assert.ok(!visible.some(c=>c.cardName===duplicate));assert.ok(february.changes.some(c=>c.cardName===duplicate),'raw child-form observation retained');}
+ for(const c of cooking)assert.equal(HistoryModel.changePresentation(february,c).rate,null,'only cooking time shown, no reciprocal Cook Rate row');
+ for(const [leader,duplicate] of [['Fire Spirit','Furnace'],['Musketeer','Three Musketeers']]){const c=visible.find(c=>c.cardName===leader);assert.ok(c);assert.deepEqual(c.relatedCards.map(c=>c.name),[duplicate]);assert.equal(c.relatedCardsLabel,'Also applies to');assert.ok(!visible.some(c=>c.cardName===duplicate));assert.ok(february.changes.some(c=>c.cardName===duplicate),'raw child-form observation retained');}
 });
