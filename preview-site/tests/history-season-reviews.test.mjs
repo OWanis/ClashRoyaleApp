@@ -42,7 +42,7 @@ test('raw-value normalization is explicit; unexplained levels stay hidden',()=>{
 });
 test('missing bonus/rework rows are supplied with conservative dates and preview exclusions',()=>{
  const bonus=HISTORY_SEASON_REVIEWS.supplementalUpdates;assert.equal(bonus.length,1);assert.equal(bonus[0].effectiveDate,'2025-07-10');assert.equal(bonus[0].effectiveDateKnown,false);assert.equal(bonus[0].changes.length,4);assert.deepEqual(HistoryModel.historicalReferences(bonus[0],rows),[]);
- assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,29);
+ assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,31);
  for(const u of reviewed)for(const c of u.changes.filter(c=>c.reviewStatus==='preview')){assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(x=>x.id===c.id));assert.equal(HistoryModel.referenceForChange(c,rows),null);}
  const [may]=patch('2025-05-05','Goblin Hut','Spawn Interval');assert.ok(may.changes.some(c=>c.cardName==='Goblin Hut'&&c.stat==='Hitpoints'&&c.after===1305));
  const [aug]=patch('2026-08-04','Battle Healer');assert.ok(!aug.changes.some(c=>c.cardName==='Battle Healer'&&c.unit==='damage'&&c.after===204));assert.ok(aug.changes.some(c=>c.cardName==='Battle Healer'&&c.unit==='damage'&&c.after===268));
@@ -68,4 +68,28 @@ test('cast totals, ongoing DPS, and preview stats cannot become ordinary one-hit
 test('bug-fix provenance stays on card badges while relative-only buffs remain visible',()=>{
  const [u,c]=patch('2026-02-02','Balloon','Hitpoints');assert.equal(HistoryModel.cardCategory(u,[c]),'fix');assert.equal(HistoryModel.changeCategory(u,c),'nerf');
  const [b,d]=patch('2025-02-11','Berserker','Damage per Second');assert.equal(HistoryModel.level11Values(b,d),true);assert.match(HistoryModel.changePresentation(b,d).after,/\+20%/);
+});
+
+test('S67 shows one PEKKA rework with inclusive defeated-troop HP tiers, and omits the later repeat',()=>{
+ const [january]=patch('2025-01-07','P.E.K.K.A');
+ const tiers=january.changes.filter(c=>c.defeatedTroopTier).map(c=>c.defeatedTroopTier);
+ assert.deepEqual(tiers,[{name:'Small',minHP:0,maxHP:990,level:11},{name:'Medium',minHP:991,maxHP:1989,level:11},{name:'Large',minHP:1990,maxHP:null,level:11}]);
+ const later=reviewed.find(u=>u.originalEffectiveDate==='2025-01-30');
+ assert.equal(HistoryModel.displayChanges(later.changes).length,0);assert.equal(HistoryModel.timelineVisible(later),false);
+ assert.equal(HistoryModel.timelineVisible(january),true);assert.equal(later.changes.length,5,'original provenance is retained');
+});
+test('S68 Rune Giant describes the projectile and attached-component nerfs once, with original provenance',()=>{
+ const [february]=patch('2025-02-04','Rune Giant');
+ const rune=HistoryModel.displayChanges(february.changes).filter(c=>c.cardName==='Rune Giant');assert.equal(rune.length,2);
+ const projectiles=rune.find(c=>c.stat==='Enchantment Projectile Damage');assert.deepEqual([...new Set(projectiles.relatedCards.map(c=>c.name))],['Firecracker','Hunter']);
+ assert.ok(projectiles.relatedCards.some(c=>c.name==='Firecracker'&&c.formType==='evolution'));
+ const attached=rune.find(c=>c.stat==='Enchantment on Attached Troops');assert.deepEqual([...new Set(attached.relatedCards.map(c=>c.name))],['Ram Rider','Goblin Machine','Goblin Giant']);
+ assert.match(attached.presentationNote,/Rider.*Rocket.*Spear Goblins/);
+ for(const c of rune){assert.equal(c.relocatedFrom.effectiveDate,'2025-01-30');assert.match(c.sourceUrl,/season-68-balance-final-february-2025/);assert.equal(HistoryModel.referenceForChange(c,rows),null);assert.equal(c.classification,'nerf');}
+});
+test('S68 keeps two separate Chef cooking nerfs together and groups component buffs under their unit',()=>{
+ const [february]=patch('2025-02-04','Royal Chef');const visible=HistoryModel.displayChanges(february.changes);
+ const cooking=visible.filter(c=>c.cardName==='Royal Chef'&&/^(Minimum|Maximum) Cooking Time$/.test(c.stat)).sort((a,b)=>a.displayOrder-b.displayOrder);
+ assert.deepEqual(cooking.map(c=>[c.stat,c.before,c.after,HistoryModel.changeCategory(february,c)]),[['Minimum Cooking Time',18,24,'nerf'],['Maximum Cooking Time',30,40,'nerf']]);
+ for(const [leader,duplicate] of [['Fire Spirit','Furnace'],['Musketeer','Three Musketeers']]){const c=visible.find(c=>c.cardName===leader);assert.ok(c);assert.deepEqual(c.relatedCards.map(c=>c.name),[leader,duplicate]);assert.ok(!visible.some(c=>c.cardName===duplicate));assert.ok(february.changes.some(c=>c.cardName===duplicate),'raw child-form observation retained');}
 });

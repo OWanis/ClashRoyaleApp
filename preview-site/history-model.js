@@ -350,6 +350,7 @@ function displayChanges(changes){
  const hidden=new Set(['d3e51df0-9b13-5d55-be79-657aff2ba3b4','bc9c03ac-f21a-5cab-a6e2-2aadc327f0a1','fc3186b0-22a4-577e-956f-202c76bcb168','f15565da-5a6e-5141-b71f-f2af8902cc13','923a6dbc-6f75-5706-93e5-efe881adb77d','8334bb46-fe89-5776-b98e-f83e9ada5b46','387d5326-0fb6-5b05-a9c6-1c0896c6ea0c','c8234546-eb79-58f0-a8c6-1f16a334701d']);
  const seen=new Set();return changes.filter(c=>{if(hidden.has(c.id)||c.displayHidden)return false;if(c.unit!=='seconds'||!/^Hit Time\b/.test(c.quote||''))return true;const key=[c.cardFormId,c.before,c.after].join('|');if(seen.has(key))return false;seen.add(key);return true;});
 }
+function timelineVisible(update){return inScope(update)&&(!!update.eventType||displayChanges(update.changes).length>0||(updatePresentation(update).notices||[]).length>0);}
 function relatedCards(update,change){
  if(change.relatedCards)return change.relatedCards;
  if(update.id===JUNE_2024&&change.cardName==='Spear Goblins')return ['Spear Goblins','Goblin Gang','Goblin Giant','Goblin Hut'].map(name=>({name,component:(name==='Spear Goblins'?'':'Spawned Spear Goblin · ')+change.stat}));
@@ -559,5 +560,5 @@ function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.u
  return [...states.values()];
 }
 
-root.HistoryModel={changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
+root.HistoryModel={timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
 })(globalThis);

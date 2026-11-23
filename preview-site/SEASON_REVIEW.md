@@ -2,14 +2,18 @@
 
 Reviewed November 22, 2026 against the [RoyaleAPI final-balance archive](https://royaleapi.com/blog/tags/balance?lang=en). Scope: all 22 requested seasons, 26 final/bonus/mid-season reports, two linked rework guides, and 34 original official reports. All 570 imported quotations still occur in the freshly retrieved primary sources. Original history, canonical database observations and card identities remain intact.
 
-The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. Twenty-nine supplemental rows include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
+The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. Thirty-one supplemental/relocated rows (29 previous supplements plus two Rune Giant rows moved into S68 BC) include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
+
+## S67/S68 owner follow-up (November 23, 2026)
+
+The January7 P.E.K.K.A Evolution rework now shows small0–990, medium991–1989, and large1990+ defeated-troop maximum HP at Level11. P.E.K.K.A and S68 Royal Chef use two-card widths on layouts with at least two tracks. Chef minimum18→24seconds and maximum30→40seconds are separate nerfs, ordered together. January30 P.E.K.K.A duplicate rows are hidden; the Rune Giant nerf is presented once in February4 S68 BC per the owner, with original January30 provenance retained. Its projectile rule explicitly names Firecracker/Hunter; its attached-component rule names Ram Rider’s Rider, Goblin Machine’s Rocket and Goblin Giant’s Spear Goblins, including source-named Evolutions. Fire Spirit/Furnace and Musketeer/Three Musketeers show grouped affected-card icons instead of duplicated BC entries. The now-empty January30 entry is omitted from all visible navigation and groups.
 
 ## Season coverage
 
 | Season | Imported updates / changes | Supplemental rows | Final reference |
 | --- | --- | --- | --- |
 | S67 | 3 / 40 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-67-balance-final-january-2025) |
-| S68 | 2 / 18 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-68-balance-final-february-2025) |
+| S68 | 2 / 18 | 3 | [RoyaleAPI](https://royaleapi.com/blog/season-68-balance-final-february-2025) |
 | S69 | 1 / 12 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-69-balance-final-march-2025) |
 | S70 | 2 / 24 | 2 | [RoyaleAPI](https://royaleapi.com/blog/season-70-balance-final-april-2025) |
 | S71 | 1 / 12 | 5 | [RoyaleAPI](https://royaleapi.com/blog/season-71-balance-2025-may) |
@@ -97,11 +101,11 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-01-07 (reported) | Lumberjack / base | Rage Duration | 6 | 5.5 | seconds | Level-independent |
 | 2025-01-07 (reported) | Lumberjack / base | Damage | 242 | 256 | damage | Lv11 / level-independent |
 | 2025-01-21 (reported) | Rune Giant / base | Enchantment after Destruction | Ends on destruction | Persists after destruction | mechanic | Level-independent |
-| 2025-01-30 | Rune Giant / base | Enchantment Projectile Damage | Full bonus per projectile | Bonus divided among projectiles | mechanic | Level-independent |
-| 2025-01-30 | Rune Giant / base | Enchantment on Attached Troops | Applied | No longer applied | mechanic | Level-independent |
-| 2025-01-30 | P.E.K.K.A / evolution | Heal Small (Level 11) | 282 | 142 | healing | Lv11 / level-independent |
-| 2025-01-30 | P.E.K.K.A / evolution | Heal Medium (Level 11) | 282 | 282 | healing | Lv11 / level-independent |
-| 2025-01-30 | P.E.K.K.A / evolution | Heal Large (Level 11) | 282 | 565 | healing | Lv11 / level-independent |
+| 2025-01-30 | Rune Giant / base | Enchantment Projectile Damage | Full bonus per projectile | Bonus divided among projectiles | mechanic | Grouped duplicate; Level-independent |
+| 2025-01-30 | Rune Giant / base | Enchantment on Attached Troops | Applied | No longer applied | mechanic | Grouped duplicate; Level-independent |
+| 2025-01-30 | P.E.K.K.A / evolution | Heal Small (Level 11) | 282 | 142 | healing | Grouped duplicate; Lv11 / level-independent |
+| 2025-01-30 | P.E.K.K.A / evolution | Heal Medium (Level 11) | 282 | 282 | healing | Grouped duplicate; Lv11 / level-independent |
+| 2025-01-30 | P.E.K.K.A / evolution | Heal Large (Level 11) | 282 | 565 | healing | Grouped duplicate; Lv11 / level-independent |
 | 2025-02-04 | Dart Goblin / base | Ranged Damage | 142 | 135 | damage | Lv11 / level-independent |
 | 2025-02-04 | Goblinstein / base | Monster Hitpoints | 2598 | 2393 | hp | Lv11 / level-independent |
 | 2025-02-04 | P.E.K.K.A / base | Range | 1.6 | 1.2 | tiles | Level-independent |
@@ -112,12 +116,14 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-02-04 | Royal Chef / base | Buff Threshold | 20 | 33 | percent | Conflict recorded; Level-independent |
 | 2025-02-04 | Royal Chef / base | Cooking after Tower Destruction | Previous cooking speed | Cooks slower | mechanic | Level-independent |
 | 2025-02-04 | Fire Spirit / base | Range | 2 | 2.5 | tiles | Level-independent |
-| 2025-02-04 | Furnace / base | Spawned Fire Spirit · Range | 2 | 2.5 | tiles | Level-independent |
+| 2025-02-04 | Furnace / base | Spawned Fire Spirit · Range | 2 | 2.5 | tiles | Grouped duplicate; Level-independent |
 | 2025-02-04 | Musketeer / base | First Hit Time | 0.8 | 0.7 | seconds | Level-independent |
-| 2025-02-04 | Three Musketeers / base | First Hit Time | 0.8 | 0.7 | seconds | Level-independent |
+| 2025-02-04 | Three Musketeers / base | First Hit Time | 0.8 | 0.7 | seconds | Grouped duplicate; Level-independent |
 | 2025-02-04 | Giant Snowball / evolution | Roll Distance | 4 | 4.5 | tiles | Level-independent |
 | 2025-02-04 | Lumberjack / evolution | Instant Destruction by Spells | Possible | Fixed | mechanic | Level-independent |
 | 2025-02-04 | Royal Chef / base | Maximum Cooking Time | 30 | 40 | seconds | Level-independent |
+| 2025-02-04 | Rune Giant / base | Enchantment Projectile Damage | Full bonus per projectile | Bonus divided among projectiles | mechanic | Level-independent |
+| 2025-02-04 | Rune Giant / base | Enchantment on Attached Troops | Applied | No longer applied | mechanic | Level-independent |
 | 2025-02-11 (reported) | Berserker / base | Hit Time | 0.6 | 0.5 | seconds | Level-independent |
 | 2025-02-11 (reported) | Berserker / base | Damage per Second | Previous DPS | +20% (absolute values unspecified) | relative | Level-independent |
 | 2025-02-11 (reported) | Lumberjack / evolution | Ghost Lifetime Extension by Rage | Possible | Disabled | mechanic | Level-independent |
@@ -728,3 +734,11 @@ Rows below describe displayed values; the machine ledger retains all original va
 | [supercell](https://supercell.com/en/games/clashroyale/blog/release-notes/january-balance-changes-2/) | 2026-11-22T21:59:56.610780+00:00 | 160f30bf947677c847edfbe8c76916567a97bd3eabb885d9bd9845ca7e22e399 |
 | [royaleapi S71](https://royaleapi.com/blog/card-reworks-2025-may) | 2026-11-22T22:05:41.839484+00:00 | 5f6257ba1d47a295d4144459913f162d041659c1dad32569d85147fd0d373d2f |
 | [royaleapi S74](https://royaleapi.com/blog/furnace-rework-2025-august) | 2026-11-22T22:15:30.419444+00:00 | 65ead66588aa8b616d8a459bd75d1b011b9a0f6f929524ad3ae65778935e0b75 |
+
+### Follow-up source snapshots (2026-11-23)
+
+| Source | Retrieved (UTC) | SHA256 |
+| --- | --- | --- |
+| [s67](https://royaleapi.com/blog/season-67-balance-final-january-2025) | 2026-11-23T12:59:15.699822+00:00 | 5dd613d2e527f81e47cd44c0cb7587489e116db3410233dcdaee49cfd6d0bc0e |
+| [s68](https://royaleapi.com/blog/season-68-balance-final-february-2025) | 2026-11-23T12:59:15.635810+00:00 | d72a3f196ae6ead014f2b71d834699584b56f4bde5816fdf6a5e29a6f4d2c8ff |
+| [rune-primary](https://supercell.com/en/games/clashroyale/blog/release-notes/rune-giant-balance-change-and-p-e-k-k-a-evolution-fix/) | 2026-11-23T12:59:16.177502+00:00 | 70c98fdc2adc80eede9fe5e2c6a50e54f34a6540a4ba03b89f52b37b47337033 |

@@ -61,3 +61,13 @@
 .history-banner-copy{max-width:100%}.history-banner-art{right:-100px;opacity:.08}.history-banner-art img{width:150px;height:210px}.history-banner-art img+img{display:none}.history-change{padding:16px}.history-banner-meta{gap:8px 12px}.history-change .history-card-heading img{width:58px;height:74px}}
 
 .history-group-event-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.history-group-source{font-size:13px;white-space:nowrap}
+
+/* Rich BC cards span two existing grid tracks; mobile keeps a single column. */
+#history-panel .history-changes{container-type:inline-size}
+.history-change-wide{min-width:0;align-self:start}
+@container (min-width:536px){
+ .history-change-wide{grid-column:span 2}
+ .history-change-wide .history-form-changes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:start}
+ .history-change-wide .history-form-heading,.history-change-wide .history-stat-intro{grid-column:1 / -1}
+ .history-change-tiers .history-form-changes{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
