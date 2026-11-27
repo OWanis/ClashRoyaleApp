@@ -71,3 +71,5 @@
  .history-change-wide .history-form-heading,.history-change-wide .history-stat-intro{grid-column:1 / -1}
  .history-change-tiers .history-form-changes{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+.history-card-source{display:block;width:fit-content;max-width:100%;margin-top:12px;font-size:12px;line-height:1.5}
