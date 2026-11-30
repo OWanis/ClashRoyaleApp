@@ -110,3 +110,8 @@
 .history-release-ability strong{font-size:14px;color:#dce5f1;line-height:1.4}
 .history-change .history-card-heading img.history-ground-art{object-position:-10.3px center}
 @media(max-width:600px){.history-change .history-card-heading img.history-ground-art{object-position:-8.6px center}}
+
+.history-ability-art{position:relative;display:block;width:42px;height:42px;flex:0 0 42px}
+.history-ability-art>img{display:block;width:100%;height:100%;object-fit:contain}
+.history-ability-cost-badge{position:absolute;top:0;left:0;display:grid;place-items:center;width:16px;height:16px;border:1px solid #830b9c;border-radius:50%;background:linear-gradient(145deg,#ed35ed,#b112ce);color:#fff;font:700 10px/1 system-ui,sans-serif;box-sizing:border-box}
+.history-ability-cost-text{color:#d2dfef;font-size:12px;font-weight:500;white-space:nowrap}
