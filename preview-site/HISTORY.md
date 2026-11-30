@@ -379,3 +379,12 @@ All-Hero ability presentation (November30,2026): every one of the18 recorded Her
 Costs follow each release report, not current screenshot panels: Knight's Triumphant Taunt1, Magic Archer's Triple Threat1, and Tombstone's Regal Revival6 differ from the saved current-art badges2/2/5. A small UI-rendered badge shows the same source-backed amount as the written cost, keeping the underlying verified PNG unchanged. All18 use this consistent badge treatment. The full release costs are Mini P.E.K.K.A1, Musketeer3, Giant2, Knight1, Wizard1, Ice Golem2, Goblins1, Mega Minion2, Barbarian Barrel1, Magic Archer1, Balloon2, Bowler2, Dark Prince3, Tombstone6, Valkyrie3, Berserker3, Ice Wizard2 and Electro Wizard2. These are ability activation costs, separate from card deployment costs. Evidence and source reconciliation are retained locally in all-hero-abilities.
 
 When an old release description only repeats the ability name followed by “activated Hero ability,” the new ability section replaces that placeholder in the UI. The source description stays stored; meaningful release descriptions remain visible.
+
+
+## Saved explorer views and season date order
+
+The browser stores the active explorer tab, catalog and one-shot filters, timeline event filter, selected update/group, view mode, season layout, comparison settings, search and scroll position in `localStorage` under `clashroyale-explorer-view-v1`. Reload restores those preferences. New visitors still start with Season as the first/default timeline view and Balance type as its default layout. Unknown saved options are ignored; unavailable browser storage leaves the explorer usable. This stores UI preferences only.
+
+Season → Group by Date lists updates newest first. Balance-type buckets and calendar-month ordering keep their existing behavior. Meaningful Hero release descriptions appear below the ability heading, artwork and written activation cost.
+
+S80 Hero Wizard's February 23 Crown Tower damage remains unchanged: the official February note and RoyaleAPI's March WIP recap give 120 → 43 without an explicit level. The [launch guide](https://royaleapi.com/blog/hero-wizard-january-2026) explicitly uses Level 11 but gives 43 + 38 + 38 = 119 damage per tornado before the fix, not 120. That discrepancy does not establish an exact Level 11 conversion for the published pair; no level or absolute values were inferred.
