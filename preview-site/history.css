@@ -99,3 +99,14 @@
 .history-type-reference .history-effects{margin:0;padding:0;background:none;border:0;border-radius:0;font-weight:400;color:#a9cfea;text-decoration:underline;box-shadow:none}
 .history-type-reference .history-effects:hover{color:#e4f3ff;background:none}
 @media(max-width:600px){.history-type-reference{padding:6px 0}.history-type-reference time{width:100%}}
+
+.release-mechanic>.badge{display:inline-flex;margin-bottom:12px}
+.release-mechanic>h2{margin:0 0 16px;font-size:26px;line-height:1.25}
+.release-mechanic>p{margin:0;line-height:1.6}
+.history-release-ability{display:flex;align-items:center;gap:10px;padding:12px 0;margin:12px 0;border-top:1px solid #3c4b6080;border-bottom:1px solid #3c4b6080}
+.history-release-ability img{width:42px;height:42px;object-fit:contain}
+.history-release-ability>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.history-ability-label{font-size:11px;color:#aebed2}
+.history-release-ability strong{font-size:14px;color:#dce5f1;line-height:1.4}
+.history-change .history-card-heading img.history-ground-art{object-position:-10.3px center}
+@media(max-width:600px){.history-change .history-card-heading img.history-ground-art{object-position:-8.6px center}}

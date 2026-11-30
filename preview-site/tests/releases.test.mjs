@@ -41,3 +41,8 @@ test('older introductions preserve uncertain dates and preview scopes',()=>{
  const drill=old.flatMap(u=>u.releases).find(r=>r.cardName==='Goblin Drill');assert.equal(drill.launchStats.find(s=>s.label==='Hitpoints').value,'1440');assert.ok(drill.launchStats.every(s=>s.level===11&&s.status==='preview'));
  assert.equal(RELEASE_DATA.audit.missingForms.length,92);
 });
+
+test('launch Heroes name the officially announced abilities and reuse matching verified icons',()=>{
+ const hero=RELEASE_DATA.updates.find(u=>u.mechanic==='Heroes'),expected={'Mini P.E.K.K.A':'Breakfast Boost','Musketeer':'Trusty Turret','Knight':'Triumphant Taunt','Giant':'Heroic Hurl'};const catalog=JSON.parse(readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+ for(const release of hero.releases){assert.equal(release.ability.name,expected[release.cardName]);assert.equal(release.ability.sourceUrl,'https://supercell.com/en/games/clashroyale/blog/release-notes/december-update-2025/');assert.match(release.ability.sourceHash,/^[a-f0-9]{64}$/);assert.ok(catalog.abilityIcons.some(a=>a.cardFormId===release.cardFormId&&a.name===release.ability.name));}
+});

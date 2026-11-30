@@ -28,5 +28,15 @@
     "reviewSource": "https://royaleapi.com/blog/skeleton-army-evolution-2025-october",
     "reason": "Owner-requested correction of the placeholder Base-art Evolution icon in the historical timeline. Original catalog artwork preserved.",
     "retrievedAt": "2026-11-30T19:49:01.953366+00:00"
+  },
+  {
+    "cardName": "Spirit Empress",
+    "cardFormId": "1af18253-127a-4e1d-bab9-a7d20b650d12",
+    "component": "Ground",
+    "filename": "spirit-empress-ground.png",
+    "sourceUrl": "https://clashroyale.inbox.supercell.com/9jtsgmsiuthj/D9lUD4CkGgaSVb1fVLHT2/1e3b386227fdfafa7d5bccc754d4fc04/spiritempressground.png",
+    "sha256": "e367b2d79250f2b96f4b4109a9dc8b0b6c00ae725fb3406fc9cd301efb51e3f3",
+    "bytes": 179813,
+    "reviewSource": "https://supercell.com/en/games/clashroyale/blog/release-notes/november-balance-changes-2/"
   }
 ]

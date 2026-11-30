@@ -36,13 +36,13 @@ test('conflicts retain primary endpoints and expose both sources instead of sile
 });
 test('raw-value normalization is explicit; unexplained levels stay hidden',()=>{
  for(const [date,name,stat,a,b] of [['2026-02-02','P.E.K.K.A','Heal Small',160,168],['2026-05-04','Giant Skeleton','Hitpoints',3617,3361],['2026-05-04','Giant Skeleton','Death Bomb Tower Damage',1070,688],['2026-05-04','Electro Giant','Reflected Tower Damage',128,97]]){const [u,c]=patch(date,name,stat);assert.deepEqual([c.before,c.after],[a,b]);assert.equal(c.levelReference,11);assert.ok(c.levelVerification);assert.ok(HistoryModel.level11Values(u,c));}
- for(const [date,name,stat] of [['2026-02-23','Wizard','Tornado Crown Tower Damage'],['2025-12-01','Lava Hound','Lava Pup Hitpoints']]){const [u,c]=patch(date,name,stat);assert.equal(HistoryModel.level11Values(u,c),false);assert.match(c.presentationNote,/unverified/);}
+ for(const [date,name,stat] of [['2026-02-23','Wizard','Tornado Crown Tower Damage']]){const [u,c]=patch(date,name,stat);assert.equal(HistoryModel.level11Values(u,c),false);assert.match(c.presentationNote,/unverified/);}
  const [,h]=patch('2026-08-04','Battle Healer','Heal Radius');assert.deepEqual([h.before,h.after,h.unit],[4,3,'tiles']);
  const [,f]=patch('2025-08-06','Furnace','Hitpoints');assert.match(f.levelVerification.imageSha256,/^[a-f0-9]{64}$/);
 });
 test('missing bonus/rework rows are supplied with conservative dates and preview exclusions',()=>{
  const bonus=HISTORY_SEASON_REVIEWS.supplementalUpdates;assert.equal(bonus.length,1);assert.equal(bonus[0].effectiveDate,'2025-07-10');assert.equal(bonus[0].effectiveDateKnown,false);assert.equal(bonus[0].changes.length,4);assert.deepEqual(HistoryModel.historicalReferences(bonus[0],rows),[]);
- assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,31);
+ assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,39);
  for(const u of reviewed)for(const c of u.changes.filter(c=>c.reviewStatus==='preview')){assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(x=>x.id===c.id));assert.equal(HistoryModel.referenceForChange(c,rows),null);}
  const [april]=patch('2025-04-09','Executioner');for(const c of april.changes.filter(c=>c.cardName==='Executioner')){assert.equal(c.reviewStatus,'preview');assert.equal(c.cardSource.url,'https://royaleapi.com/blog/season-70-balance-final-april-2025#evolved-executioner-nerf');}
  const [may]=patch('2025-05-05','Goblin Hut','Spawn Interval');assert.ok(may.changes.some(c=>c.cardName==='Goblin Hut'&&c.stat==='Hitpoints'&&c.after===1305));
@@ -130,4 +130,15 @@ test('S76 distinguishes first-spawn delay, tick counts and removed Evolution HP 
  assert.ok(u.changes.filter(c=>c.cardName==='Goblin Giant').every(c=>c.cardLayout==='wide'));for(const name of ['Goblin Cage','Valkyrie'])assert.match(u.changes.find(c=>c.cardName===name&&c.formType==='evolution').presentationNote,/bonus.*HP is removed/);
  for(const c of u.changes.filter(c=>/Slowdown Effect|Rage Boost|^Boost$/.test(c.stat)))if(c.presentationNote)assert.ok(!/from35%|to30%/.test(c.presentationNote));
  const combat={...ticks,unit:'damage'};assert.equal(HistoryModel.level11Values({level:null},combat),false,'count exemption must not establish unknown-level damage');
+});
+
+test('S77 contains the Elite Musketeer rework, with per-troop stats and unchanged Collector output',()=>{
+ const [u]=patch('2025-11-03','Elixir Collector');const three=HistoryModel.displayChanges(u.changes).filter(c=>c.cardName==='Three Musketeers');assert.equal(three.length,8);assert.equal(HistoryModel.cardCategory(u,three),'rework');for(const [stat,a,b]of [['Hitpoints per Troop',721,883],['Ranged Damage',217,204],['Ranged DPS',217,170],['Hit Time',1,1.2]]){const c=three.find(c=>c.stat===stat);assert.deepEqual([c.before,c.after],[a,b]);assert.equal(c.levelReference,11);assert.ok(c.levelVerification.imageSha256);}
+ const melee=three.find(c=>c.stat==='Bayonet Damage'),dps=three.find(c=>c.stat==='Bayonet DPS');assert.equal(melee.before,null);assert.equal(melee.after,314);assert.equal(dps.after,Math.round(melee.after/1.2));assert.equal(HistoryModel.changeKind(dps),null);assert.ok(three.every(c=>c.cardLayout==='wide'));
+ const old=reviewed.find(u=>u.originalEffectiveDate==='2025-11-26');assert.ok(!HistoryModel.displayChanges(old.changes).some(c=>c.cardName==='Three Musketeers'));
+ const collector=u.changes.find(c=>c.cardName==='Elixir Collector'&&c.stat==='Lifetime');for(const state of Object.values(collector.productionVerification).filter(s=>s?.regularCollections!==undefined)){assert.equal(Math.floor(state.lifetime/state.interval),state.regularCollections);assert.equal(state.regularCollections+state.deathElixir,8);assert.equal(state.total,8);}assert.match(collector.presentationNote,/stays 8 Elixir/);assert.ok(u.changes.filter(c=>c.cardName==='Phoenix').every(c=>/same stats.*HP and damage/.test(c.presentationNote)));assert.equal(u.changes.find(c=>c.cardName==='Spirit Empress').artwork,'spirit-empress-ground');
+});
+test('S78 retains one smarter-targeting fix and represents Lava Pup rounding only at Level16',()=>{
+ const targeting=reviewed.filter(u=>u.seasonReview.season===78).flatMap(u=>HistoryModel.displayChanges(u.changes)).filter(c=>c.cardName==='Three Musketeers'&&c.stat==='Target Selection');assert.equal(targeting.length,1);
+ const [u,c]=patch('2025-12-01','Lava Hound');assert.equal(c.unit,'mechanic');assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(d=>d.id===c.id));const shown=HistoryModel.changePresentation(u,c);assert.match(c.stat,/Level 16 only/);assert.match(shown.note,/Other levels are unchanged/);assert.ok(!/Level\s*11|Lv\.?\s*11/i.test([c.stat,shown.before,shown.after,shown.note].join(' ')));assert.equal(shown.percent,null);
 });

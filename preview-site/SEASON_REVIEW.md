@@ -22,7 +22,7 @@ The January7 P.E.K.K.A Evolution rework now shows small0–990, medium991–1989
 | S74 | 3 / 38 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-74-balance-final-august-2025) |
 | S75 | 2 / 14 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-75-balance-final-september-2025) |
 | S76 | 3 / 42 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-76-balance-final-october-2025) |
-| S77 | 1 / 14 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-77-balance-final-november-2025) |
+| S77 | 1 / 14 | 8 | [RoyaleAPI](https://royaleapi.com/blog/season-77-balance-final-november-2025) |
 | S78 | 3 / 25 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-78-balance-final-december-2025) |
 | S79 | 1 / 18 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-79-balance-final-january-2026) |
 | S80 | 2 / 18 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-80-balance-final-february-2026) |
@@ -333,6 +333,14 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-11-03 | Goblin Drill / evolution | Spawn on First Submerge | 1 | 2 | count | Level-independent |
 | 2025-11-03 | Goblin Drill / evolution | Submerge Goblin Placement | Could be pushed onto towers | Fixed | mechanic | Level-independent |
 | 2025-11-03 | Golden Knight / base | Dash Delay | 0.2 | 0.05 | seconds | Level-independent |
+| 2025-11-03 | Three Musketeers / base | Deployed Troops | 3 Musketeers | 3 Elite Musketeers | mechanic | Level-independent |
+| 2025-11-03 | Three Musketeers / base | Hitpoints per Troop | 721 | 883 | hp | Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Ranged Damage | 217 | 204 | damage | Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Ranged DPS | 217 | 170 | dps | Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Hit Time | 1 | 1.2 | seconds | Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Bayonet Damage | — | 314 | damage | Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Bayonet DPS | — | 262 | dps | Conflict recorded; Lv11 / level-independent |
+| 2025-11-03 | Three Musketeers / base | Bayonet Range | — | 1.6 | tiles | Lv11 / level-independent |
 | 2025-11-21 (reported) | Firecracker / evolution | Crown Tower Damage | Excess damage | Corrected (values unspecified) | mechanic | Level-independent |
 | 2025-11-21 (reported) | Valkyrie / evolution | Crown Tower Damage | Excess damage | Corrected (values unspecified) | mechanic | Level-independent |
 | 2025-11-21 (reported) | Tornado / base | Crown Tower Damage | Excess damage | Corrected (values unspecified) | mechanic | Level-independent |
@@ -341,8 +349,8 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-11-21 (reported) | Miner / base | Underground Collision | Collided with troops | No troop collision | mechanic | Level-independent |
 | 2025-11-21 (reported) | Royal Ghost / evolution | Gameplay Issues | Unspecified issues | Fixed (details unspecified) | mechanic | Level-independent |
 | 2025-11-26 | Giant Snowball / evolution | Crown Tower Damage | Did not deal damage | Now deals damage (value unspecified) | mechanic | Level-independent |
-| 2025-11-26 | Tower Princess / base | Level 16 Lava Pup Hit Count | Previous interaction | Defeats Lava Pup in 2 hits | mechanic | Level-independent |
-| 2025-11-26 | Three Musketeers / base | Attack Modes | Ranged attacks | Ranged attacks and extra close-range bayonet damage | mechanic | Level-independent |
+| 2025-11-26 | Tower Princess / base | Level 16 Lava Pup Hit Count | Previous interaction | Defeats Lava Pup in 2 hits | mechanic | Grouped duplicate; Level-independent |
+| 2025-11-26 | Three Musketeers / base | Attack Modes | Ranged attacks | Ranged attacks and extra close-range bayonet damage | mechanic | Grouped duplicate; Level-independent |
 | 2025-12-01 | Baby Dragon / evolution | Speedup Allies | 50 | 30 | percent | Level-independent |
 | 2025-12-01 | Cannon / evolution | Barrage Damage | 304 | 281 | damage | Lv11 / level-independent |
 | 2025-12-01 | Executioner / evolution | Close Quarters Damage | 294 | 268 | damage | Lv11 / level-independent |
@@ -356,8 +364,8 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-12-01 | Magic Archer / base | Damage | 133 | 143 | damage | Lv11 / level-independent |
 | 2025-12-01 | Freeze / base | Damage | 115 | 148 | damage | Lv11 / level-independent |
 | 2025-12-01 | Void / base | Single Target Damage | 320 | 340 | damage | Lv11 / level-independent |
-| 2025-12-01 | Lava Hound / base | Lava Pup Hitpoints | 217 | 215 | hp | Level unverified |
-| 2025-12-01 | Three Musketeers / base | Target Selection | Could waste attacks on same target | Smarter separated targeting | mechanic | Level-independent |
+| 2025-12-01 | Lava Hound / base | Lava Pup HP Rounding (Level 16 only) | Survives 2 Princess Tower attacks | Defeated by 2 Princess Tower attacks | mechanic | Level-independent |
+| 2025-12-01 | Three Musketeers / base | Target Selection | Could waste attacks on same target | Smarter separated targeting | mechanic | Grouped duplicate; Level-independent |
 | 2026-01-12 | Knight / hero | Shield Hitpoints | 819 | 768 | hp | Lv11 / level-independent |
 | 2026-01-12 | Mini P.E.K.K.A / hero | Damage Healed | 40 | 30 | percent | Level-independent |
 | 2026-01-12 | Mini P.E.K.K.A / base | Hitpoints | 1433 | 1390 | hp | Lv11 / level-independent |
@@ -734,6 +742,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | [supercell](https://supercell.com/en/games/clashroyale/blog/release-notes/january-balance-changes-2/) | 2026-11-22T21:59:56.610780+00:00 | 160f30bf947677c847edfbe8c76916567a97bd3eabb885d9bd9845ca7e22e399 |
 | [royaleapi S71](https://royaleapi.com/blog/card-reworks-2025-may) | 2026-11-22T22:05:41.839484+00:00 | 5f6257ba1d47a295d4144459913f162d041659c1dad32569d85147fd0d373d2f |
 | [royaleapi S74](https://royaleapi.com/blog/furnace-rework-2025-august) | 2026-11-22T22:15:30.419444+00:00 | 65ead66588aa8b616d8a459bd75d1b011b9a0f6f929524ad3ae65778935e0b75 |
+| [rework S77](https://royaleapi.com/blog/three-musketeers-rework-november-2025) | 2026-11-30T20:13:14.780021+00:00 | 8459e7b7b2487e23fcc074400fcac0dbb7e0034a597accdfadb65fbc1905099d |
 
 ### Follow-up source snapshots (2026-11-23)
 
