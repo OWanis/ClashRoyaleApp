@@ -16,5 +16,17 @@
     "sha256": "d6ae21abe76d652ad2a3daf1c602f9a2353c151997a1631dfa0035dc838ab9ef",
     "bytes": 155333,
     "reworkSource": "https://royaleapi.com/blog/season-71-balance-2025-may"
+  },
+  {
+    "cardName": "Skeleton Army",
+    "cardFormId": "6e8f98f6-29e6-4adc-ae85-0c6274f82de0",
+    "formType": "evolution",
+    "filename": "skeleton-army-evolution.png",
+    "sourceUrl": "https://api-assets.clashroyale.com/cardevolutions/300/fAOToOi1pRy7svN2xQS6mDkhQw2pj9m_17FauaNqyl4.png",
+    "sha256": "a9b39b8412b5084fe58b08f591ba668fbb7dc0626e0d9b36c11e2d7e34a5625f",
+    "bytes": 222059,
+    "reviewSource": "https://royaleapi.com/blog/skeleton-army-evolution-2025-october",
+    "reason": "Owner-requested correction of the placeholder Base-art Evolution icon in the historical timeline. Original catalog artwork preserved.",
+    "retrievedAt": "2026-11-30T19:49:01.953366+00:00"
   }
 ]

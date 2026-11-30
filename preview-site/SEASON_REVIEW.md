@@ -287,7 +287,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-10-06 | Berserker / base | Hit Time | 0.5 | 0.6 | seconds | Level-independent |
 | 2025-10-06 | Bomber / base | Hitpoints | 332 | 304 | hp | Lv11 / level-independent |
 | 2025-10-06 | Furnace / base | Movement Speed | Slow (45) | Medium (60) | speed | Level-independent |
-| 2025-10-06 | Goblin Drill / base | First Goblin Spawn Speed | 0.8 | 1 | seconds | Level-independent |
+| 2025-10-06 | Goblin Drill / base | First Goblin Spawn Delay | 0.8 | 1 | seconds | Level-independent |
 | 2025-10-06 | Goblin Hut / base | Hitpoints | 1228 | 1180 | hp | Lv11 / level-independent |
 | 2025-10-06 | Goblin Giant / base | Hitpoints | 3233 | 3020 | hp | Lv11 / level-independent |
 | 2025-10-06 | Goblin Giant / base | Backpack Spear Goblin · Range | 5.5 | 5 | tiles | Level-independent |
@@ -317,7 +317,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-10-06 | Wall Breakers / evolution | Death Damage to Troops | 291 | 258 | damage | Lv11 / level-independent |
 | 2025-10-06 | Witch / evolution | Heal per Skeleton | 76 | 60 | healing | Lv11 / level-independent |
 | 2025-10-06 | Royal Chef / base | Hitpoints | 2921 | 2703 | hp | Lv11 / level-independent |
-| 2025-10-06 | Vines / base | Damage Ticks | 5 | 2 | count | Level unverified |
+| 2025-10-06 | Vines / base | Damage Ticks | 5 | 2 | count | Level-independent |
 | 2025-10-24 | Skeleton King / base | Ability Radius | 4 | 3.5 | tiles | Level-independent |
 | 2025-11-03 | Goblin Hut / base | Spawn Speed | 1.9 | 2.1 | seconds | Level-independent |
 | 2025-11-03 | Elixir Collector / base | Production Speed | 12 | 13 | seconds | Level-independent |

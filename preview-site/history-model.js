@@ -458,7 +458,7 @@ function level11Values(update,change){
  if(change.unit==='relative')return true;
  if(change.unit==='mechanic'&&!Number.isFinite(change.before)&&!Number.isFinite(change.after))return true;
  if((change.levelReference??update.level)===11)return true;
- if(['seconds','tiles','percent','elixir','multiplier'].includes(change.unit))return true;
+ if(['seconds','tiles','percent','elixir','multiplier','count'].includes(change.unit))return true;
  if(/radius|range|duration|time|speed|count|cycles|mass|multiplier|reduction|spawn interval/i.test(change.stat))return true;
  return !(['damage','hp','hitpoints','healing'].includes(change.unit)||/damage|\bHP\b|hitpoints|hit points|health|healing|DPS|\bDMG\b|Crown Tower(?::|$)/i.test(change.stat));
 }

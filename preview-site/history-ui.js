@@ -2,6 +2,7 @@
 'use strict';
 const allUpdates=[...HISTORY_DATA.updates,...(globalThis.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[]),...(globalThis.RELEASE_DATA?.updates||[])].map(HistoryModel.verifiedUpdate).filter(HistoryModel.timelineVisible).sort((a,b)=>b.effectiveDate.localeCompare(a.effectiveDate)||a.id.localeCompare(b.id));let updates=allUpdates,update=updates[0],groupMode='date',groupKey=null,referenceMode='historical',seasonLayout='type';const referenceRows=OneShot.build(DATA.cards).rows,hpRows=referenceRows.filter(r=>r.kind==='hp').sort((a,b)=>a.card.name.localeCompare(b.card.name)||a.form.formType.localeCompare(b.form.formType)||a.label.localeCompare(b.label));
 function historyArtwork(card,form,at){
+ if(form.id==='6e8f98f6-29e6-4adc-ae85-0c6274f82de0')return 'historical-art/skeleton-army-evolution.png';
  if(form.formType!=='base'||!at)return null;
  const old={'Furnace':['2025-08-04','furnace'],'Goblin Hut':['2025-05-05','goblin-hut']}[card.name];
  return old&&at.effectiveDate<old[0]?'historical-art/'+old[1]+'.png':null;
