@@ -26,7 +26,7 @@ The January7 P.E.K.K.A Evolution rework now shows small0–990, medium991–1989
 | S78 | 3 / 25 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-78-balance-final-december-2025) |
 | S79 | 1 / 18 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-79-balance-final-january-2026) |
 | S80 | 2 / 18 | 1 | [RoyaleAPI](https://royaleapi.com/blog/season-80-balance-final-february-2026) |
-| S81 | 3 / 29 | 2 | [RoyaleAPI](https://royaleapi.com/blog/season-81-balance-final-march-2026) |
+| S81 | 3 / 29 | 4 | [RoyaleAPI](https://royaleapi.com/blog/season-81-balance-final-march-2026) |
 | S82 | 1 / 18 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-82-balance-final-april-2026) |
 | S83 | 1 / 18 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-83-balance-final-may-2026) |
 | S84 | 1 / 31 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-84-balance-final-june-2026) |
@@ -401,7 +401,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2026-02-02 | Barbarian Barrel / base | Damage | 230 | 232 | damage | Lv11 / level-independent |
 | 2026-02-02 | Graveyard / base | Average Spawn Radius | 2.9 | 3.3 | tiles | Level-independent |
 | 2026-02-23 | Sparky / base | Charge after Hero Knight Taunt | Could reset | No longer resets | mechanic | Level-independent |
-| 2026-02-23 | Knight / hero | Taunt Targets | Did not affect listed targets | Now affects Goblin Giant Spear Goblins and Ram Rider | mechanic | Level-independent |
+| 2026-02-23 | Knight / hero | Taunt Targets | Did not affect listed targets | Now affects Goblin Giant’s Spear Goblins and Ram Rider | mechanic | Level-independent |
 | 2026-02-23 | Tornado / base | Pull Targets | Did not pull listed targets | Now pulls Phoenix Egg and meditating Monk | mechanic | Level-independent |
 | 2026-02-23 | Skeleton King / base | Soul Collection in Left Slot | Could fail with 2 Champions or Heroes | Corrected | mechanic | Level-independent |
 | 2026-02-23 | Goblins / hero | Brigade Count | 4 | 3 | count | Level-independent |
@@ -430,8 +430,10 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2026-03-02 | Spirit Empress / base | Air · Hitpoints | 1192 | 1177 | hp | Lv11 / level-independent |
 | 2026-03-02 | Magic Archer / hero | Decoy Hitpoints | 691 | 627 | hp | Preview; Lv11 / level-independent |
 | 2026-03-02 | Magic Archer / hero | Ability Cooldown | 20 | 25 | seconds | Preview; Lv11 / level-independent |
+| 2026-03-02 | Electro Dragon / evolution | Hitpoints | 949 | 998 | hp | Lv11 / level-independent |
+| 2026-03-02 | Executioner / evolution | Damage | 168 | 179 | damage | Lv11 / level-independent |
 | 2026-03-16 | Barbarian Barrel / hero | Pathing behind King Towers | Could get stuck | No longer gets stuck | mechanic | Level-independent |
-| 2026-03-16 | Arrows / base | Stats Page Damage Display | Did not reflect all waves | Reflects all 3 waves | display | Level unverified |
+| 2026-03-16 | Arrows / base | Stats Page Damage Display | Did not reflect all waves | Reflects all 3 waves | display | Hidden from BC; Level unverified |
 | 2026-03-16 | Executioner / evolution | Damage Consistency with Base | Inconsistent (values unspecified) | Same damage as base (values unspecified) | mechanic | Level-independent |
 | 2026-03-16 | Musketeer / evolution | Sniping Crown Towers | Possible | Disabled | mechanic | Level-independent |
 | 2026-04-06 | Goblins / hero | Respawn Placement | Previous placement | 1 tile further back | mechanic | Lv11 / level-independent |
@@ -751,3 +753,17 @@ Rows below describe displayed values; the machine ledger retains all original va
 | [s67](https://royaleapi.com/blog/season-67-balance-final-january-2025) | 2026-11-23T12:59:15.699822+00:00 | 5dd613d2e527f81e47cd44c0cb7587489e116db3410233dcdaee49cfd6d0bc0e |
 | [s68](https://royaleapi.com/blog/season-68-balance-final-february-2025) | 2026-11-23T12:59:15.635810+00:00 | d72a3f196ae6ead014f2b71d834699584b56f4bde5816fdf6a5e29a6f4d2c8ff |
 | [rune-primary](https://supercell.com/en/games/clashroyale/blog/release-notes/rune-giant-balance-change-and-p-e-k-k-a-evolution-fix/) | 2026-11-23T12:59:16.177502+00:00 | 70c98fdc2adc80eede9fe5e2c6a50e54f34a6540a4ba03b89f52b37b47337033 |
+
+### S81 follow-up
+
+BE Edit: an independent Base buff plus an Evolution rework repeating the verified shared buff. Electro Dragon and Executioner use this layout. Barbarian scope includes its Evolution and spawned units in Barbarian Barrel (Base/Hero), Battle Ram (Base/Evolution), and Barbarian Hut. Ground/Air Spirit Empress sections use distinct artwork without creating new forms. Arrows stats-page display is hidden. See HISTORY.md for scope and comparison limits.
+
+| Source | Retrieved (UTC) | SHA256 |
+| --- | --- | --- |
+| [final](https://royaleapi.com/blog/season-81-balance-final-march-2026) | 2026-11-30T21:09:07.308542+00:00 | be89bc77a5ab9feeecce2c1ab0433b90faeb3e12442139255d4376978a42357c |
+| [wip](https://royaleapi.com/blog/season-81-balance-wip-march-2026) | 2026-11-30T21:09:07.815612+00:00 | ca6a0d6a076c6b57b0fd54d4a624cffdc71d137afc02f4153a4e0eeb25a2114c |
+| [official](https://supercell.com/en/games/clashroyale/blog/release-notes/march-balance-changes-2026/) | 2026-11-30T21:09:07.794387+00:00 | 0a76a4f243a0769aef6e22fda170bb5f80995b84e7a72186b6d3c40e8cb3355c |
+| [update](https://supercell.com/en/games/clashroyale/blog/release-notes/march-update-2026/) | 2026-11-30T21:09:08.060830+00:00 | 10f3bced59735226e532a32adefed69bf75b038a60782fd2fd87a598e6b6d277 |
+| [barrel-guide](https://royaleapi.com/blog/hero-barbarian-barrel-march-2026) | 2026-11-30T21:09:07.368499+00:00 | 859f469409bb55ac8731d787fdf9c146acf6f009ff7eb50eb61631f017381a59 |
+| [creator](https://note.com/kabutom/n/n77d1fd99a589) | 2026-11-30T21:09:08.564757+00:00 | c59e5b0f825bce1339b42c1ce89e04833a717850a096e4212ce9111f69b72065 |
+| [ram-guide](https://royaleapi.com/blog/battle-ram-evolution-2024-april) | 2026-11-30T21:11:48.174455+00:00 | e0f4269d3a7ced4680b1c360bf3625d2a431b63f03f50f2171f5af8be414f0cf |

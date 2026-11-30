@@ -42,7 +42,7 @@ test('raw-value normalization is explicit; unexplained levels stay hidden',()=>{
 });
 test('missing bonus/rework rows are supplied with conservative dates and preview exclusions',()=>{
  const bonus=HISTORY_SEASON_REVIEWS.supplementalUpdates;assert.equal(bonus.length,1);assert.equal(bonus[0].effectiveDate,'2025-07-10');assert.equal(bonus[0].effectiveDateKnown,false);assert.equal(bonus[0].changes.length,4);assert.deepEqual(HistoryModel.historicalReferences(bonus[0],rows),[]);
- assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,39);
+ assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,41);
  for(const u of reviewed)for(const c of u.changes.filter(c=>c.reviewStatus==='preview')){assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(x=>x.id===c.id));assert.equal(HistoryModel.referenceForChange(c,rows),null);}
  const [april]=patch('2025-04-09','Executioner');for(const c of april.changes.filter(c=>c.cardName==='Executioner')){assert.equal(c.reviewStatus,'preview');assert.equal(c.cardSource.url,'https://royaleapi.com/blog/season-70-balance-final-april-2025#evolved-executioner-nerf');}
  const [may]=patch('2025-05-05','Goblin Hut','Spawn Interval');assert.ok(may.changes.some(c=>c.cardName==='Goblin Hut'&&c.stat==='Hitpoints'&&c.after===1305));
@@ -141,4 +141,22 @@ test('S77 contains the Elite Musketeer rework, with per-troop stats and unchange
 test('S78 retains one smarter-targeting fix and represents Lava Pup rounding only at Level16',()=>{
  const targeting=reviewed.filter(u=>u.seasonReview.season===78).flatMap(u=>HistoryModel.displayChanges(u.changes)).filter(c=>c.cardName==='Three Musketeers'&&c.stat==='Target Selection');assert.equal(targeting.length,1);
  const [u,c]=patch('2025-12-01','Lava Hound');assert.equal(c.unit,'mechanic');assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(d=>d.id===c.id));const shown=HistoryModel.changePresentation(u,c);assert.match(c.stat,/Level 16 only/);assert.match(shown.note,/Other levels are unchanged/);assert.ok(!/Level\s*11|Lv\.?\s*11/i.test([c.stat,shown.before,shown.after,shown.note].join(' ')));assert.equal(shown.percent,null);
+});
+
+
+test('S81 BE Edits repeat verified shared buffs only within independent Evolution reworks',()=>{
+ const [u]=patch('2026-03-02','Electro Dragon');const visible=HistoryModel.displayChanges(u.changes);
+ for(const [name,shared,nerf,pair]of [['Electro Dragon','Hitpoints','Extra Chain Damage',[949,998]],['Executioner','Damage','Knockback',[168,179]]]){
+  const own=visible.filter(c=>c.cardName===name),base=own.filter(c=>c.formType==='base'),evo=own.filter(c=>c.formType==='evolution');assert.equal(base.length,1);assert.equal(evo.length,2);assert.equal(HistoryModel.cardCategory(u,base),'buff');assert.equal(HistoryModel.cardCategory(u,evo),'rework');
+  const repeat=evo.find(c=>c.stat===shared);assert.deepEqual([repeat.before,repeat.after],pair);assert.equal(repeat.sharedBaseChangeId,base[0].id);assert.equal(HistoryModel.changePresentation(u,repeat).percent,HistoryModel.changePresentation(u,base[0]).percent);assert.equal(HistoryModel.changeCategory(u,evo.find(c=>c.stat===nerf)),'nerf');assert.ok(repeat.scopeVerification.sourceUrl.includes('wip'));
+  for(const c of own){assert.equal(c.separateFormCard,true);assert.deepEqual(HistoryModel.additionalCards(u,c,rows),[]);assert.deepEqual(HistoryModel.affectedForms(u,c,rows),[c.cardFormId]);}
+ }
+});
+test('S81 scopes Barbarian troops, keeps Evolution HP unknown, and separates Spirit Empress artwork components',()=>{
+ const [u]=patch('2026-03-02','Barbarians');const barbs=u.changes.filter(c=>c.cardName==='Barbarians'),expected=['Barbarians/evolution','Barbarian Barrel/base','Barbarian Barrel/hero','Battle Ram/base','Battle Ram/evolution','Barbarian Hut/base'];
+ for(const c of barbs){assert.equal(c.cardLayout,'wide');assert.deepEqual(HistoryModel.additionalCards(u,c,rows).map(r=>r.name+'/'+r.formType),expected);assert.ok(c.scopeVerification.sourceUrls.some(url=>url.startsWith('https://note.com/')));}
+ const hp=barbs.find(c=>c.stat==='Hitpoints');assert.deepEqual(HistoryModel.affectedForms(u,hp,rows),[hp.cardFormId]);assert.match(hp.presentationNote,/retain their bonus HP/);
+ const spirit=u.changes.filter(c=>c.cardName==='Spirit Empress');assert.equal(spirit.filter(c=>c.componentVariant.id==='ground').length,2);assert.equal(spirit.filter(c=>c.componentVariant.id==='air').length,1);assert.ok(spirit.filter(c=>c.componentVariant.id==='ground').every(c=>c.componentVariant.artwork==='spirit-empress-ground'));assert.ok(spirit.every(c=>!c.artwork),'main artwork remains Air');
+ const [,k]=patch('2026-02-23','Knight','Taunt Targets','hero');assert.match(k.after,/Goblin Giant’s Spear Goblins/);assert.ok(k.primaryEvidence.quote.includes('Goblin Giant’s Spear Goblins'));
+ const [mid]=patch('2026-03-16','Arrows');assert.ok(mid.changes.some(c=>c.cardName==='Arrows'));assert.ok(!HistoryModel.displayChanges(mid.changes).some(c=>c.cardName==='Arrows'));
 });

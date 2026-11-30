@@ -490,7 +490,7 @@ function coreStat(change){
 function affectedForms(update,change,rows,history=root.HISTORY_DATA?.updates||[update]){
  if(change.sourceCorrection?.audit==='seasons67-88'){
   const card=rows.find(r=>r.form.id===change.cardFormId)?.card;
-  return [...new Set([change.cardFormId,...(change.relatedCards||[]).filter(r=>r.name===change.cardName).flatMap(r=>card?.forms.filter(f=>f.formType===r.formType).map(f=>f.id)||[])])];
+  return [...new Set([change.cardFormId,...(change.relatedCards||[]).filter(r=>r.name===change.cardName&&r.comparisonEligible!==false).flatMap(r=>card?.forms.filter(f=>f.formType===r.formType).map(f=>f.id)||[])])];
  }
  if(update.id===OCTOBER_2024&&change.cardName==='Bomber'&&change.formType==='base'&&change.stat==='Damage'){const card=rows.find(r=>r.card.name==='Bomber')?.card;return card?card.forms.filter(f=>['base','evolution'].includes(f.formType)).map(f=>f.id):[change.cardFormId];}
  if(update.id===AUGUST_2024&&change.cardName==='Wizard'&&change.formType==='base'&&change.stat==='Hitpoints'){const card=rows.find(r=>r.card.name==='Wizard')?.card;return card?card.forms.filter(f=>['base','evolution'].includes(f.formType)).map(f=>f.id):[change.cardFormId];}
@@ -544,6 +544,8 @@ function detectCrossings(update,rows){
  });
 }
 
+// Same-day release/BC ties are display order only, never evidence of an exact live timestamp.
+function timelineOrder(a,b,direction='oldest'){const order=a.effectiveDate.localeCompare(b.effectiveDate)||Number(!a.eventType)-Number(!b.eventType);return (direction==='newest'?-order:order)||a.id.localeCompare(b.id);}
 function timelineGroups(items,mode,allItems=items){
  const seasonKey=item=>{const label=updatePresentation(item).seasonLabel||'',m=label.match(/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4}) · /);return m?m[2]+'-'+String(['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(m[1])+1).padStart(2,'0'):item.effectiveDate.slice(0,7);};
  const monthName=key=>new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T00:00:00Z'));
@@ -559,7 +561,7 @@ function timelineGroups(items,mode,allItems=items){
   const label=mode==='season'?(seasons.get(key)||monthName(key)+' · Season unspecified'):monthName(key);
   if(!result.has(key))result.set(key,{key,label,items:[]});result.get(key).items.push(item);
  }
- return [...result.values()].map(group=>({...group,items:[...group.items].sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||a.id.localeCompare(b.id))})).sort((a,b)=>b.key.localeCompare(a.key));
+ return [...result.values()].map(group=>({...group,items:[...group.items].sort(timelineOrder)})).sort((a,b)=>b.key.localeCompare(a.key));
 }
 
 
@@ -590,5 +592,5 @@ function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.u
  return [...states.values()];
 }
 
-root.HistoryModel={additionalCards,gameplayRules,editorialNotices,timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
+root.HistoryModel={timelineOrder,additionalCards,gameplayRules,editorialNotices,timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
 })(globalThis);

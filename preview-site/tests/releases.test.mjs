@@ -54,3 +54,13 @@ test('all 18 Hero releases have source-backed ability costs and matching artwork
  for(const release of heroReleases){const a=release.ability;assert.equal(a.elixirCost,expected[release.cardName]);assert.equal(a.costBasis,'release-report');assert.match(a.costEvidence.sourceHash,/^[a-f0-9]{64}$/);assert.ok(a.costEvidence.quote.includes('costs '+a.elixirCost+' Elixir'));assert.ok(a.costEvidence.quote.includes(a.name));const icon=catalog.abilityIcons.find(i=>i.cardFormId===release.cardFormId&&i.name===a.name);assert.ok(icon);assert.equal(icon.data,'ability-icons/'+a.artwork.filename);assert.equal(a.artwork.sha256,a.artwork.filename.replace('.png',''));assert.equal(a.artwork.cardFormId,release.cardFormId);}
  const changed=heroReleases.filter(release=>{const card=catalog.cards.find(c=>c.name===release.cardName),panel=card.observations.filter(o=>o.cardFormId===release.cardFormId).flatMap(o=>o.supplementalPanels||[]).find(p=>p.kind==='ability');return Number(panel.fieldsDisplayed['Ability Elixir'])!==release.ability.elixirCost;}).map(r=>r.cardName).sort();assert.deepEqual(changed,['Knight','Magic Archer','Tombstone']);
 });
+
+
+test('same-day release/BC ordering follows the visible time direction without changing dates',()=>{
+ const release={id:'z-release',effectiveDate:'2026-03-02',eventType:'release'},balance={id:'a-balance',effectiveDate:'2026-03-02'},older={id:'old-balance',effectiveDate:'2026-03-01'},newer={id:'new-release',effectiveDate:'2026-03-03',eventType:'release'};
+ assert.deepEqual([balance,newer,release,older].sort(HistoryModel.timelineOrder).map(u=>u.id),['old-balance','z-release','a-balance','new-release']);
+ assert.deepEqual([release,older,balance,newer].sort((a,b)=>HistoryModel.timelineOrder(a,b,'newest')).map(u=>u.id),['new-release','a-balance','z-release','old-balance']);
+ const items=[...HISTORY_DATA.updates.map(HistoryModel.verifiedUpdate),...RELEASE_DATA.updates];
+ for(const mode of ['month','season'])for(const group of HistoryModel.timelineGroups(items,mode,items)){for(let i=0;i<group.items.length;i++)for(let j=i+1;j<group.items.length;j++){const a=group.items[i],b=group.items[j];if(a.effectiveDate===b.effectiveDate&&!!a.eventType!==!!b.eventType)assert.ok(a.eventType,'release precedes BC in chronological groups');}}
+ const march=HistoryModel.timelineGroups(items,'season',items).find(g=>g.key==='2026-03');const ma=march.items.find(u=>u.releases?.some(r=>r.cardName==='Magic Archer')),patch=march.items.find(u=>u.effectiveDate===ma.effectiveDate&&!u.eventType);assert.ok(ma&&patch);assert.ok(HistoryModel.timelineOrder(ma,patch)<0);assert.ok(HistoryModel.timelineOrder(ma,patch,'newest')>0);
+});
