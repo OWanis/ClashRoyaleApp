@@ -77,3 +77,20 @@
 #history-source{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:12px 0}
 #history-source[hidden]{display:none}
 #history-source>a{display:inline-flex;align-items:center;min-height:44px;padding:6px 0;font-size:14px;line-height:1.4}
+
+.history-season-layout{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.history-season-layout[hidden]{display:none}
+.history-season-layout>span{color:#aebed2;margin-right:4px}
+.history-group-type{margin:26px 0 34px}
+.history-group-type>h2{font:600 28px BalanceDisplay,sans-serif;border-bottom:1px solid #40536b;padding-bottom:12px;margin:0 0 16px}
+.history-card-provenance{border-top:1px solid #40536b;margin-top:20px;padding-top:12px;font-size:12px}
+.history-card-provenance>p{color:#b7c5d7;margin:0 0 8px}
+.history-card-provenance .history-group-event-actions{justify-content:flex-start;gap:8px 12px}
+.history-card-provenance .history-source{font-size:12px;min-height:44px;display:inline-flex;align-items:center}
+.history-card-provenance .history-effects{font-size:12px;padding:8px 10px}
+.history-rule-icon{width:70px;height:86px;flex-shrink:0;display:grid;place-items:center;border-radius:18px;background:#152e49;border:1px solid #6487b0;color:#b6d8ff}
+.history-rule-icon svg{width:42px;height:42px}
+.history-rule-description{font-size:16px;line-height:1.6;margin:20px 0 12px}
+.history-rule-card>.history-related{margin-top:22px}
+.history-rule-sources{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.history-rule-sources a{display:inline-flex;align-items:center;min-height:44px}

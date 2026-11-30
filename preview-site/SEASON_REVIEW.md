@@ -223,7 +223,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-07-10 (reported) | Electro Wizard / base | Deploy Stun against Prince Charge | Could fail to stop charge | Correctly stops charge | mechanic | Level-independent |
 | 2025-07-10 (reported) | Ice Wizard / base | Deploy Damage against Evolved Skeleton Barrel | Could destroy unspawned second barrel | No longer damages the second barrel before it spawns | mechanic | Level-independent |
 | 2025-08-04 (reported) | Furnace / base | Card Type | Building | Walking troop | mechanic | Level-independent |
-| 2025-08-04 (reported) | Furnace / base | Attack and Spawning | Previous passive spawning | Cauldron attacks and one Fire Spirit at a time | mechanic | Level-independent |
+| 2025-08-04 (reported) | Furnace / base | Attack and Spawning | Previous passive spawning | Attacks enemies with cauldron brew and spawns Fire Spirits individually | mechanic | Level-independent |
 | 2025-08-04 | Cannoneer / base | Hit Time | 2.4 | 2.1 | seconds | Level-independent |
 | 2025-08-04 | Cannoneer / base | Damage | 386 | 320 | damage | Lv11 / level-independent |
 | 2025-08-04 | Dagger Duchess / base | Hit Time | 0.45 | 0.5 | seconds | Level-independent |
@@ -249,19 +249,19 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-08-04 | Witch / evolution | Heal per Skeleton | 56 | 76 | healing | Conflict recorded; Lv11 / level-independent |
 | 2025-08-04 | Witch / evolution | Heal from Other Skeletons | 56 | 0 | healing | Lv11 / level-independent |
 | 2025-08-04 | Dart Goblin / evolution | Poison Cloud Duration | 4 | 1 | seconds | Level-independent |
-| 2025-08-04 | Dart Goblin / evolution | Hit Time | 0.7 | 0.8 | seconds | Grouped duplicate; Level-independent |
-| 2025-08-04 | Dart Goblin / evolution | Damage | 133 | 156 | damage | Grouped duplicate; Lv11 / level-independent |
+| 2025-08-04 | Dart Goblin / evolution | Hit Time | 0.7 | 0.8 | seconds | Level-independent |
+| 2025-08-04 | Dart Goblin / evolution | Damage | 133 | 156 | damage | Lv11 / level-independent |
 | 2025-08-04 | Dart Goblin / base | Hit Time | 0.7 | 0.8 | seconds | Level-independent |
 | 2025-08-04 | Dart Goblin / base | Damage | 133 | 156 | damage | Lv11 / level-independent |
 | 2025-08-04 | Archers / evolution | Power Shot Damage | 215 | 168 | damage | Lv11 / level-independent |
 | 2025-08-04 | Archers / evolution | Power Shot Minimum Range | 4.5 | 4 | tiles | Level-independent |
-| 2025-08-04 | Archers / evolution | Damage | 107 | 112 | damage | Grouped duplicate; Lv11 / level-independent |
+| 2025-08-04 | Archers / evolution | Damage | 107 | 112 | damage | Lv11 / level-independent |
 | 2025-08-04 | Goblin Hut / base | Spear Goblin Deploy Delay | 1 | 0.5 | seconds | Level-independent |
 | 2025-08-04 | Goblin Hut / base | Spawn Speed | 1.8 | 1.9 | seconds | Level-independent |
 | 2025-08-04 | Archers / base | Damage | 107 | 112 | damage | Lv11 / level-independent |
 | 2025-08-06 | Furnace / base | Spawn Speed | 5 | 7 | seconds | Level-independent |
 | 2025-08-06 | Furnace / base | Hitpoints | 896 | 727 | hp | Lv11 / level-independent |
-| 2025-09-02 | Furnace / evolution | Hot Spawn Speed | 1.8 | 2.4 | seconds | Level-independent |
+| 2025-09-02 | Furnace / evolution | Hot Spawn Interval | 1.8 | 2.4 | seconds | Level-independent |
 | 2025-09-02 | Spirit Empress / base | Air · Hitpoints | 1318 | 1192 | hp | Lv11 / level-independent |
 | 2025-09-02 | Minions / base | Hit Time | 1 | 1.1 | seconds | Level-independent |
 | 2025-09-02 | Cannoneer / base | Hit Time | 2.1 | 2.2 | seconds | Level-independent |

@@ -365,6 +365,36 @@ function relatedCards(update,change){
  if(update.effectiveDate==='2022-02-03'&&change.cardName==='Musketeer'&&change.stat==='Hit Speed'&&update.excerpt.includes('Three Musketeers are also buffed because of this buff.'))return [{name:'Musketeer',component:'Hit Time'},{name:'Three Musketeers',component:'Musketeer · Hit Time'}];
  return [];
 }
+// Display-only affected cards: keep semantic source relationships intact for combat mapping.
+function additionalCards(update,change,rows,representedIds=[change.cardFormId]){
+ const card=rows.find(r=>r.form.id===change.cardFormId)?.card;
+ const candidates=[...relatedCards(update,change),...affectedForms(update,change,rows).filter(id=>!representedIds.includes(id)).map(id=>({name:card?.name,formType:card?.forms.find(f=>f.id===id)?.formType,component:change.stat}))];
+ const seen=new Set();return candidates.flatMap(item=>{
+  const target=rows.find(r=>r.card.name===item.name&&r.form.formType===(item.formType||'base'));
+  if(!target||representedIds.includes(target.form.id)||seen.has(target.form.id))return [];
+  seen.add(target.form.id);return [{...item,formType:target.form.formType,cardFormId:target.form.id,label:item.label||(item.name===change.cardName?titleCase(target.form.formType):item.name)}];
+ });
+}
+function titleCase(value){return value[0].toUpperCase()+value.slice(1);}
+const CHAMPIONS_2025=['Archer Queen','Golden Knight','Skeleton King','Mighty Miner','Monk','Little Prince','Goblinstein','Boss Bandit'];
+function gameplayRules(update,releaseUpdates=[]){
+ const supplied=updatePresentation(update).ruleCards;if(supplied)return supplied;
+ const notice=updatePresentation(update).notices||[],base=(name,formType='base')=>({name,formType});
+ if(update.id==='02760334-b8e3-5e70-9e30-3b6ff2b2a1f9')return [
+  {id:'champion-cycle',title:'Champion card cycle',icon:'cycle',category:'rework',noticeIndexes:[0],description:notice[0],relatedCards:CHAMPIONS_2025.map(name=>base(name)),scopeNote:'Champions available at the time of this update.'},
+  {id:'charge-reset',title:'Interrupted charges',icon:'charge',category:'fix',noticeIndexes:[1],description:'After a charge is interrupted, troops use their normal first-hit delay instead of attacking instantly.',relatedCards:[base('Prince'),base('Dark Prince'),base('Ram Rider'),base('Battle Ram'),base('Battle Ram','evolution'),base('Royal Recruits','evolution')],sourceUrls:[update.sourceUrl,'https://royaleapi.com/blog/season-76-balance-final-october-2025#prince-bug-fix'],scopeNote:'Charging forms available at the time; includes Battle Ram Evolution and Royal Recruits Evolution.'},
+  {id:'destroyed-building-paths',title:'Paths around destroyed buildings',icon:'paths',category:'fix',noticeIndexes:[1],description:'Troops navigate around destroyed buildings more reliably.',scopeNote:'General troop pathfinding improvement; the source does not give a per-card list.'}
+ ];
+ if(update.id==='10c7a578-f618-5746-9433-6c684c1ad2a8'){
+  const heroes=releaseUpdates.filter(u=>u.effectiveDate<=update.effectiveDate).flatMap(u=>u.releases.filter(r=>r.formType==='hero').map(r=>({...base(r.cardName,'hero'),announcementOnly:!u.releaseDate})));
+  return [{id:'single-use-abilities',title:'Single-use abilities',icon:'ability',category:'rework',noticeIndexes:[0],description:'Hero and Champion abilities become single-use. Boss Bandit keeps her existing ability rules.',relatedCards:[...CHAMPIONS_2025.filter(name=>name!=='Boss Bandit').map(name=>base(name)),...heroes],scopeNote:heroes.some(r=>r.announcementOnly)?'Only forms recorded by this update are listed. Some Hero records have announcement dates; their exact playable launch dates are unconfirmed.':'Forms recorded by this update.'}];
+ }
+ const titles={'a39818a6-a64a-537e-b244-ffd7fe60c547':['Troop movement and deployment','paths'],'497eeec0-1b76-5c05-b74c-96c1488af255':['Damage reduction and shields','shield']};
+ if(titles[update.id])return [{id:'global-gameplay',title:titles[update.id][0],icon:titles[update.id][1],category:'rework',noticeIndexes:[0],description:notice[0],scopeNote:'Shared gameplay rule; the source does not provide an exhaustive list of affected forms.'}];
+ return [];
+}
+function editorialNotices(update){const covered=new Set(gameplayRules(update).flatMap(r=>r.noticeIndexes||[]));return (updatePresentation(update).notices||[]).filter((_,i)=>!covered.has(i));}
+
 function changeCategory(update,change){
  if(change.sourceCorrection?.audit==='seasons67-88'&&change.classification)return change.classification;
  if(update.id===JUNE_2024){
@@ -560,5 +590,5 @@ function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.u
  return [...states.values()];
 }
 
-root.HistoryModel={timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
+root.HistoryModel={additionalCards,gameplayRules,editorialNotices,timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
 })(globalThis);

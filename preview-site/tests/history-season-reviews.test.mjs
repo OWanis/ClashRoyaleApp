@@ -58,7 +58,7 @@ test('shared forms use explicit relationships and do not project differing Morta
  const [u,c]=patch('2026-08-04','Goblins','Damage','base');assert.equal(HistoryModel.relatedCards(u,c).length,10);assert.equal(HistoryModel.affectedForms(u,c,rows).length,2);
  const [mu,mc]=patch('2026-08-04','Mortar','Hit Time','base');assert.deepEqual(HistoryModel.affectedForms(mu,mc,rows),[mc.cardFormId]);assert.equal(mu.changes.find(c=>c.cardName==='Mortar'&&c.formType==='evolution').before,4);
  const [,bc]=patch('2026-08-04','Suspicious Bush','Bush Goblin Hitpoints');assert.equal(HistoryModel.referenceForChange(bc,rows),null);
- const [du]=patch('2025-08-04','Dart Goblin','Damage','base');const visible=HistoryModel.displayChanges(du.changes);assert.equal(visible.filter(c=>c.cardName==='Dart Goblin'&&c.stat==='Damage').length,1);assert.ok(visible.some(c=>c.cardName==='Dart Goblin'&&c.stat==='Poison Cloud Duration'));
+ const [du]=patch('2025-08-04','Dart Goblin','Damage','base');const visible=HistoryModel.displayChanges(du.changes);assert.equal(visible.filter(c=>c.cardName==='Dart Goblin'&&c.stat==='Damage').length,2);assert.ok(visible.some(c=>c.cardName==='Dart Goblin'&&c.stat==='Poison Cloud Duration'));
  const [au]=patch('2026-08-04','Fire Spirit');assert.equal(HistoryModel.displayChanges(au.changes).filter(c=>['Fire Spirit','Ice Spirit','Heal Spirit','Electro Spirit'].includes(c.cardName)&&c.stat==='Hitpoints').length,1);
 });
 test('cast totals, ongoing DPS, and preview stats cannot become ordinary one-hit attacks',()=>{
@@ -107,4 +107,19 @@ test('S72 Hunter exception preserves the Base buff and all three separate Evolut
 test('S73 freeze nerf has source-backed Evolution scope without inventing a second imported delta',()=>{
  const [u,c]=patch('2025-07-07','Ice Spirit','Freeze Duration');assert.deepEqual([c.before,c.after],[1.2,1.1]);assert.equal(c.relatedCardsLabel,'Also applies to');assert.deepEqual(c.relatedCards.map(r=>[r.name,r.formType]),[['Ice Spirit','evolution']]);assert.equal(HistoryModel.affectedForms(u,c,rows).length,2);assert.ok(c.scopeVerification.sourceUrls.some(url=>url.includes('Ice_Spirit/Evolution')));
  const [may]=patch('2025-05-05','Goblin Hut');assert.ok(may.changes.filter(c=>c.cardName==='Goblin Hut').every(c=>c.cardLayout==='wide'));
+});
+
+test('S74 repeats shared stats in independent Base and Evolution rework cards',()=>{
+ const [u]=patch('2025-08-04','Dart Goblin');const visible=HistoryModel.displayChanges(u.changes);
+ for(const [name,baseCount,evoCount]of [['Dart Goblin',2,3],['Archers',1,3]]){const own=visible.filter(c=>c.cardName===name),base=own.filter(c=>c.formType==='base'),evo=own.filter(c=>c.formType==='evolution');assert.equal(base.length,baseCount);assert.equal(evo.length,evoCount);assert.equal(HistoryModel.cardCategory(u,evo),'rework');for(const c of own){assert.equal(c.separateFormCard,true);assert.deepEqual(HistoryModel.additionalCards(u,c,rows),[]);}for(const c of base){const shared=evo.find(e=>e.stat===c.stat);assert.ok(shared);assert.deepEqual([shared.before,shared.after],[c.before,c.after]);}}
+ const spear=visible.filter(c=>c.cardName==='Spear Goblins');for(const c of spear){assert.equal(c.cardLayout,'wide');const related=HistoryModel.additionalCards(u,c,rows);assert.equal(related.length,4);assert.deepEqual(related.filter(r=>r.name==='Goblin Giant').map(r=>r.formType),['base','evolution']);assert.match(c.presentationNote,/Backpack Spear Goblins are unaffected/);}
+ const [fu,fc]=patch('2025-09-02','Furnace');assert.equal(fc.stat,'Hot Spawn Interval');assert.deepEqual([fc.before,fc.after],[1.8,2.4]);assert.equal(HistoryModel.changePresentation(fu,fc).rate.label,'Hot Spawn Rate');assert.equal(fc.presentationRate.percent,'-25%');assert.match(fc.presentationNote,/regular spawn interval is unchanged/);
+});
+test('display-only Also applies to removes represented forms without changing semantic relationships',()=>{
+ for(const raw of HISTORY_DATA.updates){const u=HistoryModel.verifiedUpdate(raw);for(const c of HistoryModel.displayChanges(u.changes)){const before=JSON.stringify(c),items=HistoryModel.additionalCards(u,c,rows);assert.ok(!items.some(r=>r.cardFormId===c.cardFormId));assert.equal(new Set(items.map(r=>r.cardFormId)).size,items.length);assert.equal(JSON.stringify(c),before);}}
+ const [u,c]=patch('2025-07-07','Ice Spirit');assert.deepEqual(HistoryModel.additionalCards(u,c,rows).map(r=>r.formType),['evolution']);
+});
+test('shared rules use period-specific Champion and charging-form rosters',()=>{
+ const u=reviewed.find(u=>u.id==='02760334-b8e3-5e70-9e30-3b6ff2b2a1f9'),rules=HistoryModel.gameplayRules(u);assert.equal(rules.length,3);const champion=rules.find(r=>r.id==='champion-cycle'),charge=rules.find(r=>r.id==='charge-reset');assert.equal(champion.relatedCards.length,8);assert.ok(champion.relatedCards.every(r=>r.formType==='base'&&cards.find(c=>c.name===r.name).rarity==='champion'));assert.equal(charge.relatedCards.length,6);assert.deepEqual(charge.relatedCards.filter(r=>r.formType==='evolution').map(r=>r.name),['Battle Ram','Royal Recruits']);assert.ok(!charge.relatedCards.some(r=>r.formType==='hero'));assert.deepEqual(HistoryModel.editorialNotices(u),[]);assert.ok(rules.every(r=>r.icon));
+ const future={...u,id:'future-rule',presentation:{ruleCards:[{id:'new',title:'New shared rule',category:'rework',relatedCards:[]}]}};assert.deepEqual(HistoryModel.gameplayRules(future),future.presentation.ruleCards);
 });
