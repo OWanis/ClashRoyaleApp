@@ -96,3 +96,15 @@ test('S68 keeps two separate Chef cooking nerfs together and groups component bu
  for(const u of reviewed)for(const c of u.changes.filter(c=>c.cardName==='Royal Chef'&&/Cooking Time/.test(c.stat)))assert.equal(HistoryModel.changePresentation(u,c).rate,null,'Chef cooking BC keeps intervals without Cook Rate');
  for(const [leader,duplicate] of [['Fire Spirit','Furnace'],['Musketeer','Three Musketeers']]){const c=visible.find(c=>c.cardName===leader);assert.ok(c);assert.deepEqual(c.relatedCards.map(c=>c.name),[duplicate]);assert.equal(c.relatedCardsLabel,'Also applies to');assert.ok(!visible.some(c=>c.cardName===duplicate));assert.ok(february.changes.some(c=>c.cardName===duplicate),'raw child-form observation retained');}
 });
+
+test('S72 Hunter exception preserves the Base buff and all three separate Evolution rework stats',()=>{
+ const [u]=patch('2025-06-02','Hunter');const hunter=HistoryModel.displayChanges(u.changes).filter(c=>c.cardName==='Hunter');
+ const base=hunter.filter(c=>c.formType==='base'),evo=hunter.filter(c=>c.formType==='evolution');assert.equal(base.length,1);assert.equal(evo.length,3);
+ assert.deepEqual(evo.map(c=>c.stat).sort(),['First Hit Time','Net Cooldown','Net Duration']);assert.equal(HistoryModel.cardCategory(u,base),'buff');assert.equal(HistoryModel.cardCategory(u,evo),'rework');
+ for(const c of hunter){assert.equal(c.separateFormCard,true);assert.deepEqual(HistoryModel.relatedCards(u,c),[]);assert.deepEqual(HistoryModel.affectedForms(u,c,rows),[c.cardFormId]);}
+ assert.deepEqual(evo.find(c=>c.stat==='First Hit Time').before,base[0].before);assert.deepEqual(evo.find(c=>c.stat==='First Hit Time').after,base[0].after);
+});
+test('S73 freeze nerf has source-backed Evolution scope without inventing a second imported delta',()=>{
+ const [u,c]=patch('2025-07-07','Ice Spirit','Freeze Duration');assert.deepEqual([c.before,c.after],[1.2,1.1]);assert.equal(c.relatedCardsLabel,'Also applies to');assert.deepEqual(c.relatedCards.map(r=>[r.name,r.formType]),[['Ice Spirit','evolution']]);assert.equal(HistoryModel.affectedForms(u,c,rows).length,2);assert.ok(c.scopeVerification.sourceUrls.some(url=>url.includes('Ice_Spirit/Evolution')));
+ const [may]=patch('2025-05-05','Goblin Hut');assert.ok(may.changes.filter(c=>c.cardName==='Goblin Hut').every(c=>c.cardLayout==='wide'));
+});

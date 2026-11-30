@@ -197,7 +197,7 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2025-06-03 | Wizard / evolution | Explosion Damage | 230 | 281 | damage | Lv11 / level-independent |
 | 2025-06-03 | Hunter / evolution | Net Duration | 4 | 3 | seconds | Level-independent |
 | 2025-06-03 | Hunter / evolution | Net Cooldown | 4 | 5 | seconds | Level-independent |
-| 2025-06-03 | Hunter / evolution | First Hit Time | 0.8 | 0.7 | seconds | Grouped duplicate; Level-independent |
+| 2025-06-03 | Hunter / evolution | First Hit Time | 0.8 | 0.7 | seconds | Level-independent |
 | 2025-06-03 | Hunter / base | First Hit Time | 0.8 | 0.7 | seconds | Level-independent |
 | 2025-06-28 (reported) | Fisherman / base | Hook on Jumping Mega Knight | Could not grab | Can grab mid-jump | mechanic | Level-independent |
 | 2025-06-28 (reported) | Cannon Cart / base | Target on Form Switch | Retargets | Keeps target | mechanic | Level-independent |
