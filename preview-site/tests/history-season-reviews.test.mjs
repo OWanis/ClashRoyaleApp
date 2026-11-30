@@ -160,3 +160,14 @@ test('S81 scopes Barbarian troops, keeps Evolution HP unknown, and separates Spi
  const [,k]=patch('2026-02-23','Knight','Taunt Targets','hero');assert.match(k.after,/Goblin Giant’s Spear Goblins/);assert.ok(k.primaryEvidence.quote.includes('Goblin Giant’s Spear Goblins'));
  const [mid]=patch('2026-03-16','Arrows');assert.ok(mid.changes.some(c=>c.cardName==='Arrows'));assert.ok(!HistoryModel.displayChanges(mid.changes).some(c=>c.cardName==='Arrows'));
 });
+
+
+test('S82 Cannon damage and both S84 Tesla changes explicitly include only the additional Evolution form',()=>{
+ for(const [date,name,stat,pair]of [['2026-04-06','Cannon','Damage',[212,202]],['2026-06-01','Tesla','Hitpoints',[1152,1182]],['2026-06-01','Tesla','Lifetime',[30,25]]]){const [u,c]=patch(date,name,stat);assert.deepEqual([c.before,c.after],pair);assert.deepEqual(HistoryModel.additionalCards(u,c,rows).map(r=>[r.name,r.formType]),[[name,'evolution']]);assert.equal(HistoryModel.affectedForms(u,c,rows).length,2);assert.ok(c.scopeVerification.sourceUrls.length>=2);}
+ const [,c]=patch('2026-04-06','Cannon','Damage');assert.match(c.presentationNote,/barrage damage is unchanged/);
+});
+test('S83 component split and Giant Skeleton source discrepancy retain original and normalized pairs',()=>{
+ const [u]=patch('2026-05-04','Spirit Empress');const spirit=u.changes.filter(c=>c.cardName==='Spirit Empress');assert.deepEqual(spirit.map(c=>c.componentVariant.id),['ground','ground','air']);assert.ok(spirit.filter(c=>c.componentVariant.id==='ground').every(c=>c.componentVariant.artwork==='spirit-empress-ground'));assert.ok(spirit.every(c=>!c.artwork));
+ const time=spirit.find(c=>c.stat==='Ground · Hit Time');assert.deepEqual([time.before,time.after],[1.1,1.2]);assert.equal(time.presentationRate.label,'Hit Speed');
+ for(const [stat,rawPair,pair]of [['Hitpoints',[1413,1313],[3617,3361]],['Death Bomb Damage',[209,269],[535,688]],['Death Bomb Tower Damage',[418,269],[1070,688]]]){const c=u.changes.find(c=>c.cardName==='Giant Skeleton'&&c.stat===stat);assert.deepEqual([c.before,c.after],pair);assert.deepEqual(c.normalizationEvidence.sourcePair,rawPair);assert.deepEqual(c.normalizationEvidence.displayPair,pair);assert.equal(c.normalizationEvidence.scaleFactor,2.56);assert.ok(c.sourceConflict.sourceUrl.includes('supercell.com'));assert.ok(c.sourceUrl.includes('royaleapi.com'));assert.ok(HistoryModel.level11Values(u,c));assert.ok(c.presentationNote.includes(rawPair.join(' → ')));assert.ok(c.presentationNote.includes(pair.join(' → ')));}
+});

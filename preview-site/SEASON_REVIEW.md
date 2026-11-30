@@ -462,16 +462,16 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2026-05-04 | Tesla / evolution | Pulse Damage | 174 | 148 | damage | Lv11 / level-independent |
 | 2026-05-04 | Dark Prince / base | Hit Time | 1.3 | 1.4 | seconds | Lv11 / level-independent |
 | 2026-05-04 | Skeleton Dragons / base | Damage | 161 | 151 | damage | Lv11 / level-independent |
-| 2026-05-04 | Spirit Empress / base | Ground · Hit Speed | 1.1 | 1.2 | seconds | Lv11 / level-independent |
+| 2026-05-04 | Spirit Empress / base | Ground · Hit Time | 1.1 | 1.2 | seconds | Lv11 / level-independent |
 | 2026-05-04 | Spirit Empress / base | Ground · Hitpoints | 1152 | 1121 | hp | Lv11 / level-independent |
 | 2026-05-04 | Spirit Empress / base | Air · Hitpoints | 1177 | 1121 | hp | Lv11 / level-independent |
 | 2026-05-04 | Electro Giant / base | Hit Time | 2.1 | 1.8 | seconds | Lv11 / level-independent |
 | 2026-05-04 | Electro Giant / base | First Hit Time | 1.5 | 1 | seconds | Lv11 / level-independent |
 | 2026-05-04 | Electro Giant / base | Reflected Tower Damage | 128 | 97 | damage | Lv11 / level-independent |
-| 2026-05-04 | Giant Skeleton / base | Hitpoints | 3617 | 3361 | hp | Lv11 / level-independent |
+| 2026-05-04 | Giant Skeleton / base | Hitpoints | 3617 | 3361 | hp | Conflict recorded; Lv11 / level-independent |
 | 2026-05-04 | Giant Skeleton / base | Collision Radius | 1 | 0.75 | tiles | Lv11 / level-independent |
-| 2026-05-04 | Giant Skeleton / base | Death Bomb Damage | 535 | 688 | damage | Lv11 / level-independent |
-| 2026-05-04 | Giant Skeleton / base | Death Bomb Tower Damage | 1070 | 688 | damage | Lv11 / level-independent |
+| 2026-05-04 | Giant Skeleton / base | Death Bomb Damage | 535 | 688 | damage | Conflict recorded; Lv11 / level-independent |
+| 2026-05-04 | Giant Skeleton / base | Death Bomb Tower Damage | 1070 | 688 | damage | Conflict recorded; Lv11 / level-independent |
 | 2026-06-01 | Balloon / hero | Skeletrooper Landing Damage | 307 | 263 | damage | Lv11 / level-independent |
 | 2026-06-01 | Bowler / hero | Ability Duration | 9 | 7.3 | seconds | Lv11 / level-independent |
 | 2026-06-01 | Dark Prince / hero | Deploy Time | 2 | 1 | seconds | Lv11 / level-independent |
@@ -767,3 +767,18 @@ BE Edit: an independent Base buff plus an Evolution rework repeating the verifie
 | [barrel-guide](https://royaleapi.com/blog/hero-barbarian-barrel-march-2026) | 2026-11-30T21:09:07.368499+00:00 | 859f469409bb55ac8731d787fdf9c146acf6f009ff7eb50eb61631f017381a59 |
 | [creator](https://note.com/kabutom/n/n77d1fd99a589) | 2026-11-30T21:09:08.564757+00:00 | c59e5b0f825bce1339b42c1ce89e04833a717850a096e4212ce9111f69b72065 |
 | [ram-guide](https://royaleapi.com/blog/battle-ram-evolution-2024-april) | 2026-11-30T21:11:48.174455+00:00 | e0f4269d3a7ced4680b1c360bf3625d2a431b63f03f50f2171f5af8be414f0cf |
+
+### S82–S84 follow-up
+
+Cannon ordinary damage and Tesla HP/lifetime explicitly include Evolution. S83 Spirit Empress uses Ground/Air artwork sections. Giant Skeleton retains the corroborated Level11 final-table values; specific official/secondary pairs and2.56× floor arithmetic now explain the source discrepancy. See HISTORY.md for evidence and limits.
+
+| Source | Retrieved (UTC) | SHA256 |
+| --- | --- | --- |
+| [s82](https://royaleapi.com/blog/season-82-balance-final-april-2026) | 2026-11-30T21:23:42.612781+00:00 | c829e75812e4ad1374260052325181470c7fbf32cfa9d17522eb91068e7c0a2d |
+| [s83](https://royaleapi.com/blog/season-83-balance-final-may-2026) | 2026-11-30T21:23:42.627208+00:00 | b2286eaa2952b8b5b374736aaa2432b3ccb2c6ed5093595c02e91dcc83f44efe |
+| [s84](https://royaleapi.com/blog/season-84-balance-final-june-2026) | 2026-11-30T21:23:42.595912+00:00 | 2a3a0c68aec3f1e550bb41aee6d5a1d98f96466a13d0e7ba4a29a6f05b276905 |
+| [may-official](https://supercell.com/en/games/clashroyale/blog/release-notes/may-balance-changes-2026/) | 2026-11-30T21:23:43.141709+00:00 | 90075125299716acaf7f795d7e14f4ce7ab9c2a72486018d609c2da4c9fd9ef7 |
+| [june-official](https://supercell.com/en/games/clashroyale/blog/release-notes/june-balance-changes-2026/) | 2026-11-30T21:23:42.854756+00:00 | 034e52e7695f77b7166db71c409dacfa45623acb997f1d8d215c469c732b4f1b |
+| [cannon-guide](https://royaleapi.com/blog/cannon-evolution-new-card-2024-november) | 2026-11-30T21:23:42.832700+00:00 | 04c6231aa07365544e9c1bc8c9b9dbb24668a441109ac8e03fe50b390ee983ee |
+| [dark-prince](https://royaleapi.com/blog/hero-dark-prince-may-2026) | 2026-11-30T21:23:42.626521+00:00 | 397546d6b5bf3e8cb5dd0b387ecec16d2144ec11246234300f74ed4b76a74f23 |
+| [tesla-2024-official](https://supercell.com/en/games/clashroyale/blog/release-notes/may-balance-changes/) | 2026-11-30T21:24:32.158062+00:00 | 34047362609793036dab46e00d9fe5715d352fbbedddd9ce6553bbac3f0d9c6a |
