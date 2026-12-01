@@ -2,7 +2,7 @@
 
 Reviewed November 22, 2026 against the [RoyaleAPI final-balance archive](https://royaleapi.com/blog/tags/balance?lang=en). Scope: all 22 requested seasons, 26 final/bonus/mid-season reports, two linked rework guides, and 34 original official reports. All 570 imported quotations still occur in the freshly retrieved primary sources. Original history, canonical database observations and card identities remain intact.
 
-The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. Thirty-one supplemental/relocated rows (29 previous supplements plus two Rune Giant rows moved into S68 BC) include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
+The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. 42 supplemental/relocated rows include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
 
 ## S67/S68 owner follow-up (November 23, 2026)
 
@@ -31,13 +31,13 @@ The January7 P.E.K.K.A Evolution rework now shows small0–990, medium991–1989
 | S83 | 1 / 18 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-83-balance-final-may-2026) |
 | S84 | 1 / 31 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-84-balance-final-june-2026) |
 | S85 | 1 / 17 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-85-balance-final-july-2026) |
-| S86 | 2 / 87 | 10 | [RoyaleAPI](https://royaleapi.com/blog/season-86-balance-final-august-2026) |
+| S86 | 2 / 87 | 11 | [RoyaleAPI](https://royaleapi.com/blog/season-86-balance-final-august-2026) |
 | S87 | 2 / 27 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-87-balance-final-september-2026) |
 | S88 | 2 / 33 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-88-balance-final-october-2026) |
 
 ## Resolution rules and material findings
 
-- Isolate every stat's quote. Calculate a percentage from its own displayed pair when the quoted percentage is unrelated or mathematically inconsistent. Distinguish seconds per attack from attacks per second; show reciprocal rates separately. Percentages of a bonus/slowdown and percentages of the full speed multiplier are different quantities.
+- Isolate every stat's quote. Calculate a percentage from its own displayed pair when the quoted percentage is unrelated or mathematically inconsistent. Distinguish seconds per attack from attacks per second; switch between reciprocal timing/rate presentations using the clock button. Percentages of a bonus/slowdown and percentages of the full speed multiplier are different quantities.
 - Explicit primary final values prevail over conflicting secondary endpoints. Both remain visible/recoverable. S67 Recruits273→266 vs Royal273→276; S68 Chef threshold20→33% vs20→30%; S73 Boss Bandit cooldown0→3s vs0→5s; S74 Witch56→76 vs56→66; S84 Rocket371→342 vs371→343; S85 Miner49→39 vs48→40; S86 Spirits230→215 vs230→217. The last three spirit records remain raw but share one visible source-linked row.
 - Other source distinctions: S67 Mighty Miner2.25s is rounded to2.3s by Royal; S68 Chef official minimum18→24s conflicts with Royal24→30s. S85 Royal accidentally places Hero Knight's shield row under Hero Balloon; explicit official identity wins. S88 Monk official0.93s is rounded to0.9s by Royal. October19 Skeleton spread0.4→0.5tiles is retained as **spread**, with Royal's radius0.53→0.66tiles documented separately.
 - Correct source errors: S67 Spear Goblins3→4seconds becomes0.3→0.4seconds; S76 Berserker's table says Damage above reciprocal attack intervals; S86 Void damage cells incorrectly say Hits/Second; S86 Rune Giant2662→2816 is+5.8%, despite Royal's−30% label. The old S86 Battle Healer148→204 /1.5→1.6 proposal is excluded: final148→268 /1.5→2 is used.
@@ -598,13 +598,14 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2026-08-04 | Battle Healer / base | Damage per Second | 99 | 134 | dps | Lv11 / level-independent |
 | 2026-08-04 | Battle Healer / base | Healing per Second | 67 | 50 | healing per second | Lv11 / level-independent |
 | 2026-08-04 | Battle Healer / base | Heal Area | 50.3 | 28.3 | square tiles | Level-independent |
-| 2026-08-04 | Goblin Machine / base | Rocket Damage per Second | 87 | 61 | dps | Lv11 / level-independent |
+| 2026-08-04 | Goblin Machine / base | Rocket Damage per Second | 87 | 61 | dps | Hidden from BC; Lv11 / level-independent |
 | 2026-08-04 | X-Bow / base | Damage per Second | 143 | 145 | dps | Lv11 / level-independent |
 | 2026-08-04 | Witch / evolution | Overheal Limit | 124 | 173 | percent | Level-independent |
 | 2026-08-04 | Valkyrie / evolution | Tornado Crown Tower Damage | 25 | 12 | damage | Lv11 / level-independent |
 | 2026-08-04 | Suspicious Bush / base | Bush Goblin Hitpoints | 304 | 337 | hp | Lv11 / level-independent |
 | 2026-08-04 | Furnace / base | Spawn Interval | 7 | 5 | seconds | Level-independent |
 | 2026-08-04 | Goblin Giant / base | Backpack Spear Goblin · Hit Time | 1.7 | 1.6 | seconds | Grouped duplicate; Level-independent |
+| 2026-08-04 | Furnace / base | Spawned Fire Spirit · Hitpoints | 230 | 215 | hp | Conflict recorded; Lv11 / level-independent |
 | 2026-08-26 | Berserker / hero | Ability Duration | 4 | 3.5 | seconds | Level-independent |
 | 2026-08-26 | Elite Barbarians / evolution | Spear Damage | 284 | 220 | damage | Lv11 / level-independent |
 | 2026-08-26 | Elite Barbarians / evolution | Rage Duration | 3.5 | 2.5 | seconds | Level-independent |
@@ -782,3 +783,14 @@ Cannon ordinary damage and Tesla HP/lifetime explicitly include Evolution. S83 S
 | [cannon-guide](https://royaleapi.com/blog/cannon-evolution-new-card-2024-november) | 2026-11-30T21:23:42.832700+00:00 | 04c6231aa07365544e9c1bc8c9b9dbb24668a441109ac8e03fe50b390ee983ee |
 | [dark-prince](https://royaleapi.com/blog/hero-dark-prince-may-2026) | 2026-11-30T21:23:42.626521+00:00 | 397546d6b5bf3e8cb5dd0b387ecec16d2144ec11246234300f74ed4b76a74f23 |
 | [tesla-2024-official](https://supercell.com/en/games/clashroyale/blog/release-notes/may-balance-changes/) | 2026-11-30T21:24:32.158062+00:00 | 34047362609793036dab46e00d9fe5715d352fbbedddd9ce6553bbac3f0d9c6a |
+
+### Global combat and S86 follow-up (2026-12-01)
+
+Qualitative fixes use source-backed prose. Timing uses one reversible clock row; multiple forms/components use distinct surfaces. Combat outcomes compare both patch endpoints through three hits, with conditional small-squad volleys and documented tower interactions. Horizontal card/stat/opponent tabs and old/new ranking positions keep reports compact. Battle Healer, Goblin Machine and Void span two tracks; Rocket DPS is hidden; Minion Horde shows50%→33%; Furnace includes spawned Spirit HP and is a rework. See HISTORY.md for the calculation contract, dated baselines and limits.
+
+| Source | Retrieved (UTC) | SHA256 |
+| --- | --- | --- |
+| [s86](https://supercell.com/en/games/clashroyale/blog/news/final-august-balance-changes-826/) | 2026-12-01T11:02:05.372878+00:00 | ab834ddb24e58cf3dcf9f0e1ba7df51e0279f4e33ace5b609ec99488ca27bd37 |
+| [s86-royal](https://royaleapi.com/blog/season-86-balance-final-august-2026) | 2026-12-01T11:02:05.326374+00:00 | a9316bbecf6575eb326fc5a85371f38ebbe4dae8a7e72965bb486e5ae391e72a |
+| [chef](https://royaleapi.com/blog/royal-chef-new-card-2024-december) | 2026-12-01T11:02:05.107324+00:00 | 748ed6bb1955b5c7fd8394594d58ec3bff58300f9b25e29c4289fcdc293450df |
+| [barrel](https://royaleapi.com/blog/season-36-balance) | 2026-12-01T11:02:05.208933+00:00 | 3851855171067a060080ab6f65dd9e25698035219b418d623effeb77a20c6b5f |

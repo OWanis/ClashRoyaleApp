@@ -266,11 +266,11 @@ function seasonReviewedUpdate(update){
 }
 function snapshotPatches(update){
  const groups=new Map(),data=root.HISTORY_VERIFICATIONS;
- for(const o of data?.observations||[]){
+ for(const o of [...(data?.observations||[]),...(root.HISTORY_COMBAT_DATA?.baselines||[])]){
   // Same-day snapshots cannot establish what was true before the selected patch.
   if(o.level!==11||o.date<HISTORY_START||o.date>=update.effectiveDate)continue;
   if(!groups.has(o.date))groups.set(o.date,{id:'snapshot-'+o.date,effectiveDate:o.date,effectiveDateKnown:true,referenceSnapshot:true,level:11,changes:[]});
-  groups.get(o.date).changes.push({id:o.id,cardName:o.cardName,cardFormId:o.cardFormId,formType:'base',stat:o.field,comparisonKey:o.field,unit:o.kind==='hp'?'hp':'damage',before:o.value,after:o.value,referenceId:o.templateId,referenceSource:data.sources[o.evidence.source].url});
+  groups.get(o.date).changes.push({id:o.id,cardName:o.cardName,cardFormId:o.cardFormId,formType:'base',stat:o.field,comparisonKey:o.field,unit:o.kind==='hp'?'hp':'damage',before:o.value,after:o.value,referenceId:o.templateId,referenceSource:o.sourceUrl||data.sources[o.evidence.source].url});
  }
  return [...groups.values()];
 }
@@ -471,9 +471,46 @@ function changeKind(change){
 }
 function referenceForChange(change,rows){
  const kind=changeKind(change),key=change.comparisonKey||change.stat;
+ if(change.componentReference){const {context,field}=change.componentReference;const match=rows.filter(r=>r.form.id===change.cardFormId&&r.kind===kind&&r.panelKind!=='main'&&r.context===context&&r.field===field&&!r.aggregate);return match.length===1?match[0]:null;}
  const candidates=rows.filter(r=>r.form.id===change.cardFormId&&r.kind===kind&&!r.aggregate);
  if(change.cardName==='Ice Wizard'&&change.formType==='hero'&&change.stat==='Freeze Damage'){const freeze=candidates.filter(r=>r.panelKind==='ability'&&r.context==='Frosty Fella'&&r.field==='Area Damage');if(freeze.length===1)return freeze[0];}
  if(change.cardName==='Goblinstein'&&change.stat==='Monster Hitpoints'){const monster=candidates.filter(r=>r.panelKind==='component_stats'&&r.context==='Monster'&&r.field==='Hitpoints');return monster.length===1?monster[0]:null;}
+ // Resolve published component names by identity, never by matching numeric values.
+ const plainHp=kind==='hp'&&/^(?:Hitpoints|Hit Points|Hitpoints per Troop)$/.test(key),main=candidates.filter(r=>r.panelKind==='main'&&r.field===(plainHp?'Hitpoints':key));
+ if(main.length===1)return main[0];
+ const aliases={
+  'Three Musketeers|Hitpoints per Troop':['main','Card','Hitpoints'],
+  'Goblin Machine|Melee Damage':['main','Card','Damage'],
+  'Goblin Machine|Rocket Damage':['component_stats','Rocket','Area Damage'],
+  'Goblin Cage|Brawler Hitpoints':['component_stats','Goblin Brawler','Hitpoints'],
+  'Goblin Cage|Brawler HP':['component_stats','Goblin Brawler','Hitpoints'],
+  'Goblin Cage|Cage Hitpoints':['main','Card','Hitpoints'],
+  'Goblinstein|Doctor Hitpoints':['main','Card','Hitpoints'],
+  'Goblinstein|Doctor Damage':['main','Card','Ranged Damage'],
+  'Little Prince|Guardienne Damage':['ability','Royal Rescue','Damage'],
+  'Little Prince|Guardian Damage':['ability','Royal Rescue','Damage'],
+  'Little Prince|Guardian Hitpoints':['ability','Royal Rescue','Hitpoints'],
+  'Little Prince|Ability Damage':['ability','Royal Rescue','Charge Damage'],
+  'Tombstone|Tomb Queen · Hitpoints':['ability','Regal Revival','Hitpoints'],
+  'Tombstone|Tomb Queen · Damage':['ability','Regal Revival','Damage'],
+  'Rascals|Boy · Hitpoints':['component_stats','Rascal Boy','Hitpoints'],
+  'Rascals|Rascal Boy Hit Points':['component_stats','Rascal Boy','Hitpoints'],
+  'Rascals|Boy Damage':['component_stats','Rascal Boy','Damage'],
+  'Rascals|Rascal Boy Damage':['component_stats','Rascal Boy','Damage'],
+  'Rascals|Rascal Girl Damage':['component_stats','Rascal Girl','Damage'],
+  'Phoenix|Egg Hitpoints':['component_stats','Phoenix Egg','Hitpoints'],
+  'Phoenix|Egg Hit Points':['component_stats','Phoenix Egg','Hitpoints'],
+  'Goblin Barrel|Decoy Goblin Damage':['component_stats','Decoy Goblin','Damage'],
+  'Lava Hound|Lava Pups Damage':['component_stats','Lava Pups','Damage'],
+  'Giant Skeleton|Death Bomb Damage':['main','Card','Death Damage'],
+  'Wall Breakers|Runner Damage':['component_stats','Runner','Area Damage'],
+  'Wall Breakers|Runner · Damage':['component_stats','Runner','Area Damage'],
+  'Void|Single Target Damage':['main','Card','Damage: 1 Target'],
+  'Electro Wizard|Damage per Bolt':['main','Card','Damage']
+ };
+ let alias=aliases[change.cardName+'|'+key];
+ if(change.cardName==='Spirit Empress'&&/^(Ground|Air) · Hitpoints$/.test(key))alias=key.startsWith('Ground')?['deployment_variant_stats','Alternate deployment','Hitpoints']:['main','Card','Hitpoints'];
+ if(alias){const matching=candidates.filter(r=>r.panelKind===alias[0]&&r.context===alias[1]&&r.field===alias[2]);if(matching.length===1)return matching[0];}
  const exact=candidates.filter(r=>r.field===key);
  if(exact.length===1)return exact[0];
  if(key==='Damage'){

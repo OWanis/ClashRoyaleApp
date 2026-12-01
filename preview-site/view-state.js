@@ -10,12 +10,12 @@ function set(id,value){const input=get(id);if(!input||typeof value!=='string')re
 function snapshot(){
  const controls=Object.fromEntries(controlIds.map(id=>[id,get(id)?.value]));
  const selected=Object.fromEntries(Object.entries(buttons).map(([name,selector])=>[name,[...document.querySelectorAll(selector)].find(b=>b.getAttribute(name==='page'?'aria-selected':'aria-pressed')==='true')?.dataset[attributes[name]]]));
- return {version:1,controls,selected,scrollY:window.scrollY};
+ return {version:1,controls,selected,details:globalThis.HistoryUIPreferences?.get(),scrollY:window.scrollY};
 }
 let saved;try{saved=JSON.parse(localStorage.getItem(key));}catch{/* Storage may be unavailable or contain an older invalid value. */}
 if(saved?.version!==1||!saved.controls||!saved.selected)saved=null;
 if(saved){
- const c=saved.controls,s=saved.selected;
+ const c=saved.controls,s=saved.selected;globalThis.HistoryUIPreferences?.restore(saved.details);
  for(const id of ['search','type','form','cost','bp-card','bp-search','bp-version','bp-numbering'])set(id,c[id]);
  click('stat',s.stat);click('timeline',s.timeline);set('history-update',c['history-update']);
  // Restore the season layout even when the last active view was Date or Month.
