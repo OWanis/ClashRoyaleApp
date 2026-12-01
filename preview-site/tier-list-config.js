@@ -1,10 +1,6 @@
-import { RARITIES, TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH } from './tier-list-model.js';
+import { RARITIES, TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH, normalizeTierDescriptions } from './tier-list-model.js';
 
 const rarityLabels = new Map(RARITIES.map(({ id, label }) => [id, label]));
-
-function copyDescriptions({ descriptions, description } = {}) {
-  return Object.fromEntries(RARITIES.map(({ id }) => [id, descriptions?.[id] ?? description ?? '']));
-}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -72,7 +68,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
     control.name = 'tier-description-rarity';
     control.value = id;
     control.addEventListener('change', () => {
-      descriptionRarity = id;
+      descriptionScope = id;
       for (const { refreshDescription } of fields.values()) refreshDescription();
     });
     option.append(control, element('span', '', label));
@@ -102,7 +98,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   let rankedCounts = {};
   let returnedCardCount = 0;
   let fields = new Map();
-  let descriptionRarity = RARITIES[0].id;
+  let descriptionScope = RARITIES[0].id;
 
   const closeDialog = () => dialog.close();
   close.addEventListener('click', closeDialog);
@@ -157,7 +153,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
 
       const description = element('input');
       description.placeholder = 'Optional';
-      description.value = tier.descriptions[descriptionRarity];
+      description.value = tier.descriptions[descriptionScope];
       description.maxLength = TIER_DESCRIPTION_MAX_LENGTH;
       const descriptionField = field('', description, 'tier-config-description');
 
@@ -176,13 +172,13 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
       const accessibleName = () => tier.label.trim() || `tier ${index + 1}`;
 
       function updateDescriptionLabel() {
-        const label = `${rarityLabels.get(descriptionRarity)} description`;
+        const label = descriptionScope === 'classic' ? 'Description' : `${rarityLabels.get(descriptionScope)} description`;
         descriptionField.firstElementChild.textContent = label;
         description.setAttribute('aria-label', `${label} for ${accessibleName()}`);
       }
 
       function refreshDescription() {
-        description.value = tier.descriptions[descriptionRarity];
+        description.value = tier.descriptions[descriptionScope];
         updateDescriptionLabel();
       }
 
@@ -208,7 +204,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
         updateLabels();
       });
       description.addEventListener('input', () => {
-        tier.descriptions[descriptionRarity] = description.value;
+        tier.descriptions[descriptionScope] = description.value;
       });
       color.addEventListener('input', () => {
         tier.color = color.value;
@@ -230,7 +226,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
 
   add.addEventListener('click', () => {
     const tier = {
-      id: newTierId(), label: 'New tier', color: '#6cb5f7', descriptions: copyDescriptions(),
+      id: newTierId(), label: 'New tier', color: '#6cb5f7', descriptions: normalizeTierDescriptions(),
     };
     draft.push(tier);
     renderRows();
@@ -251,17 +247,18 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
     }
     const tiers = draft.map(({ id, label, color, descriptions }) => ({
       id, label: label.trim(), color,
-      descriptions: Object.fromEntries(Object.entries(descriptions).map(([rarity, text]) => [rarity, text.trim()])),
+      descriptions: normalizeTierDescriptions({ descriptions }),
     }));
     closeDialog();
     onApply(tiers);
   });
 
   return {
-    open(tiers, rankings, activeRarity) {
-      descriptionRarity = rarityLabels.has(activeRarity) ? activeRarity : RARITIES[0].id;
-      rarityInputs.get(descriptionRarity).checked = true;
-      draft = tiers.map(tier => ({ ...tier, label: tier.label ?? tier.id, descriptions: copyDescriptions(tier) }));
+    open(tiers, rankings, activeRarity, mode = 'chaos') {
+      scope.hidden = mode === 'classic';
+      descriptionScope = scope.hidden ? 'classic' : rarityLabels.has(activeRarity) ? activeRarity : RARITIES[0].id;
+      if (!scope.hidden) rarityInputs.get(descriptionScope).checked = true;
+      draft = tiers.map(tier => ({ ...tier, label: tier.label ?? tier.id, descriptions: normalizeTierDescriptions(tier) }));
       rankedCounts = Object.fromEntries(tiers.map(({ id }) => [id, rankings[id]?.length ?? 0]));
       returnedCardCount = 0;
       announcement.textContent = '';

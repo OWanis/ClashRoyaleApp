@@ -1,4 +1,4 @@
-const emptyDescriptions = Object.freeze({ common: '', rare: '', epic: '' });
+const emptyDescriptions = Object.freeze({ classic: '', common: '', rare: '', epic: '' });
 
 export const TIERS = [
   { id: 'S', label: 'S', color: '#f3c66a', descriptions: emptyDescriptions },
@@ -24,8 +24,20 @@ function cleanDescription(value) {
   return typeof value === 'string' ? value.trim().slice(0, TIER_DESCRIPTION_MAX_LENGTH) : '';
 }
 
-export function tierDescription(tier, rarity) {
-  return Object.hasOwn(tier.descriptions, rarity) ? tier.descriptions[rarity] : '';
+export function normalizeTierDescriptions({ descriptions, description } = {}) {
+  const shared = cleanDescription(description);
+  return Object.fromEntries(Object.keys(emptyDescriptions).map(scope => {
+    const custom = descriptions?.[scope];
+    return [scope, typeof custom === 'string' ? cleanDescription(custom) : shared];
+  }));
+}
+
+export function normalizeTierColor(color) {
+  return typeof color === 'string' && /^#[\da-f]{6}$/i.test(color) ? color.toLowerCase() : null;
+}
+
+export function tierDescription(tier, scope) {
+  return Object.hasOwn(emptyDescriptions, scope) ? tier.descriptions?.[scope] ?? '' : '';
 }
 
 export function validateTiers(raw) {
@@ -39,14 +51,8 @@ export function validateTiers(raw) {
     if (ids.has(id) || (!defaultTier && !/^tier-[a-z0-9-]{1,64}$/i.test(id))) continue;
     const label = entry.label.trim().slice(0, TIER_LABEL_MAX_LENGTH);
     if (!label) continue;
-    const sharedDescription = cleanDescription(entry.description);
-    const descriptions = Object.fromEntries(RARITIES.map(({ id: rarity }) => {
-      const custom = entry.descriptions?.[rarity];
-      return [rarity, typeof custom === 'string' ? cleanDescription(custom) : sharedDescription];
-    }));
-    const color = typeof entry.color === 'string' && /^#[\da-f]{6}$/i.test(entry.color)
-      ? entry.color.toLowerCase() : defaultTier?.color ?? TIERS[tiers.length % TIERS.length].color;
-    tiers.push({ id, label, color, descriptions });
+    const color = normalizeTierColor(entry.color) ?? defaultTier?.color ?? TIERS[tiers.length % TIERS.length].color;
+    tiers.push({ id, label, color, descriptions: normalizeTierDescriptions(entry) });
     ids.add(id);
   }
   return tiers.length ? tiers : TIERS;

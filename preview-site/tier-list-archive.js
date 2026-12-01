@@ -48,7 +48,7 @@ function readSnapshots(defaultTiers) {
   }
   return snapshots.map(snapshot => ({
     ...snapshot,
-    tiers: snapshot.mode === 'chaos' && snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
+    tiers: snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
     availability: availabilityScope(snapshot.mode, snapshot.availability),
   }));
 }
@@ -311,10 +311,9 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
       }
       const snapshot = {
         id: crypto.randomUUID?.() ?? `${Date.now()}-${crypto.getRandomValues(new Uint32Array(1))[0]}`,
-        mode, rankings, title, creator: creator.value.trim(), season: season.value.trim(),
+        mode, rankings, tiers: validateTiers(tiers), title, creator: creator.value.trim(), season: season.value.trim(),
         date: date.value, savedAt: new Date().toISOString(),
       };
-      if (mode === 'chaos') snapshot.tiers = validateTiers(tiers);
       if (scope) snapshot.availability = scope;
       try {
         localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));

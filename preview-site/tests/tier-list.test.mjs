@@ -104,7 +104,7 @@ test('custom tiers keep their IDs through renaming and reordering, and removing 
 
   assert.deepEqual(custom[0], {
     id: 'A', label: 'Tournament picks', color: '#bd4124',
-    descriptions: { common: 'Always useful', rare: 'Always useful', epic: 'Always useful' },
+    descriptions: { classic: 'Always useful', common: 'Always useful', rare: 'Always useful', epic: 'Always useful' },
   });
   const next = validateRankings(rankings, cards, custom);
   assert.deepEqual(next, { A: [common.id], 'tier-experimental': [] });
@@ -126,15 +126,16 @@ test('old and unusable layouts restore default tiers, and grayscale is independe
   assert.equal(tierColor(TIERS[0], 0, false), '#f3c66a');
 });
 
-test('legacy tier descriptions carry forward into each rarity and explicit values are independent', () => {
+test('legacy tier descriptions carry forward into Classic and each rarity while explicit values are independent', () => {
   const [legacy] = validateTiers([{ ...TIERS[0], descriptions: undefined, description: ' Legacy tier note ' }]);
-  assert.deepEqual(legacy.descriptions, { common: 'Legacy tier note', rare: 'Legacy tier note', epic: 'Legacy tier note' });
+  assert.deepEqual(legacy.descriptions, { classic: 'Legacy tier note', common: 'Legacy tier note', rare: 'Legacy tier note', epic: 'Legacy tier note' });
 
   const [updated] = validateTiers([{
     ...legacy,
     description: 'Legacy tier note',
     descriptions: { common: 'Reliable', rare: ' Deck-specific ', epic: '' },
   }]);
+  assert.equal(tierDescription(updated, 'classic'), 'Legacy tier note');
   assert.equal(tierDescription(updated, 'common'), 'Reliable');
   assert.equal(tierDescription(updated, 'rare'), 'Deck-specific');
   assert.equal(tierDescription(updated, 'epic'), '');

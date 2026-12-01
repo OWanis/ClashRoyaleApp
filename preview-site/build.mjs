@@ -11,6 +11,7 @@ const tierListFiles = [
  'tier-list.html', 'tier-list.css', 'tier-list.js', 'tier-list-model.js', 'tier-list-data.js',
  'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css', 'tier-list-config.js', 'tier-list-config.css',
  'tier-list-availability.js', 'tier-list-availability-data.js', 'tier-list-seasons.js',
+ 'tier-list-date-picker.js', 'tier-list-date-picker.css', 'tier-list-themes.js', 'tier-list-themes.css', 'tier-list-theme-model.js',
 ];
 
 function tierListCatalog(html) {

@@ -5,6 +5,9 @@ import { availabilityAt, normalizeAvailability } from './tier-list-availability.
 import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
 import { createTierConfig } from './tier-list-config.js';
+import { createTierDatePicker } from './tier-list-date-picker.js';
+import { createTierThemes } from './tier-list-themes.js';
+import { applyTheme } from './tier-list-theme-model.js';
 import { exportTierListPng } from './tier-list-export.js';
 
 const icons = {
@@ -21,6 +24,7 @@ const icons = {
   name: '<path d="M4 7V4h16v3m-8-3v16m-4 0h8"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   edit: '<path d="m14 5 5 5M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 2Z"/>',
+  themes: '<path d="M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.25-2.84 1.7 1.7 0 0 1 1.25-2.86H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><path d="M6.5 10.5h.01m3-4h.01m5.5 1h.01m3 3.5h.01" stroke-width="2.6"/>',
   monochrome: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
@@ -161,7 +165,7 @@ function start(catalog) {
   const persisted = readDraft();
   const edits = Object.fromEntries(Object.keys(MODES).map(mode => {
     const draft = persisted[mode];
-    const tiers = mode === 'chaos' ? validateTiers(draft?.tiers) : TIERS;
+    const tiers = validateTiers(draft?.tiers);
     return [mode, {
       rankings: validateRankings(draft?.rankings, validIds[mode], tiers), tiers,
       title: typeof draft?.title === 'string' ? draft.title : '',
@@ -173,7 +177,6 @@ function start(catalog) {
     classic: { ...DEFAULT_FILTER, category: 'all' },
   };
   let classicAvailability = normalizeAvailability(persisted.classic?.availability);
-  let choosingDate = false;
   const flags = {
     names: persisted.names === true,
     history: persisted.history === true,
@@ -220,8 +223,8 @@ function start(catalog) {
 
   function persist() {
     const drafts = Object.fromEntries(Object.entries(edits).map(([key, edit]) => [key, {
-      rankings: edit.rankings, title: edit.title,
-      ...(key === 'chaos' ? { tiers: edit.tiers } : { availability: classicAvailability }),
+      rankings: edit.rankings, title: edit.title, tiers: edit.tiers,
+      ...(key === 'classic' ? { availability: classicAvailability } : {}),
     }]));
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...flags, ...drafts, mode }));
@@ -229,6 +232,17 @@ function start(catalog) {
       status('Draft changes could not be stored in this browser.', true);
     }
   }
+
+  const datePicker = createTierDatePicker({
+    root: $('tier-availability-bar'),
+    seasons: CLASSIC_SEASONS,
+    onChange: scope => {
+      setPicked(null);
+      classicAvailability = normalizeAvailability(scope);
+      renderRankings();
+      persist();
+    },
+  });
 
   const archive = createTierArchive({
     root: $('tier-archive-root'), tiers: TIERS,
@@ -244,7 +258,7 @@ function start(catalog) {
     onLoad: snapshot => {
       setPicked(null);
       mode = snapshot.mode;
-      const tiers = mode === 'chaos' ? validateTiers(snapshot.tiers) : TIERS;
+      const tiers = validateTiers(snapshot.tiers);
       const next = validateRankings(snapshot.rankings, validIds[mode], tiers);
       const availability = mode === 'classic' ? normalizeAvailability(snapshot.availability) : undefined;
       record(next, { label: 'Loaded ' + snapshot.title }, { title: snapshot.title, tiers, availability });
@@ -258,17 +272,31 @@ function start(catalog) {
   const tierConfig = createTierConfig({
     root: $('tier-config-root'),
     onApply: rawTiers => {
-      const tiers = validateTiers(rawTiers);
-      const edit = edits.chaos;
-      if (JSON.stringify(tiers) === JSON.stringify(edit.tiers)) return;
-      const rankings = validateRankings(edit.rankings, validIds.chaos, tiers);
-      setPicked(null);
-      record(rankings, { label: 'Edited tiers' }, { tiers });
-      renderRankings();
-      persist();
-      status('Tiers updated.');
+      if (updateTierLayout(validateTiers(rawTiers), 'Edited tiers')) status('Tiers updated.');
     },
   });
+
+  const themes = createTierThemes({
+    root: $('tier-themes-root'),
+    getState: () => ({ mode, tiers: edits[mode].tiers, rarity: filters[mode].category }),
+    onApply: (theme, options) => {
+      const tiers = applyTheme(edits[mode].tiers, theme, { ...options, mode });
+      const changed = updateTierLayout(tiers, 'Applied theme ' + theme.name);
+      status(changed ? 'Applied ' + theme.name + '.' : 'These theme settings are already applied.');
+    },
+    onStatus: status,
+  });
+
+  function updateTierLayout(tiers, label) {
+    const edit = edits[mode];
+    if (JSON.stringify(tiers) === JSON.stringify(edit.tiers)) return false;
+    const rankings = validateRankings(edit.rankings, validIds[mode], tiers);
+    setPicked(null);
+    record(rankings, { label }, { tiers });
+    renderRankings();
+    persist();
+    return true;
+  }
 
   function record(rankings, move, { title = edits[mode].title, tiers = edits[mode].tiers, availability } = {}) {
     const edit = edits[mode];
@@ -276,7 +304,6 @@ function start(catalog) {
     if (availability !== undefined) {
       entry.availability = classicAvailability;
       classicAvailability = availability;
-      choosingDate = false;
     }
     edit.past.push(entry);
     edit.rankings = rankings;
@@ -295,7 +322,6 @@ function start(catalog) {
     if (Object.hasOwn(entry, 'availability')) {
       previous.availability = classicAvailability;
       classicAvailability = entry.availability;
-      choosingDate = false;
     }
     target.push(previous);
     edit.rankings = entry.rankings;
@@ -411,23 +437,11 @@ function start(catalog) {
   function renderAvailability() {
     $('tier-availability-bar').hidden = mode !== 'classic';
     if (mode !== 'classic') return;
-    const select = $('tier-availability');
-    const scope = classicAvailability;
-    const seasonValue = scope?.season && Array.from(select.options).some(option => option.value === scope.season)
-      ? scope.season : null;
-    const useDate = !seasonValue && (scope !== null || choosingDate);
-    select.value = seasonValue || (useDate ? 'date' : 'all');
-    $('tier-availability-date-field').hidden = !useDate;
-    $('tier-availability-date').value = useDate ? scope?.cutoff ?? '' : '';
-    const note = $('tier-availability-note');
-    note.hidden = !scope;
-    if (!scope) return;
-    const uncertain = items.classic.filter(card => classicCardStatus(card.id) === 'uncertain').length;
-    const hiddenRanked = Object.values(edits.classic.rankings).flat().filter(id => classicCardStatus(id) !== 'available').length;
-    const details = ['Through ' + formatDate(scope.cutoff) + ' (inclusive).'];
-    if (uncertain) details.push(uncertain + (uncertain === 1 ? ' form has' : ' forms have') + ' uncertain release timing.');
-    if (hiddenRanked) details.push(hiddenRanked + (hiddenRanked === 1 ? ' ranked form is' : ' ranked forms are') + ' outside this view.');
-    note.textContent = details.join(' ');
+    const uncertain = classicAvailability
+      ? items.classic.filter(card => classicCardStatus(card.id) === 'uncertain').length : 0;
+    const hiddenRanked = classicAvailability
+      ? Object.values(edits.classic.rankings).flat().filter(id => classicCardStatus(id) !== 'available').length : 0;
+    datePicker.update(classicAvailability, { uncertain, hiddenRanked });
   }
 
   function renderBoard() {
@@ -441,7 +455,7 @@ function start(catalog) {
     for (const tier of edit.tiers) {
       const row = rows.get(tier.id);
       const grade = row.querySelector('.tier-rank-letter');
-      const description = mode === 'chaos' ? tierDescription(tier, category) : '';
+      const description = tierDescription(tier, mode === 'chaos' ? category : 'classic');
       const descriptionNode = grade.querySelector('.tier-rank-description');
       descriptionNode.textContent = description;
       descriptionNode.hidden = !description;
@@ -605,31 +619,6 @@ function start(catalog) {
     render();
   }
 
-  const seasonsByLabel = new Map();
-  for (const season of CLASSIC_SEASONS.filter(entry => entry.end)) {
-    const key = 'Season ' + season.id;
-    seasonsByLabel.set(key, season);
-    const option = el('option', '', season.label);
-    option.value = key;
-    $('tier-availability-seasons').append(option);
-  }
-  $('tier-availability').addEventListener('change', event => {
-    const choice = event.currentTarget.value;
-    const season = seasonsByLabel.get(choice);
-    setPicked(null);
-    classicAvailability = season ? { cutoff: season.end, season: choice } : null;
-    choosingDate = choice === 'date';
-    renderRankings();
-    if (choosingDate) $('tier-availability-date').focus();
-    persist();
-  });
-  $('tier-availability-date').addEventListener('change', event => {
-    setPicked(null);
-    classicAvailability = normalizeAvailability({ cutoff: event.currentTarget.value });
-    renderRankings();
-    persist();
-  });
-
   filterButtons($('tier-rarities'), [...RARITIES, { id: 'all', label: 'All rarities' }], changeCategory);
   filterButtons($('tier-card-groups'), FORM_FILTERS, changeCategory);
   for (const tab of document.querySelectorAll('[role="tab"][data-mode]')) {
@@ -665,7 +654,8 @@ function start(catalog) {
   }
 
   $('tier-monochrome').addEventListener('click', () => toggle('monochrome'));
-  $('tier-edit').addEventListener('click', () => tierConfig.open(edits.chaos.tiers, edits.chaos.rankings, filters.chaos.category));
+  $('tier-edit').addEventListener('click', () => tierConfig.open(edits[mode].tiers, edits[mode].rankings, filters[mode].category, mode));
+  $('tier-themes').addEventListener('click', () => themes.open());
   $('tier-cross').addEventListener('click', () => toggle('cross'));
   $('tier-history-toggle').addEventListener('click', () => toggle('history'));
   $('tier-names').addEventListener('click', () => toggle('names'));
@@ -694,7 +684,7 @@ function start(catalog) {
     const groups = (exportMode === 'chaos' ? RARITIES : [{}]).map(group => ({
       label: group.label, color: group.color,
       tiers: edit.tiers.map((tier, position) => ({
-        label: tier.label, description: tierDescription(tier, group.id), color: tierColor(tier, position, monochrome),
+        label: tier.label, description: tierDescription(tier, exportMode === 'classic' ? 'classic' : group.id), color: tierColor(tier, position, monochrome),
         cards: rankings[tier.id].map(id => index[exportMode].get(id))
           .filter(card => !group.id || card.category === group.id)
           .map(card => ({ ...card, label: card.detail })),

@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="tier-list.css">
   <link rel="stylesheet" href="tier-list-archive.css">
   <link rel="stylesheet" href="tier-list-config.css">
+  <link rel="stylesheet" href="tier-list-date-picker.css">
+  <link rel="stylesheet" href="tier-list-themes.css">
   <script type="module" src="tier-list.js"></script>
 </head>
 <body>
@@ -60,6 +62,8 @@
             <button class="tier-button tier-toggle" type="button" id="tier-cross" aria-pressed="false" aria-keyshortcuts="T" title="Show other rarity ranks while holding a modifier"><span data-icon="layers"></span> <span class="tier-toggle-label">Compare</span> <kbd>T</kbd></button>
             <button class="tier-button tier-toggle" type="button" id="tier-history-toggle" aria-pressed="false" aria-keyshortcuts="F" aria-controls="tier-move-history" title="Show move history"><span data-icon="history"></span> <span class="tier-toggle-label">History</span> <kbd>F</kbd></button>
             <button class="tier-button tier-toggle" type="button" id="tier-names" aria-pressed="false" aria-keyshortcuts="S" title="Show card names on tiers"><span data-icon="name"></span> <span class="tier-toggle-label">Names</span> <kbd>S</kbd></button>
+            <button class="tier-button" type="button" id="tier-edit" aria-haspopup="dialog"><span data-icon="edit"></span> Edit tiers</button>
+            <button class="tier-button" type="button" id="tier-themes" aria-haspopup="dialog"><span data-icon="themes"></span> Themes</button>
           </div>
         </div>
 
@@ -68,24 +72,9 @@
           <div class="tier-config-controls">
             <p id="tier-modifier-tip">Double-click a modifier for its details.</p>
             <button class="tier-button tier-toggle" type="button" id="tier-monochrome" aria-pressed="false"><span data-icon="monochrome"></span> Grayscale</button>
-            <button class="tier-button" type="button" id="tier-edit" aria-haspopup="dialog"><span data-icon="edit"></span> Edit tiers</button>
           </div>
         </div>
-        <div id="tier-availability-bar" class="tier-availability-bar" hidden>
-          <label class="tier-availability-field">
-            <span>Available through</span>
-            <select id="tier-availability">
-              <option value="all">All dates</option>
-              <option value="date">Pick a date…</option>
-              <optgroup id="tier-availability-seasons" label="Seasons"></optgroup>
-            </select>
-          </label>
-          <label id="tier-availability-date-field" class="tier-availability-field" hidden>
-            <span>Cutoff date</span>
-            <input type="date" id="tier-availability-date">
-          </label>
-          <p id="tier-availability-note" role="status" hidden></p>
-        </div>
+        <div id="tier-availability-bar" hidden></div>
         <div id="tier-move-history" class="tier-move-history" inert>
           <div class="tier-move-history-inner">
             <div class="tier-move-heading"><span data-icon="history"></span><h3>Recent moves</h3><span id="tier-move-summary"></span></div>
@@ -139,6 +128,7 @@
     <div class="tier-status" id="tier-status" role="status" aria-live="polite"></div>
     <div id="tier-archive-root"></div>
     <div id="tier-config-root"></div>
+    <div id="tier-themes-root"></div>
     <div id="tier-picker" class="tier-picker" role="group" aria-label="Rank selected card" inert></div>
   </main>
 
