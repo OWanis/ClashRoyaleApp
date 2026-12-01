@@ -42,7 +42,7 @@ test('raw-value normalization is explicit; unexplained levels stay hidden',()=>{
 });
 test('missing bonus/rework rows are supplied with conservative dates and preview exclusions',()=>{
  const bonus=HISTORY_SEASON_REVIEWS.supplementalUpdates;assert.equal(bonus.length,1);assert.equal(bonus[0].effectiveDate,'2025-07-10');assert.equal(bonus[0].effectiveDateKnown,false);assert.equal(bonus[0].changes.length,4);assert.deepEqual(HistoryModel.historicalReferences(bonus[0],rows),[]);
- assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,42);
+ assert.equal(Object.values(HISTORY_SEASON_REVIEWS.updates).reduce((n,u)=>n+u.additions.length,0)+bonus[0].changes.length,48);
  for(const u of reviewed)for(const c of u.changes.filter(c=>c.reviewStatus==='preview')){assert.equal(HistoryModel.changeKind(c),null);assert.ok(!HistoryModel.damageChanges(u).some(x=>x.id===c.id));assert.equal(HistoryModel.referenceForChange(c,rows),null);}
  const [april]=patch('2025-04-09','Executioner');for(const c of april.changes.filter(c=>c.cardName==='Executioner')){assert.equal(c.reviewStatus,'preview');assert.equal(c.cardSource.url,'https://royaleapi.com/blog/season-70-balance-final-april-2025#evolved-executioner-nerf');}
  const [may]=patch('2025-05-05','Goblin Hut','Spawn Interval');assert.ok(may.changes.some(c=>c.cardName==='Goblin Hut'&&c.stat==='Hitpoints'&&c.after===1305));

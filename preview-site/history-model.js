@@ -427,7 +427,7 @@ function changeCategory(update,change){
  return category;
 }
 function changeSymbol(update,change){return ({buff:'↑',nerf:'↓',rework:'⟳',fix:'⟳'})[changeCategory(update,change)]||'⟳';}
-function cardCategory(update,changes){if(changes.length&&changes.every(c=>c.sourceClassification==='fix'))return 'fix';const kinds=[...new Set(changes.map(c=>changeCategory(update,c)))];return kinds.length===1?kinds[0]:kinds.includes('unclassified')?'unclassified':'rework';}
+function cardCategory(update,changes){const category=changes.find(c=>['buff','nerf','rework','fix'].includes(c.presentationCategory))?.presentationCategory;if(category)return category;if(changes.length&&changes.every(c=>c.sourceClassification==='fix'))return 'fix';const kinds=[...new Set(changes.map(c=>changeCategory(update,c)))];return kinds.length===1?kinds[0]:kinds.includes('unclassified')?'unclassified':'rework';}
 
 function damageChanges(update){return update.changes.filter(c=>c.reviewStatus!=='preview'&&c.unit==='damage'&&Number.isFinite(c.before)&&Number.isFinite(c.after));}
 function compare(change,hp){

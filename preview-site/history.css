@@ -143,3 +143,23 @@
 @media(max-width:600px){.history-change-multi .history-form-panel{padding:12px}.history-effect-card-panel .crossing-report{padding:14px}.history-effect-card-tab{font-size:12px}.history-connection-fact,.history-tower-outcomes{padding:12px}.history-tower-outcomes th,.history-tower-outcomes td{padding:8px 4px;font-size:11px}.history-timing-toggle{flex-basis:32px;width:32px;height:32px;min-height:32px}}
 @media(prefers-reduced-motion:reduce){.history-timing-toggle{transition:none}.history-timing-toggle:hover{transform:none}}
 @media(max-width:600px){.history-tower-outcomes table,.history-tower-outcomes tbody{display:block}.history-tower-outcomes thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}.history-tower-outcomes tbody{display:grid;gap:10px}.history-tower-outcomes tbody tr{display:grid;gap:6px;padding:10px;border:1px solid #405b70;border-radius:8px;background:#112338}.history-tower-outcomes tbody th,.history-tower-outcomes tbody td{display:block;padding:0;border:0;font-size:12px;overflow-wrap:normal}.history-tower-outcomes tbody th{font-size:13px}.history-tower-outcomes tbody td:nth-child(2)::before{content:'Shots: ';color:#afc3d7}.history-tower-outcomes tbody td:nth-child(3)::before{content:'Connection: ';color:#afc3d7}}
+
+/* Both presentations take part in layout, so a toggle never shifts nearby stats. */
+.history-toggle-labels,.history-toggle-values{display:grid;min-width:0;align-items:start}
+.history-toggle-labels{flex:1}.history-toggle-labels>strong,.history-toggle-values>.history-values{grid-area:1/1;visibility:hidden;pointer-events:none}
+.history-toggle-labels>.is-active,.history-toggle-values>.is-active{visibility:visible;pointer-events:auto}
+.history-base-comparison{margin-top:16px}
+@container (min-width:536px){
+ .history-change-wide.history-change-multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ .history-change-wide.history-change-multi>.history-card-heading,.history-change-wide.history-change-multi>.balance-category,.history-change-wide.history-change-multi>.history-card-source{grid-column:1/-1}
+ .history-change-wide.history-change-multi>.history-form-changes{display:block;margin-top:0}
+ .history-change-wide.history-change-multi .history-related-icons{gap:6px}.history-change-wide.history-change-multi .history-related-card{width:58px;padding:5px 3px}
+}
+.history-ranking-ladder{display:grid;gap:9px;margin-top:18px}.history-ranking-card{display:grid;grid-template-columns:46px 42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid #405871;border-radius:10px;background:#14253a}
+.history-ranking-number{font:600 24px/1.2 BalanceDisplay,sans-serif;color:#afc3d8}.history-ranking-card>img{width:42px;height:54px;object-fit:contain}.history-ranking-copy{min-width:0;display:grid;gap:5px}.history-ranking-copy>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.history-ranking-copy>div>strong{font-size:14px}.history-ranking-stat{color:#a6bbd0;font-size:11px;overflow-wrap:anywhere}.history-ranking-value{font-size:18px;color:#dae8f6}
+.history-ranking-card.is-new-position{border:2px solid #a4d5ff;background:#2b4661;box-shadow:inset 4px 0 #a4d5ff}.history-ranking-card.is-new-position .history-ranking-number{color:#ecf8ff}.history-ranking-new{font-size:11px;color:#bde3ff;font-weight:600}.history-ranking-tie{font-size:10px;color:#acc1d7}.history-ranking-others summary{cursor:pointer;color:#b6d8f4;padding:10px 0}.history-ranking-others>.history-ranking-card{margin-top:9px}
+@media(max-width:600px){.history-ranking-card{grid-template-columns:32px 30px minmax(0,1fr);gap:8px;padding:10px}.history-ranking-card>img{width:30px;height:40px}.history-ranking-number{font-size:21px}.history-ranking-value{grid-column:3;justify-self:start;font-size:16px}.history-ranking-copy>div>strong{font-size:13px}}
+.history-change-wide.history-change-multi>.balance-category{justify-self:start}
+.history-change-wide.history-change-multi .history-related-icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.history-change-wide.history-change-multi .history-related-card{width:auto;min-width:0;padding:5px 3px}
+.history-change-wide.history-change-multi .history-related-card img{max-width:100%;height:42px}

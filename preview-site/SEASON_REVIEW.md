@@ -2,7 +2,7 @@
 
 Reviewed November 22, 2026 against the [RoyaleAPI final-balance archive](https://royaleapi.com/blog/tags/balance?lang=en). Scope: all 22 requested seasons, 26 final/bonus/mid-season reports, two linked rework guides, and 34 original official reports. All 570 imported quotations still occur in the freshly retrieved primary sources. Original history, canonical database observations and card identities remain intact.
 
-The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. 42 supplemental/relocated rows include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
+The public correction ledger is [history-season-reviews.js](history-season-reviews.js). Each imported change has an exact expected form ID, stat, before/after pair and unit, the original quote, the refreshed primary hash, and its reviewed presentation. Secondary table coordinates/quotes and normalization controls are retained where used. The overlay refuses changed inputs and is idempotent. 48 supplemental/relocated rows include the missing July bonus maintenance, May Goblin Hut details, September Log fix, launch adjustments, final August additions, and explicit derived DPS/area breakdowns.
 
 ## S67/S68 owner follow-up (November 23, 2026)
 
@@ -32,7 +32,7 @@ The January7 P.E.K.K.A Evolution rework now shows small0–990, medium991–1989
 | S84 | 1 / 31 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-84-balance-final-june-2026) |
 | S85 | 1 / 17 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-85-balance-final-july-2026) |
 | S86 | 2 / 87 | 11 | [RoyaleAPI](https://royaleapi.com/blog/season-86-balance-final-august-2026) |
-| S87 | 2 / 27 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-87-balance-final-september-2026) |
+| S87 | 2 / 27 | 6 | [RoyaleAPI](https://royaleapi.com/blog/season-87-balance-final-september-2026) |
 | S88 | 2 / 33 | 0 | [RoyaleAPI](https://royaleapi.com/blog/season-88-balance-final-october-2026) |
 
 ## Resolution rules and material findings
@@ -636,11 +636,17 @@ Rows below describe displayed values; the machine ledger retains all original va
 | 2026-09-08 | Wizard / hero | Ability Duration | 5 | 3.5 | seconds | Lv11 / level-independent |
 | 2026-09-08 | Wizard / evolution | Shield Hitpoints | 192 | 176 | hp | Lv11 / level-independent |
 | 2026-09-08 | Wizard / base | Damage | 281 | 304 | damage | Lv11 / level-independent |
-| 2026-09-08 | Wizard / base | First Attack | 0.4 | 0.5 | seconds | Lv11 / level-independent |
+| 2026-09-08 | Wizard / base | First Hit Time | 0.4 | 0.5 | seconds | Lv11 / level-independent |
 | 2026-09-08 | Bomber / evolution | Bomb Bounce Distance | 2.5 | 3 | tiles | Lv11 / level-independent |
 | 2026-09-08 | Bomber / base | Damage | 225 | 212 | damage | Lv11 / level-independent |
 | 2026-09-08 | Battle Ram / base | Sight Range | 5.5 | 6.5 | tiles | Lv11 / level-independent |
 | 2026-09-08 | Golem / base | Sight Range | 7 | 7.5 | tiles | Lv11 / level-independent |
+| 2026-09-08 | Wizard / evolution | Damage | 281 | 304 | damage | Lv11 / level-independent |
+| 2026-09-08 | Wizard / hero | Damage | 281 | 304 | damage | Lv11 / level-independent |
+| 2026-09-08 | Wizard / evolution | First Hit Time | 0.4 | 0.5 | seconds | Lv11 / level-independent |
+| 2026-09-08 | Wizard / hero | First Hit Time | 0.4 | 0.5 | seconds | Lv11 / level-independent |
+| 2026-09-08 | Battle Ram / evolution | Sight Range | 5.5 | 6.5 | tiles | Lv11 / level-independent |
+| 2026-09-08 | Bomber / evolution | Damage | 225 | 212 | damage | Lv11 / level-independent |
 | 2026-09-16 | Ice Wizard / hero | Freeze Duration | 7 | 5 | seconds | Lv11 / level-independent |
 | 2026-09-16 | Goblinstein / base | Ability Duration | 4 | 3.5 | seconds | Lv11 / level-independent |
 | 2026-09-16 | Minion Giant / base | Damage | 189 | 168 | damage | Lv11 / level-independent |
@@ -794,3 +800,14 @@ Qualitative fixes use source-backed prose. Timing uses one reversible clock row;
 | [s86-royal](https://royaleapi.com/blog/season-86-balance-final-august-2026) | 2026-12-01T11:02:05.326374+00:00 | a9316bbecf6575eb326fc5a85371f38ebbe4dae8a7e72965bb486e5ae391e72a |
 | [chef](https://royaleapi.com/blog/royal-chef-new-card-2024-december) | 2026-12-01T11:02:05.107324+00:00 | 748ed6bb1955b5c7fd8394594d58ec3bff58300f9b25e29c4289fcdc293450df |
 | [barrel](https://royaleapi.com/blog/season-36-balance) | 2026-12-01T11:02:05.208933+00:00 | 3851855171067a060080ab6f65dd9e25698035219b418d623effeb77a20c6b5f |
+
+### S86–S88 and comparison refinement (2026-12-01)
+
+S86 Barbarians/Goblins are wide with separate form surfaces. S87 Wizard, Battle Ram and Bomber use independent BE form cards with shared stats repeated; Wizard retains its published first-hit delay nerf in all three forms. S88 Cart mass is a nerf. Skeleton Barrel Base and Evolution are separate, with the Base pair repeated as reference only inside Evolution rather than a fabricated second delta. First-hit rates are removed from BC presentation; production time/rate uses one toggle with stable height. Limited effects cannot become repeated casts/charges, and current ranking cards show ties explicitly. See HISTORY.md for the exact behavior.
+
+| Source | Retrieved (UTC) | SHA256 |
+| --- | --- | --- |
+| [s87-final](https://royaleapi.com/blog/season-87-balance-final-september-2026) | 2026-12-01T13:04:15.867946+00:00 | aa3764aff3252fe9cac136bf9861d0ad16d999bdd6f26eba7557bf57c09418b1 |
+| [s87-official](https://supercell.com/en/games/clashroyale/blog/release-notes/september-balance-changes-2027/) | 2026-12-01T13:04:15.954106+00:00 | ce835a91e83cf8329682eb408cd8e839f28e5d40bb0bedfae08b8bad3afe72df |
+| [s88-mid](https://royaleapi.com/blog/season-88-balance-mid-season-october-2026) | 2026-12-01T13:04:15.865645+00:00 | 82affd8e9aa55c264decd868aa6ccc3436dfbf3ca0ed0bd8d4553bfdb473f722 |
+| [s88-official](https://supercell.com/en/games/clashroyale/blog/release-notes/october-balance-changes-2026/) | 2026-12-01T13:04:16.078897+00:00 | f92989a1118a4690baf1a4e470fe1d44d1bb6a09072875ee3b56d6c7feff574a |
