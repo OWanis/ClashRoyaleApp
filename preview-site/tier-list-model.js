@@ -53,7 +53,7 @@ export function validateTiers(raw) {
 }
 
 export const tierColor = (tier, index, monochrome) => monochrome
-  ? (index % 2 === 0 ? '#b9b9b9' : '#3b3b3b') : tier.color;
+  ? (index % 2 === 0 ? '#969696' : '#3b3b3b') : tier.color;
 
 export const emptyRankings = (tiers = TIERS) => Object.fromEntries(tiers.map(({ id }) => [id, []]));
 export const rankOf = (rankings, id) => Object.keys(rankings).find(tier => rankings[tier].includes(id)) ?? null;

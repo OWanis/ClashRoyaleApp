@@ -17,8 +17,8 @@ const gradeDescriptionGap = 6;
 const normalRowSurface = ['#1a2840', '#101b2e'];
 const monochromeRows = [
   {
-    surface: ['#d2d2d2', '#a4a4a4'], grade: ['#dedede', '#b8b8b8'], border: '#838383',
-    text: '#171717', description: '#292929', cardLabelBackground: '#171717',
+    surface: ['#969696', '#777777'], grade: ['#969696', '#858585'], border: '#838383',
+    text: '#050505', description: '#050505', cardLabelBackground: '#171717',
   },
   {
     surface: ['#333333', '#1c1c1c'], grade: ['#454545', '#292929'], border: '#676767',

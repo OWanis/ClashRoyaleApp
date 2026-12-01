@@ -883,13 +883,13 @@ kbd {
   background: linear-gradient(100deg, var(--mono-row-start), var(--mono-row-end));
 }
 #tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome-light {
-  --mono-row-start: #d2d2d2;
-  --mono-row-end: #a4a4a4;
-  --mono-grade-start: #dedede;
-  --mono-grade-end: #b8b8b8;
+  --mono-row-start: #969696;
+  --mono-row-end: #777777;
+  --mono-grade-start: #969696;
+  --mono-grade-end: #858585;
   --mono-border: #838383;
-  --mono-text: #171717;
-  --mono-description: #292929;
+  --mono-text: #050505;
+  --mono-description: #050505;
   --mono-outline: #595959;
   --mono-outline-fill: #56565618;
   --mono-active: #353535;
@@ -907,7 +907,7 @@ kbd {
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-card-caption { color: var(--mono-text); }
 #tier-editor[data-mode="chaos"] .is-monochrome-light .tier-lane-label {
-  color: color-mix(in srgb, var(--lane-accent) 34%, #171717);
+  color: var(--mono-text);
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-lane { border-color: var(--mono-border); }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline {
