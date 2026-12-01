@@ -1,10 +1,12 @@
+const emptyDescriptions = Object.freeze({ common: '', rare: '', epic: '' });
+
 export const TIERS = [
-  { id: 'S', label: 'S', description: '', color: '#f3c66a' },
-  { id: 'A', label: 'A', description: '', color: '#e89164' },
-  { id: 'B', label: 'B', description: '', color: '#72d8bd' },
-  { id: 'C', label: 'C', description: '', color: '#6cb5f7' },
-  { id: 'D', label: 'D', description: '', color: '#a898de' },
-  { id: 'F', label: 'F', description: '', color: '#ea849f' },
+  { id: 'S', label: 'S', color: '#f3c66a', descriptions: emptyDescriptions },
+  { id: 'A', label: 'A', color: '#e89164', descriptions: emptyDescriptions },
+  { id: 'B', label: 'B', color: '#72d8bd', descriptions: emptyDescriptions },
+  { id: 'C', label: 'C', color: '#6cb5f7', descriptions: emptyDescriptions },
+  { id: 'D', label: 'D', color: '#a898de', descriptions: emptyDescriptions },
+  { id: 'F', label: 'F', color: '#ea849f', descriptions: emptyDescriptions },
 ];
 
 export const RARITIES = [
@@ -18,6 +20,14 @@ export const MODES = { chaos: 'C.H.A.O.S.', classic: 'Classic' };
 export const TIER_LABEL_MAX_LENGTH = 32;
 export const TIER_DESCRIPTION_MAX_LENGTH = 120;
 
+function cleanDescription(value) {
+  return typeof value === 'string' ? value.trim().slice(0, TIER_DESCRIPTION_MAX_LENGTH) : '';
+}
+
+export function tierDescription(tier, rarity) {
+  return Object.hasOwn(tier.descriptions, rarity) ? tier.descriptions[rarity] : '';
+}
+
 export function validateTiers(raw) {
   if (!Array.isArray(raw)) return TIERS;
   const tiers = [];
@@ -29,18 +39,21 @@ export function validateTiers(raw) {
     if (ids.has(id) || (!defaultTier && !/^tier-[a-z0-9-]{1,64}$/i.test(id))) continue;
     const label = entry.label.trim().slice(0, TIER_LABEL_MAX_LENGTH);
     if (!label) continue;
-    const description = typeof entry.description === 'string'
-      ? entry.description.trim().slice(0, TIER_DESCRIPTION_MAX_LENGTH) : '';
+    const sharedDescription = cleanDescription(entry.description);
+    const descriptions = Object.fromEntries(RARITIES.map(({ id: rarity }) => {
+      const custom = entry.descriptions?.[rarity];
+      return [rarity, typeof custom === 'string' ? cleanDescription(custom) : sharedDescription];
+    }));
     const color = typeof entry.color === 'string' && /^#[\da-f]{6}$/i.test(entry.color)
       ? entry.color.toLowerCase() : defaultTier?.color ?? TIERS[tiers.length % TIERS.length].color;
-    tiers.push({ id, label, description, color });
+    tiers.push({ id, label, color, descriptions });
     ids.add(id);
   }
   return tiers.length ? tiers : TIERS;
 }
 
 export const tierColor = (tier, index, monochrome) => monochrome
-  ? (index % 2 === 0 ? '#b9b9b9' : '#626262') : tier.color;
+  ? (index % 2 === 0 ? '#b9b9b9' : '#3b3b3b') : tier.color;
 
 export const emptyRankings = (tiers = TIERS) => Object.fromEntries(tiers.map(({ id }) => [id, []]));
 export const rankOf = (rankings, id) => Object.keys(rankings).find(tier => rankings[tier].includes(id)) ?? null;

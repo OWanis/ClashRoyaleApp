@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHAOS_MODIFIERS } from '../tier-list-data.js';
-import { TIERS, buildItems, emptyRankings, moveCard, rankOf, relatedRanks, tierColor, validateRankings, validateTiers } from '../tier-list-model.js';
+import { TIERS, buildItems, emptyRankings, moveCard, rankOf, relatedRanks, tierColor, tierDescription, validateRankings, validateTiers } from '../tier-list-model.js';
 
 const pekkaModifiers = CHAOS_MODIFIERS.filter(modifier => modifier.cardSlug === 'pekka');
 const { chaos: comparisonCards } = buildItems({ cards: [] }, [
@@ -95,12 +95,13 @@ test('custom tiers keep their IDs through renaming and reordering, and removing 
   const rankings = { ...emptyRankings(), A: [common.id], S: [rare.id] };
   const cards = new Set([common.id, rare.id, epic.id]);
   const custom = validateTiers([
-    { ...TIERS[1], label: ' Tournament picks ', description: ' Always useful ', color: '#BD4124' },
+    { ...TIERS[1], label: ' Tournament picks ', descriptions: undefined, description: ' Always useful ', color: '#BD4124' },
     { id: 'tier-experimental', label: 'Experimental', color: 'invalid' },
   ]);
 
   assert.deepEqual(custom[0], {
-    id: 'A', label: 'Tournament picks', description: 'Always useful', color: '#bd4124',
+    id: 'A', label: 'Tournament picks', color: '#bd4124',
+    descriptions: { common: 'Always useful', rare: 'Always useful', epic: 'Always useful' },
   });
   const next = validateRankings(rankings, cards, custom);
   assert.deepEqual(next, { A: [common.id], 'tier-experimental': [] });
@@ -120,4 +121,20 @@ test('old and unusable layouts restore default tiers, and grayscale is independe
   assert.equal(first, tierColor(TIERS[2], 2, true));
   assert.match(first, /^#([a-f\d]{2})\1\1$/);
   assert.equal(tierColor(TIERS[0], 0, false), '#f3c66a');
+});
+
+test('legacy tier descriptions carry forward into each rarity and explicit values are independent', () => {
+  const [legacy] = validateTiers([{ ...TIERS[0], descriptions: undefined, description: ' Legacy tier note ' }]);
+  assert.deepEqual(legacy.descriptions, { common: 'Legacy tier note', rare: 'Legacy tier note', epic: 'Legacy tier note' });
+
+  const [updated] = validateTiers([{
+    ...legacy,
+    description: 'Legacy tier note',
+    descriptions: { common: 'Reliable', rare: ' Deck-specific ', epic: '' },
+  }]);
+  assert.equal(tierDescription(updated, 'common'), 'Reliable');
+  assert.equal(tierDescription(updated, 'rare'), 'Deck-specific');
+  assert.equal(tierDescription(updated, 'epic'), '');
+  assert.equal(tierDescription(updated, 'all'), '');
+  assert.equal(tierDescription(updated, 'toString'), '');
 });

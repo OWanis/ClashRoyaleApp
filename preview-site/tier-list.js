@@ -1,5 +1,5 @@
 import { CHAOS_MODIFIERS, CHAOS_SOURCE, CHAOS_CATALOG_SOURCE } from './tier-list-data.js';
-import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
 import { createTierConfig } from './tier-list-config.js';
 import { exportTierListPng } from './tier-list-export.js';
@@ -104,16 +104,12 @@ function buildTierRow(tier) {
   row.dataset.drop = tier.id;
   const grade = el('button', 'tier-rank-letter');
   grade.type = 'button';
-  grade.classList.toggle('has-long-tier-label', tier.label.length > 3 || Boolean(tier.description));
-  grade.append(el('span', 'tier-rank-label', tier.label));
+  const description = el('span', 'tier-rank-description');
+  description.hidden = true;
+  grade.append(el('span', 'tier-rank-label', tier.label), description);
   grade.setAttribute('aria-label', 'Place selected card in ' + tier.label + ' tier');
-  if (tier.description) {
-    grade.setAttribute('aria-description', tier.description);
-    grade.append(el('span', 'tier-rank-description', tier.description));
-  }
 
-  const body = el('div', 'tier-rank-body');
-  const markers = el('div', 'tier-cross-marks');
+  const markers = el('span', 'tier-cross-marks');
   for (const rarity of RARITIES) {
     const marker = el('span', 'tier-cross-mark', rarity.label);
     marker.dataset.rarity = rarity.id;
@@ -121,8 +117,9 @@ function buildTierRow(tier) {
     marker.setAttribute('aria-hidden', 'true');
     markers.append(marker);
   }
-  const columns = el('div', 'tier-rank-columns');
-  body.append(markers, columns);
+  grade.append(markers);
+  const body = el('div', 'tier-rank-body');
+  body.append(el('div', 'tier-rank-columns'));
   row.append(grade, body);
   return row;
 }
@@ -185,7 +182,7 @@ function start(catalog) {
   let rows = new Map();
   let renderedTiers;
   const placement = $('tier-placement-hint');
-  placement.textContent = 'Drag into a tier or select a card, then choose its tier.';
+  placement.textContent = 'Drag into a tier or select a card and choose a tier label.';
   const picker = $('tier-picker');
   const pickerLabel = el('span', 'tier-picker-card');
   const pickerGrades = el('div', 'tier-picker-grades');
@@ -365,6 +362,7 @@ function start(catalog) {
       const row = rows.get(tier.id);
       const color = tierColor(tier, index, monochrome);
       row.classList.toggle('is-monochrome', monochrome);
+      row.classList.toggle('is-monochrome-light', monochrome && index % 2 === 0);
       row.style.setProperty('--rank-accent', color);
       pickerGrades.children[index].style.setProperty('--rank-accent', color);
     });
@@ -377,10 +375,20 @@ function start(catalog) {
     const category = filters[mode].category;
     const allRarities = mode === 'chaos' && category === 'all';
     board.classList.toggle('is-all-rarities', allRarities);
-    for (const [tier, row] of rows) {
+    for (const tier of edit.tiers) {
+      const row = rows.get(tier.id);
+      const grade = row.querySelector('.tier-rank-letter');
+      const description = mode === 'chaos' ? tierDescription(tier, category) : '';
+      const descriptionNode = grade.querySelector('.tier-rank-description');
+      descriptionNode.textContent = description;
+      descriptionNode.hidden = !description;
+      grade.classList.toggle('has-long-tier-label', tier.label.length > 3 || Boolean(description));
+      if (description) grade.setAttribute('aria-description', description);
+      else grade.removeAttribute('aria-description');
+
       const columns = row.querySelector('.tier-rank-columns');
       columns.replaceChildren();
-      const cards = edit.rankings[tier].map(id => index[mode].get(id));
+      const cards = edit.rankings[tier.id].map(id => index[mode].get(id));
       for (const group of allRarities ? RARITIES : [{ id: mode === 'chaos' ? category : 'all' }]) {
         const lane = el('div', 'tier-rank-lane');
         lane.dataset.lane = group.id;
@@ -389,6 +397,8 @@ function start(catalog) {
           const title = el('div', 'tier-lane-label', group.label);
           lane.style.setProperty('--lane-accent', group.color);
           lane.append(title);
+          const laneDescription = tierDescription(tier, group.id);
+          if (laneDescription) lane.append(el('div', 'tier-lane-description', laneDescription));
         }
         const tiles = el('div', 'tier-rank-cards');
         const empty = el('span', 'tier-drop-outline');
@@ -561,7 +571,7 @@ function start(catalog) {
   }
 
   $('tier-monochrome').addEventListener('click', () => toggle('monochrome'));
-  $('tier-edit').addEventListener('click', () => tierConfig.open(edits.chaos.tiers, edits.chaos.rankings));
+  $('tier-edit').addEventListener('click', () => tierConfig.open(edits.chaos.tiers, edits.chaos.rankings, filters.chaos.category));
   $('tier-cross').addEventListener('click', () => toggle('cross'));
   $('tier-history-toggle').addEventListener('click', () => toggle('history'));
   $('tier-names').addEventListener('click', () => toggle('names'));
@@ -588,7 +598,7 @@ function start(catalog) {
     const groups = (exportMode === 'chaos' ? RARITIES : [{}]).map(group => ({
       label: group.label, color: group.color,
       tiers: edit.tiers.map((tier, position) => ({
-        label: tier.label, description: tier.description, color: tierColor(tier, position, monochrome),
+        label: tier.label, description: tierDescription(tier, group.id), color: tierColor(tier, position, monochrome),
         cards: edit.rankings[tier.id].map(id => index[exportMode].get(id))
           .filter(card => !group.id || card.category === group.id)
           .map(card => ({ ...card, label: card.detail })),
@@ -611,15 +621,20 @@ function start(catalog) {
     }
   });
 
-  workspace.addEventListener('click', event => {
-    if (suppressClick) return;
+  document.addEventListener('click', event => {
+    if (suppressClick || !(event.target instanceof Element) || picker.contains(event.target)) return;
     const tile = event.target.closest('[data-card]');
-    const target = event.target.closest('[data-drop]');
-    if (tile) {
+    if (tile && workspace.contains(tile)) {
       setPicked(picked === tile.dataset.card ? null : tile.dataset.card);
       if (picked && event.detail === 0) pickerGrades.firstElementChild.focus({ preventScroll: true });
-    } else if (picked && target) {
-      place(picked, target.dataset.drop === 'pool' ? null : target.dataset.drop, null, event.detail === 0);
+      return;
+    }
+    if (!picked) return;
+    const grade = event.target.closest('.tier-rank-letter');
+    if (grade && board.contains(grade)) {
+      place(picked, grade.closest('[data-drop]').dataset.drop, null, event.detail === 0);
+    } else {
+      setPicked(null);
     }
   });
 

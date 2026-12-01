@@ -745,11 +745,9 @@ kbd {
 #tier-workspace[data-mode="chaos"] kbd { min-width: 22px; font-size: 12px; }
 
 #tier-editor[data-mode="chaos"] {
-  --chaos-badge-gutter: 0px;
-  --chaos-badge-band: 0px;
-  --chaos-badge-size: clamp(15px, 1.7vw, 19px);
+  --chaos-badge-rail: 26px;
+  --chaos-badge-size: clamp(13px, 1.4vw, 16px);
 }
-#tier-editor[data-mode="chaos"]:has(#tier-cross[aria-pressed="true"]) { --chaos-badge-gutter: 174px; }
 #tier-editor[data-mode="chaos"] .tier-board-tools { flex-wrap: wrap; }
 #tier-editor[data-mode="chaos"] .tier-config-controls {
   display: flex;
@@ -775,13 +773,14 @@ kbd {
   min-height: 90px;
 }
 #tier-editor[data-mode="chaos"] .tier-rank-letter {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 3px;
   min-width: 0;
-  padding: 7px 5px;
+  padding: 7px 5px calc(7px + var(--chaos-badge-rail));
   color: color-mix(in srgb, var(--rank-accent), white 66%);
   font-size: clamp(30px, 4vw, 48px);
   line-height: .95;
@@ -796,10 +795,6 @@ kbd {
   text-shadow: 0 1px 1px #0009;
 }
 
-#tier-editor[data-mode="chaos"] .tier-rank-body {
-  padding-block-start: var(--chaos-badge-band);
-  padding-inline-start: var(--chaos-badge-gutter);
-}
 #tier-editor[data-mode="chaos"] .tier-rank-lane { padding: 4px 10px; }
 #tier-editor[data-mode="chaos"] .tier-rank-cards { min-height: 82px; gap: 7px; }
 #tier-editor[data-mode="chaos"] .tier-rank-cards .tier-card {
@@ -812,13 +807,21 @@ kbd {
 #tier-editor[data-mode="chaos"] .is-all-rarities .tier-drop-outline { width: min(100%, 50px); height: 53px; }
 #tier-editor[data-mode="chaos"] .is-all-rarities .tier-rank-cards { min-height: 62px; }
 #tier-editor[data-mode="chaos"] .tier-lane-label { font-size: clamp(14px, 1.45vw, 17px); }
+#tier-editor[data-mode="chaos"] .tier-lane-description {
+  margin-bottom: 4px;
+  color: #cbd7e8;
+  font: 600 clamp(13px, 1.4vw, 16px)/1.15 var(--tier-display);
+  overflow-wrap: anywhere;
+}
 
-/* Only the toggle reserves board space. The badges themselves never reflow cards during a drag. */
+/* The grade button reserves the badge rail independently of card placement and comparison state. */
 #tier-editor[data-mode="chaos"] .tier-cross-marks {
   position: absolute;
   z-index: 3;
-  inset: 0 auto 0 8px;
+  inset: auto 4px 4px;
+  height: var(--chaos-badge-rail);
   display: flex;
+  justify-content: center;
   align-items: center;
   pointer-events: none;
 }
@@ -829,11 +832,11 @@ kbd {
   justify-content: center;
   max-width: 0;
   min-width: 0;
-  min-height: 1.65em;
+  max-height: 0;
   overflow: hidden;
   padding-inline: 0;
   border: 1px solid color-mix(in srgb, var(--mark-accent), white 50%);
-  border-inline-width: 0;
+  border-width: 0;
   border-radius: 6px;
   color: #101525;
   background:
@@ -843,18 +846,21 @@ kbd {
   box-shadow: inset 0 1px #fff8, 0 1px 2px #050b17bf,
     0 0 12px color-mix(in srgb, var(--mark-accent), transparent 48%);
   font: 800 var(--chaos-badge-size)/1 var(--tier-display);
+  text-shadow: none;
   white-space: nowrap;
   visibility: hidden;
   opacity: 0;
-  transform: translateX(-5px) scale(.93);
-  transition: opacity 150ms ease, transform 175ms ease, max-width 175ms ease, padding 175ms ease,
-    margin 175ms ease, visibility 0s 175ms;
+  transform: translateY(3px) scale(.93);
+  transition: opacity 150ms ease, transform 175ms ease, max-width 175ms ease, max-height 175ms ease,
+    padding 175ms ease, margin 175ms ease, visibility 0s 175ms;
 }
 #tier-editor[data-mode="chaos"] .tier-cross-mark.is-visible {
-  max-width: 82px;
-  margin-inline-end: 6px;
-  padding-inline: .53em;
-  border-inline-width: 1px;
+  max-width: 100%;
+  max-height: 1.5em;
+  height: 1.5em;
+  margin-inline: 2px;
+  padding-inline: .43em;
+  border-width: 1px;
   visibility: visible;
   opacity: 1;
   transform: none;
@@ -862,19 +868,58 @@ kbd {
 }
 
 #tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome {
-  border-color: color-mix(in srgb, var(--rank-accent) 38%, #383838);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--rank-accent) 15%, #202020), #171717 67%);
+  --mono-row-start: #333333;
+  --mono-row-end: #1c1c1c;
+  --mono-grade-start: #454545;
+  --mono-grade-end: #292929;
+  --mono-border: #676767;
+  --mono-text: #f7f7f7;
+  --mono-description: #d8d8d8;
+  --mono-outline: #929292;
+  --mono-outline-fill: #7474741a;
+  --mono-active: #c2c2c2;
+  --tier-focus: #d8d8d8;
+  border-color: var(--mono-border);
+  background: linear-gradient(100deg, var(--mono-row-start), var(--mono-row-end));
+}
+#tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome-light {
+  --mono-row-start: #d2d2d2;
+  --mono-row-end: #a4a4a4;
+  --mono-grade-start: #dedede;
+  --mono-grade-end: #b8b8b8;
+  --mono-border: #838383;
+  --mono-text: #171717;
+  --mono-description: #292929;
+  --mono-outline: #595959;
+  --mono-outline-fill: #56565618;
+  --mono-active: #353535;
+  --tier-focus: #353535;
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-letter {
-  border-right-color: color-mix(in srgb, var(--rank-accent) 49%, #363636);
-  background: linear-gradient(146deg, color-mix(in srgb, var(--rank-accent) 39%, #333), #242424);
-  color: color-mix(in srgb, var(--rank-accent), white 38%);
-  text-shadow: 0 2px 2px #101010;
+  border-right-color: var(--mono-border);
+  background: linear-gradient(146deg, var(--mono-grade-start), var(--mono-grade-end));
+  color: var(--mono-text);
+  text-shadow: none;
 }
-#tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-lane { border-color: #92929240; }
-#tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline { border-color: #85858590; background: #25252567; }
+#tier-editor[data-mode="chaos"] .is-monochrome :is(.tier-rank-description, .tier-lane-description) {
+  color: var(--mono-description);
+  text-shadow: none;
+}
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-card-caption { color: var(--mono-text); }
+#tier-editor[data-mode="chaos"] .is-monochrome-light .tier-lane-label {
+  color: color-mix(in srgb, var(--lane-accent) 34%, #171717);
+}
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-lane { border-color: var(--mono-border); }
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline {
+  border-color: var(--mono-outline);
+  background: var(--mono-outline-fill);
+}
 #tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome:is(.is-drop-target, .has-pick .tier-rank-row:hover) {
-  border-color: var(--rank-accent);
+  border-color: var(--mono-active);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--mono-active), transparent 76%);
+}
+#tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome:is(.is-drop-target, .has-pick .tier-rank-row:hover) .tier-drop-outline {
+  border-color: var(--mono-active);
 }
 
 #tier-editor[data-mode="chaos"] .tier-placement-hint {
@@ -924,12 +969,19 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
-  #tier-editor[data-mode="chaos"]:has(#tier-cross[aria-pressed="true"]) {
-    --chaos-badge-gutter: 0px;
-    --chaos-badge-band: 31px;
+@media (max-width: 1000px) {
+  #tier-editor[data-mode="chaos"] {
+    --chaos-badge-rail: 38px;
+    --chaos-badge-size: 12px;
   }
-  #tier-editor[data-mode="chaos"] .tier-cross-marks { inset: 3px auto auto 8px; }
+  #tier-editor[data-mode="chaos"] .tier-cross-marks { flex-direction: column; }
+  #tier-editor[data-mode="chaos"] .tier-cross-mark.is-visible {
+    margin: 0 0 1px;
+    padding-inline: .35em;
+  }
+}
+
+@media (max-width: 900px) {
   #tier-editor[data-mode="chaos"] .tier-rank-row { grid-template-columns: clamp(60px, 14vw, 98px) minmax(0, 1fr); }
 }
 

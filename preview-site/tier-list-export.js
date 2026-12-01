@@ -15,7 +15,16 @@ const gradeDescriptionFont = `500 14px ${bodyFont}`;
 const gradeDescriptionLineHeight = 19;
 const gradeDescriptionGap = 6;
 const normalRowSurface = ['#1a2840', '#101b2e'];
-const monochromeRowSurfaces = [['#252525', '#181818'], ['#333333', '#252525']];
+const monochromeRows = [
+  {
+    surface: ['#d2d2d2', '#a4a4a4'], grade: ['#dedede', '#b8b8b8'], border: '#838383',
+    text: '#171717', description: '#292929', cardLabelBackground: '#171717',
+  },
+  {
+    surface: ['#333333', '#1c1c1c'], grade: ['#454545', '#292929'], border: '#676767',
+    text: '#f7f7f7', description: '#d8d8d8',
+  },
+];
 
 function box(context, x, y, w, h, radius) {
   context.beginPath();
@@ -126,7 +135,7 @@ function drawCardName(context, name, x, y) {
   if (secondLine) context.fillText(context.measureText(secondLine).width <= maxWidth ? secondLine : shorten(context, secondLine, maxWidth), x, y + 15);
 }
 
-function drawCard(context, card, image, x, y, showNames) {
+function drawCard(context, card, image, x, y, showNames, monochromeStyle) {
   const mid = x + cardWidth / 2;
   const color = card.color || '#54769a';
   context.save();
@@ -153,12 +162,18 @@ function drawCard(context, card, image, x, y, showNames) {
   if (!showNames) return;
   context.textAlign = 'center';
   context.font = `600 13px ${bodyFont}`;
-  context.fillStyle = '#e8eef8';
+  context.fillStyle = monochromeStyle?.text ?? '#e8eef8';
   drawCardName(context, card.name, mid, y + artworkHeight + 15);
   if (card.label) {
+    const labelBackground = monochromeStyle?.cardLabelBackground;
+    if (labelBackground) {
+      box(context, x + 2, y + artworkHeight + 34, cardWidth - 4, 15, 4);
+      context.fillStyle = labelBackground;
+      context.fill();
+    }
     context.font = `600 10px ${bodyFont}`;
     context.fillStyle = card.color || '#a9bad0';
-    context.fillText(card.label, mid, y + artworkHeight + 45, cardWidth);
+    context.fillText(card.label, mid, y + artworkHeight + 45, labelBackground ? cardWidth - 10 : cardWidth);
   }
 }
 
@@ -191,8 +206,9 @@ function drawHeading(context, title, subtitle, height) {
 }
 
 function drawTier(context, row, y, layout, images, showNames) {
-  const { tier, rowHeight, grade, surfaceColors } = row;
-  const { gradeWidth, cellHeight, columnCount, monochrome } = layout;
+  const { tier, rowHeight, grade, monochromeStyle } = row;
+  const { gradeWidth, cellHeight, columnCount } = layout;
+  const surfaceColors = monochromeStyle?.surface ?? normalRowSurface;
   const rowWidth = width - margin * 2;
   box(context, margin, y, rowWidth, rowHeight, 14);
   const surface = context.createLinearGradient(margin, y, width - margin, y);
@@ -200,17 +216,24 @@ function drawTier(context, row, y, layout, images, showNames) {
   surface.addColorStop(1, surfaceColors[1]);
   context.fillStyle = surface;
   context.fill();
-  context.strokeStyle = monochrome ? '#454545' : '#334763';
+  context.strokeStyle = monochromeStyle?.border ?? '#334763';
   context.lineWidth = 1;
   context.stroke();
 
   box(context, margin + gradeInset, y + gradeInset, gradeWidth - 2 * gradeInset, rowHeight - 2 * gradeInset, 10);
   context.save();
-  context.globalAlpha = .14;
-  context.fillStyle = tier.color;
+  if (monochromeStyle) {
+    const gradeSurface = context.createLinearGradient(margin, y, margin + gradeWidth, y + rowHeight);
+    gradeSurface.addColorStop(0, monochromeStyle.grade[0]);
+    gradeSurface.addColorStop(1, monochromeStyle.grade[1]);
+    context.fillStyle = gradeSurface;
+  } else {
+    context.globalAlpha = .14;
+    context.fillStyle = tier.color;
+  }
   context.fill();
   context.restore();
-  context.strokeStyle = tier.color;
+  context.strokeStyle = monochromeStyle?.border ?? tier.color;
   context.lineWidth = 1.5;
   context.stroke();
 
@@ -219,12 +242,12 @@ function drawTier(context, row, y, layout, images, showNames) {
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = grade.font;
-  context.fillStyle = gradeTextColor(tier.color, monochrome ? '#f2f2f2' : '#f1f6ff');
+  context.fillStyle = monochromeStyle?.text ?? gradeTextColor(tier.color, '#f1f6ff');
   for (const [index, line] of grade.labelLines.entries()) {
     context.fillText(line, textX, textTop + (index + .5) * grade.lineHeight);
   }
   context.font = gradeDescriptionFont;
-  context.fillStyle = monochrome ? '#d9d9d9' : '#c0ccdf';
+  context.fillStyle = monochromeStyle?.description ?? '#c0ccdf';
   const descriptionTop = textTop + grade.labelHeight + gradeDescriptionGap;
   for (const [index, line] of grade.descriptionLines.entries()) {
     context.fillText(line, textX, descriptionTop + (index + .5) * gradeDescriptionLineHeight);
@@ -234,7 +257,7 @@ function drawTier(context, row, y, layout, images, showNames) {
   for (const [index, card] of tier.cards.entries()) {
     const x = margin + gradeWidth + lanePadding + index % columnCount * (cardWidth + cardGap);
     const cardY = y + lanePadding + Math.floor(index / columnCount) * (cellHeight + cardGap);
-    drawCard(context, card, images.get(card.image), x, cardY, showNames);
+    drawCard(context, card, images.get(card.image), x, cardY, showNames, monochromeStyle);
   }
 }
 
@@ -261,8 +284,8 @@ export async function exportTierListPng({ title, subtitle, showNames = true, gro
       const cardsHeight = lines ? lines * cellHeight + (lines - 1) * cardGap + lanePadding * 2 : 0;
       const grade = measureGrade(context, tier, gradeWidth);
       const rowHeight = Math.max(66, cardsHeight, grade.minRowHeight);
-      const surfaceColors = monochrome ? monochromeRowSurfaces[index % 2] : normalRowSurface;
-      return { tier, rowHeight, grade, surfaceColors };
+      const monochromeStyle = monochrome ? monochromeRows[index % 2] : null;
+      return { tier, rowHeight, grade, monochromeStyle };
     }),
   }));
   const headerHeight = subtitle ? 177 : 151;
@@ -273,7 +296,7 @@ export async function exportTierListPng({ title, subtitle, showNames = true, gro
   context.scale(ratio, ratio);
   drawHeading(context, title, subtitle, height);
 
-  const dimensions = { gradeWidth, cellHeight, columnCount, monochrome };
+  const dimensions = { gradeWidth, cellHeight, columnCount };
   let y = headerHeight;
   for (const group of layouts) {
     if (group.label) {

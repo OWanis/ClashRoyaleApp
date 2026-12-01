@@ -70,6 +70,87 @@
 
 .tier-config-header h2:focus { outline: none; }
 
+.tier-config-rarity-scope {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 16px;
+  padding: 10px 19px;
+  border-bottom: 1px solid #344a69;
+  background: #17263d;
+}
+
+.tier-config-rarity-label {
+  color: #e8eef8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tier-config-rarity-help {
+  margin-top: 2px;
+  color: #b4c4db;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.tier-config-rarity-options {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #3a506e;
+  border-radius: 9px;
+  background: #111c2f;
+}
+
+.tier-config-rarity-option { cursor: pointer; }
+
+.tier-config-rarity-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.tier-config-rarity-option span {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #c2d1e5;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.tier-config-rarity-option span::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--config-rarity-accent);
+  content: '';
+}
+
+.tier-config-rarity-option:hover span { background: #263852; }
+
+.tier-config-rarity-option input:checked + span {
+  border-color: color-mix(in srgb, var(--config-rarity-accent) 63%, #485c76);
+  color: color-mix(in srgb, var(--config-rarity-accent) 34%, white);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--config-rarity-accent) 24%, #1d2a43), #1b2940);
+}
+
+.tier-config-rarity-option input:focus-visible + span {
+  outline: 2px solid var(--tier-focus);
+  outline-offset: 1px;
+}
+
 .tier-config-list {
   display: grid;
   min-height: 0;
@@ -186,6 +267,7 @@
 @media (max-width: 596px) {
   .tier-config-header,
   .tier-config-footer,
+  .tier-config-rarity-scope,
   .tier-config-list { padding-inline: 12px; }
 
   .tier-config-row {
@@ -219,5 +301,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tier-config-dialog,
-  .tier-config-dialog::backdrop { transition: none; }
+  .tier-config-dialog::backdrop,
+  .tier-config-rarity-option span { transition: none; }
 }

@@ -1,4 +1,10 @@
-import { TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH } from './tier-list-model.js';
+import { RARITIES, TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH } from './tier-list-model.js';
+
+const rarityLabels = new Map(RARITIES.map(({ id, label }) => [id, label]));
+
+function copyDescriptions({ descriptions, description } = {}) {
+  return Object.fromEntries(RARITIES.map(({ id }) => [id, descriptions?.[id] ?? description ?? '']));
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -46,6 +52,35 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   const close = button('×', 'tier-button tier-config-square tier-config-close', 'Close tier editor');
   header.append(headerCopy, close);
 
+  const scope = element('div', 'tier-config-rarity-scope');
+  const scopeCopy = element('div');
+  const scopeLabel = element('p', 'tier-config-rarity-label', 'Description rarity');
+  scopeLabel.id = 'tier-config-rarity-label';
+  const scopeHelp = element('p', 'tier-config-rarity-help', 'Tier names and colors apply to every rarity.');
+  scopeHelp.id = 'tier-config-rarity-help';
+  scopeCopy.append(scopeLabel, scopeHelp);
+  const rarityGroup = element('div', 'tier-config-rarity-options');
+  rarityGroup.setAttribute('role', 'radiogroup');
+  rarityGroup.setAttribute('aria-labelledby', scopeLabel.id);
+  rarityGroup.setAttribute('aria-describedby', scopeHelp.id);
+  const rarityInputs = new Map();
+  for (const { id, label, color } of RARITIES) {
+    const option = element('label', 'tier-config-rarity-option');
+    option.style.setProperty('--config-rarity-accent', color);
+    const control = element('input');
+    control.type = 'radio';
+    control.name = 'tier-description-rarity';
+    control.value = id;
+    control.addEventListener('change', () => {
+      descriptionRarity = id;
+      for (const { refreshDescription } of fields.values()) refreshDescription();
+    });
+    option.append(control, element('span', '', label));
+    rarityGroup.append(option);
+    rarityInputs.set(id, control);
+  }
+  scope.append(scopeCopy, rarityGroup);
+
   const list = element('ol', 'tier-config-list');
   const footer = element('footer', 'tier-config-footer');
   const actions = element('div', 'tier-config-actions');
@@ -59,7 +94,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   announcement.setAttribute('role', 'status');
   actions.append(cancel, save);
   footer.append(warning, add, actions);
-  form.append(header, list, footer);
+  form.append(header, scope, list, footer);
   dialog.append(form, announcement);
   root.append(dialog);
 
@@ -67,6 +102,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   let rankedCounts = {};
   let returnedCardCount = 0;
   let fields = new Map();
+  let descriptionRarity = RARITIES[0].id;
 
   const closeDialog = () => dialog.close();
   close.addEventListener('click', closeDialog);
@@ -121,8 +157,9 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
 
       const description = element('input');
       description.placeholder = 'Optional';
-      description.value = tier.description;
+      description.value = tier.descriptions[descriptionRarity];
       description.maxLength = TIER_DESCRIPTION_MAX_LENGTH;
+      const descriptionField = field('', description, 'tier-config-description');
 
       const color = element('input');
       color.type = 'color';
@@ -136,15 +173,28 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
       down.disabled = index === draft.length - 1;
       removeButton.disabled = draft.length === 1;
 
+      const accessibleName = () => tier.label.trim() || `tier ${index + 1}`;
+
+      function updateDescriptionLabel() {
+        const label = `${rarityLabels.get(descriptionRarity)} description`;
+        descriptionField.firstElementChild.textContent = label;
+        description.setAttribute('aria-label', `${label} for ${accessibleName()}`);
+      }
+
+      function refreshDescription() {
+        description.value = tier.descriptions[descriptionRarity];
+        updateDescriptionLabel();
+      }
+
       function updateLabels() {
-        const accessibleName = tier.label.trim() || `tier ${index + 1}`;
-        name.setAttribute('aria-label', `Name for ${accessibleName}`);
-        description.setAttribute('aria-label', `Optional description for ${accessibleName}`);
-        color.setAttribute('aria-label', `Color for ${accessibleName}`);
+        const tierName = accessibleName();
+        name.setAttribute('aria-label', `Name for ${tierName}`);
+        updateDescriptionLabel();
+        color.setAttribute('aria-label', `Color for ${tierName}`);
         for (const [control, label] of [
-          [up, `Move ${accessibleName} up`],
-          [down, `Move ${accessibleName} down`],
-          [removeButton, `Remove ${accessibleName}`],
+          [up, `Move ${tierName} up`],
+          [down, `Move ${tierName} down`],
+          [removeButton, `Remove ${tierName}`],
         ]) {
           control.setAttribute('aria-label', label);
           control.title = label;
@@ -158,7 +208,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
         updateLabels();
       });
       description.addEventListener('input', () => {
-        tier.description = description.value;
+        tier.descriptions[descriptionRarity] = description.value;
       });
       color.addEventListener('input', () => {
         tier.color = color.value;
@@ -171,17 +221,16 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
       updateLabels();
 
       controls.append(up, down, removeButton);
-      row.append(badge, field('Name', name, 'tier-config-name'),
-        field('Description', description, 'tier-config-description'),
+      row.append(badge, field('Name', name, 'tier-config-name'), descriptionField,
         field('Color', color, 'tier-config-color'), controls);
-      fields.set(tier.id, { name, up, down });
+      fields.set(tier.id, { name, up, down, refreshDescription });
       return row;
     }));
   }
 
   add.addEventListener('click', () => {
     const tier = {
-      id: newTierId(), label: 'New tier', color: '#6cb5f7', description: '',
+      id: newTierId(), label: 'New tier', color: '#6cb5f7', descriptions: copyDescriptions(),
     };
     draft.push(tier);
     renderRows();
@@ -200,16 +249,19 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
       name.reportValidity();
       return;
     }
-    const tiers = draft.map(tier => ({
-      ...tier, label: tier.label.trim(), description: tier.description.trim(),
+    const tiers = draft.map(({ id, label, color, descriptions }) => ({
+      id, label: label.trim(), color,
+      descriptions: Object.fromEntries(Object.entries(descriptions).map(([rarity, text]) => [rarity, text.trim()])),
     }));
     closeDialog();
     onApply(tiers);
   });
 
   return {
-    open(tiers, rankings) {
-      draft = tiers.map(tier => ({ ...tier, label: tier.label ?? tier.id, description: tier.description ?? '' }));
+    open(tiers, rankings, activeRarity) {
+      descriptionRarity = rarityLabels.has(activeRarity) ? activeRarity : RARITIES[0].id;
+      rarityInputs.get(descriptionRarity).checked = true;
+      draft = tiers.map(tier => ({ ...tier, label: tier.label ?? tier.id, descriptions: copyDescriptions(tier) }));
       rankedCounts = Object.fromEntries(tiers.map(({ id }) => [id, rankings[id]?.length ?? 0]));
       returnedCardCount = 0;
       announcement.textContent = '';
