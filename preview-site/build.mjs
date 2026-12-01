@@ -1,8 +1,45 @@
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const assets=JSON.parse(await readFile(new URL('./assets.json',import.meta.url),'utf8'));
+const tierListFiles = [
+ 'tier-list.html', 'tier-list.css', 'tier-list.js', 'tier-list-model.js', 'tier-list-data.js',
+ 'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css',
+];
+
+function tierListCatalog(html) {
+ const catalog = html.match(/<script id="catalog-data" type="application\/json">([\s\S]*?)<\/script>/);
+ if (!catalog) throw new Error('Missing card explorer catalog for tier list');
+
+ const { cards } = JSON.parse(catalog[1]);
+ const assetPaths = new Set(assets.map(asset => 'assets/' + asset.filename));
+ const slugs = new Set();
+ const formIds = new Set();
+
+ return { cards: cards.map(card => {
+  // The older catalog snapshots omit slugs. Use the canonical importer's normalization.
+  const slug = card.slug ?? card.name.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-');
+  if (!slug || slugs.has(slug)) throw new Error('Tier list requires unique card slugs');
+  slugs.add(slug);
+
+  const forms = card.forms.map(form => {
+   if (formIds.has(form.id)) throw new Error('Duplicate form in tier list catalog: ' + form.id);
+   formIds.add(form.id);
+   const image = card.assets.find(asset => asset.cardFormId === form.id)?.data;
+   if (!assetPaths.has(image)) throw new Error('Tier list artwork missing from manifest: ' + form.name);
+   const observations = card.observations.filter(observation => observation.cardFormId === form.id);
+   const observation = observations.find(entry => entry.capturedOn === null) ?? observations[0];
+   return { id: form.id, name: form.name, type: form.formType, image, elixir: observation?.elixir ?? null };
+  });
+  return { slug, name: card.name, type: card.cardType, rarity: card.rarity, forms };
+ }) };
+}
+
 await mkdir('public/assets',{recursive:true});
-await copyFile('index.html','public/index.html');
+const catalogHtml = await readFile('index.html', 'utf8');
+const catalog = tierListCatalog(catalogHtml);
+await writeFile('public/index.html', catalogHtml);
+await writeFile('public/tier-list-catalog.json', JSON.stringify(catalog));
+for (const file of tierListFiles) await copyFile(file, 'public/' + file);
 await writeFile('public/robots.txt','User-agent: *\nDisallow: /\n');
 let next=0,completed=0;
 async function download(a){

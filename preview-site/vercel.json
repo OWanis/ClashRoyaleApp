@@ -2,6 +2,12 @@
   "framework": null,
   "buildCommand": "node build.mjs",
   "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/tier-list",
+      "destination": "/tier-list.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

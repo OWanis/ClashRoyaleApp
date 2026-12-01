@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { CHAOS_MODIFIERS } from '../tier-list-data.js';
+import { buildItems, emptyRankings, moveCard, rankOf, relatedRanks, validateRankings } from '../tier-list-model.js';
+
+const pekkaModifiers = CHAOS_MODIFIERS.filter(modifier => modifier.cardSlug === 'pekka');
+const { chaos: comparisonCards } = buildItems({ cards: [] }, [
+  ...pekkaModifiers,
+  ...CHAOS_MODIFIERS.filter(modifier => modifier.cardSlug === 'knight'),
+]);
+const common = comparisonCards.find(card => card.cardSlug === 'pekka' && card.category === 'common');
+const rare = comparisonCards.find(card => card.cardSlug === 'pekka' && card.category === 'rare');
+const epic = comparisonCards.find(card => card.cardSlug === 'pekka' && card.category === 'epic');
+
+test('two sibling modifiers ranked in the same tier both produce indicators', () => {
+  const rankings = { ...emptyRankings(), A: [common.id, rare.id], S: [epic.id] };
+
+  assert.deepEqual(relatedRanks(rankings, epic, comparisonCards).map(({ id, tier, name }) => [id, tier, name]), [
+    ['common', 'A', common.detail],
+    ['rare', 'A', rare.detail],
+  ]);
+});
+
+test('an unranked sibling and other cards do not produce indicators', () => {
+  const unrelatedRare = comparisonCards.find(card => card.cardSlug === 'knight' && card.category === 'rare');
+  const rankings = { ...emptyRankings(), A: [common.id], B: [unrelatedRare.id] };
+
+  assert.deepEqual(relatedRanks(rankings, epic, comparisonCards).map(({ id, tier }) => [id, tier]), [['common', 'A']]);
+  assert.deepEqual(relatedRanks(rankings, null, comparisonCards), []);
+});
+
+test('cards can move from the pool, move across tiers, reorder, and return to the pool', () => {
+  const initial = { ...emptyRankings(), S: ['first', 'second'], B: ['mover'] };
+  const added = moveCard(initial, 'pool-card', 'S', 'second');
+  assert.deepEqual(added, {
+    from: null, to: 'S', rankings: { ...initial, S: ['first', 'pool-card', 'second'] },
+  });
+  const moved = moveCard(added.rankings, 'mover', 'S', 'pool-card');
+  assert.equal(moved.from, 'B');
+  assert.deepEqual(moved.rankings.B, []);
+  assert.deepEqual(moved.rankings.S, ['first', 'mover', 'pool-card', 'second']);
+
+  const reordered = moveCard(moved.rankings, 'mover', 'S', 'first');
+  assert.deepEqual(reordered.rankings.S, ['mover', 'first', 'pool-card', 'second']);
+  assert.equal(moveCard(reordered.rankings, 'mover', 'S', 'first'), null);
+  assert.equal(moveCard(reordered.rankings, 'mover', 'S', 'mover'), null);
+
+  const returned = moveCard(reordered.rankings, 'mover', null);
+  assert.deepEqual(returned, { from: 'S', to: null, rankings: { ...added.rankings, B: [] } });
+  assert.equal(rankOf(returned.rankings, 'mover'), null);
+  assert.equal(moveCard(returned.rankings, 'mover', null), null);
+  assert.deepEqual(initial, { ...emptyRankings(), S: ['first', 'second'], B: ['mover'] });
+});
+
+test('saved rankings keep only unique recognized card IDs and valid tiers', () => {
+  const validIds = new Set(['first', 'second', 'third']);
+  const saved = { S: ['first', 'unknown', 'first', 'second'], A: ['second', 'third'], B: 'first', Z: ['first'] };
+
+  assert.deepEqual(validateRankings(saved, validIds), { ...emptyRankings(), S: ['first', 'second'], A: ['third'] });
+  assert.deepEqual(validateRankings(null, validIds), emptyRankings());
+});
+
+test('both modes reuse explorer artwork and classic form categories are exclusive', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  const slugs = new Map([
+    ['P.E.K.K.A', 'pekka'], ['Knight', 'knight'], ['Archer Queen', 'archer-queen'], ['Tower Princess', 'tower-princess'],
+  ]);
+  const catalog = {
+    cards: cards.filter(card => slugs.has(card.name)).map(card => ({
+      slug: slugs.get(card.name), name: card.name, type: card.cardType, rarity: card.rarity,
+      forms: card.forms.map(form => ({
+        id: form.id,
+        type: form.formType,
+        image: card.assets.find(asset => asset.cardFormId === form.id).data,
+      })),
+    })),
+  };
+  const { chaos, classic } = buildItems(catalog, pekkaModifiers);
+  const pekkaBase = catalog.cards.find(card => card.slug === 'pekka').forms.find(form => form.type === 'base');
+
+  assert.equal(new Set(classic.map(card => card.id)).size, catalog.cards.flatMap(card => card.forms).length);
+  for (const form of catalog.cards.flatMap(card => card.forms)) {
+    assert.equal(classic.find(card => card.id === form.id).image, form.image);
+  }
+  assert.deepEqual(classic.filter(card => card.cardSlug === 'knight').map(card => card.category).sort(), ['base', 'evolution', 'hero']);
+  assert.deepEqual(classic.filter(card => card.cardSlug === 'archer-queen').map(card => card.category), ['champion']);
+  assert.deepEqual(classic.filter(card => card.cardSlug === 'tower-princess').map(card => card.category), ['tower_troop']);
+  assert.deepEqual(chaos.map(card => card.category).sort(), ['common', 'epic', 'rare']);
+  assert.ok(chaos.every(card => card.image === pekkaBase.image));
+});

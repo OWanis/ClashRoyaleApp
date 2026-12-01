@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clash Meta Lab · Tier List</title>
+  <link rel="stylesheet" href="tier-list.css">
+  <link rel="stylesheet" href="tier-list-archive.css">
+  <script type="module" src="tier-list.js"></script>
+</head>
+<body>
+  <a class="tier-skip" href="#tier-main">Skip to tier list</a>
+  <header class="site-header">
+    <a class="site-brand" href="./#catalog"><span aria-hidden="true">♜</span> CLASH META LAB</a>
+    <span class="site-tag">Imported database · Review preview</span>
+  </header>
+  <main id="tier-main" class="tier-page">
+    <nav class="site-nav" aria-label="Explorer views">
+      <a href="./#catalog">Card explorer</a>
+      <a href="./#breakpoints">One-shot explorer</a>
+      <a href="./#history">Timeline</a>
+      <a aria-current="page" href="tier-list.html">Tier List</a>
+    </nav>
+
+    <header class="tier-hero">
+      <div class="tier-hero-copy">
+        <h1>Tier List</h1>
+        <p>Build your rankings for Clash Royale cards and C.H.A.O.S. modifiers.</p>
+      </div>
+      <div class="tier-hero-art" id="tier-hero-art" aria-hidden="true"></div>
+    </header>
+
+    <p class="tier-load-message" id="tier-load-message" role="status">Loading cards and modifiers…</p>
+
+    <div id="tier-workspace" hidden>
+      <div class="tier-workspace-head">
+        <div class="tier-modes" role="tablist" aria-label="Tier list mode">
+          <button type="button" role="tab" id="tier-mode-chaos" data-mode="chaos" aria-selected="true" aria-controls="tier-editor"><span data-icon="bolt"></span> C.H.A.O.S.</button>
+          <button type="button" role="tab" id="tier-mode-classic" data-mode="classic" tabindex="-1" aria-selected="false" aria-controls="tier-editor"><span data-icon="cards"></span> Classic</button>
+        </div>
+        <div class="tier-actions">
+          <button class="tier-button tier-button-plain" type="button" id="tier-new" disabled><span data-icon="new"></span> New list</button>
+          <button class="tier-button tier-button-plain" type="button" id="tier-archive"><span data-icon="archive"></span> Saved lists</button>
+          <button class="tier-button" type="button" id="tier-export"><span data-icon="download"></span> Export PNG</button>
+          <button class="tier-button tier-button-primary" type="button" id="tier-save"><span data-icon="save"></span> Save list</button>
+        </div>
+      </div>
+
+      <section id="tier-editor" role="tabpanel" aria-labelledby="tier-mode-chaos">
+        <div class="tier-board-tools">
+          <div class="tier-controls-copy">
+            <h2 id="tier-board-title">Modifier tiers</h2>
+            <p id="tier-board-summary"></p>
+          </div>
+          <div class="tier-edit-actions" aria-label="Ranking controls">
+            <button class="tier-button tier-icon-button" type="button" id="tier-undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled><span data-icon="undo"></span></button>
+            <button class="tier-button tier-icon-button" type="button" id="tier-redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled><span data-icon="redo"></span></button>
+            <span class="tier-action-separator"></span>
+            <button class="tier-button tier-toggle" type="button" id="tier-cross" aria-pressed="false" aria-keyshortcuts="T" title="Show other rarity ranks while holding a modifier"><span data-icon="layers"></span> <span class="tier-toggle-label">Compare</span> <kbd>T</kbd></button>
+            <button class="tier-button tier-toggle" type="button" id="tier-history-toggle" aria-pressed="false" aria-keyshortcuts="F" aria-controls="tier-move-history" title="Show move history"><span data-icon="history"></span> <span class="tier-toggle-label">History</span> <kbd>F</kbd></button>
+            <button class="tier-button tier-toggle" type="button" id="tier-names" aria-pressed="false" aria-keyshortcuts="S" title="Show card names on tiers"><span data-icon="name"></span> <span class="tier-toggle-label">Names</span> <kbd>S</kbd></button>
+          </div>
+        </div>
+
+        <div class="tier-filter-bar" id="tier-rarity-bar">
+          <div class="tier-filters" id="tier-rarities" role="group" aria-label="Modifier rarity"></div>
+          <p id="tier-modifier-tip">Double-click a modifier for its details.</p>
+        </div>
+        <div id="tier-move-history" class="tier-move-history" inert>
+          <div class="tier-move-history-inner">
+            <div class="tier-move-heading"><span data-icon="history"></span><h3>Recent moves</h3><span id="tier-move-summary"></span></div>
+            <ol id="tier-move-log"></ol>
+          </div>
+        </div>
+
+        <div id="tier-board" class="tier-board" aria-label="Ranking tiers"></div>
+        <p id="tier-placement-hint" class="tier-placement-hint"></p>
+
+        <section class="tier-pool" aria-labelledby="tier-pool-heading">
+          <div class="tier-pool-head">
+            <div class="tier-controls-copy">
+              <h2 id="tier-pool-heading">Modifier pool</h2>
+              <p id="tier-pool-count" aria-live="polite"></p>
+            </div>
+            <div id="tier-card-groups" class="tier-filters" role="group" aria-label="Card form" hidden></div>
+          </div>
+          <div class="tier-pool-filters">
+            <label class="tier-search">
+              <span class="tier-sr" id="tier-search-label">Search modifiers</span>
+              <span data-icon="search"></span>
+              <input type="search" id="tier-search" aria-labelledby="tier-search-label" placeholder="Search by card or modifier…" autocomplete="off">
+            </label>
+            <label class="tier-select">
+              <span class="tier-sr">Card type</span>
+              <select id="tier-type">
+                <option value="all">All types</option>
+                <option value="troop">Troops</option>
+                <option value="spell">Spells</option>
+                <option value="building">Buildings</option>
+                <option value="tower_troop">Tower Troops</option>
+              </select>
+            </label>
+            <label class="tier-select">
+              <span class="tier-sr">Sort by</span>
+              <select id="tier-sort">
+                <option value="az">Card name A–Z</option>
+                <option value="za">Card name Z–A</option>
+                <option value="low">Elixir low to high</option>
+                <option value="high">Elixir high to low</option>
+                <option value="modifier">Modifier name A–Z</option>
+              </select>
+            </label>
+          </div>
+          <div id="tier-pool-items" class="tier-pool-items" data-drop="pool"></div>
+          <p id="tier-source-note" class="tier-source-note"></p>
+        </section>
+      </section>
+    </div>
+    <div class="tier-status" id="tier-status" role="status" aria-live="polite"></div>
+    <div id="tier-archive-root"></div>
+    <div id="tier-picker" class="tier-picker" role="group" aria-label="Rank selected card" inert></div>
+  </main>
+
+  <dialog class="tier-detail" id="tier-detail" aria-labelledby="tier-detail-name" aria-describedby="tier-detail-description">
+    <div class="tier-detail-content">
+      <button type="button" id="tier-detail-close" class="tier-button tier-icon-button" aria-label="Close modifier details" autofocus><span data-icon="close"></span></button>
+      <div id="tier-detail-art" class="tier-detail-art"></div>
+      <div class="tier-detail-copy">
+        <p id="tier-detail-rarity" class="tier-detail-rarity"></p>
+        <h2 id="tier-detail-name"></h2>
+        <p id="tier-detail-description"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">Independent, unofficial fan project. Card artwork is shown for reference. <a href="https://supercell.com/en/fan-content-policy/">Supercell Fan Content Policy</a>.</footer>
+</body>
+</html>

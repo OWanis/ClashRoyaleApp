@@ -6,6 +6,10 @@ const buttons={page:'[data-page]',timeline:'.history-timeline-filters [data-kind
 const attributes={page:'page',timeline:'kind',grouping:'grouping',layout:'layout',stat:'bpKind',effects:'mode'};
 const get=id=>document.getElementById(id);
 function click(name,value){if(typeof value!=='string')return;const button=[...document.querySelectorAll(buttons[name])].find(b=>b.dataset[attributes[name]]===value);button?.click();}
+function linkedPage(){
+ const name=window.location.hash.slice(1);
+ return [...document.querySelectorAll(buttons.page)].find(button=>button.dataset.page===name)?.dataset.page;
+}
 function set(id,value){const input=get(id);if(!input||typeof value!=='string')return;if(input.tagName==='SELECT'&&![...input.options].some(o=>o.value===value&&!o.hidden))return;input.value=value;input.dispatchEvent(new Event(input.tagName==='SELECT'?'change':'input',{bubbles:true}));}
 function snapshot(){
  const controls=Object.fromEntries(controlIds.map(id=>[id,get(id)?.value]));
@@ -14,6 +18,7 @@ function snapshot(){
 }
 let saved;try{saved=JSON.parse(localStorage.getItem(key));}catch{/* Storage may be unavailable or contain an older invalid value. */}
 if(saved?.version!==1||!saved.controls||!saved.selected)saved=null;
+const explicitPage=linkedPage();
 if(saved){
  const c=saved.controls,s=saved.selected;globalThis.HistoryUIPreferences?.restore(saved.details);
  for(const id of ['search','type','form','cost','bp-card','bp-search','bp-version','bp-numbering'])set(id,c[id]);
@@ -21,9 +26,18 @@ if(saved){
  // Restore the season layout even when the last active view was Date or Month.
  click('grouping','season');click('layout',s.layout);click('grouping',s.grouping);set('history-group-select',c['history-group-select']);
  for(const id of ['history-reference-mode','history-search','history-attack','history-hp'])set(id,c[id]);
- click('effects',s.effects);click('page',s.page);
+ click('effects',s.effects);
 }
-let timer,restoringScroll=!!saved,interacted=false;
+click('page',explicitPage??saved?.selected.page);
+for(const tab of document.querySelectorAll(buttons.page))tab.addEventListener('click',()=>{
+ const current=linkedPage();
+ if(current&&current!==tab.dataset.page)history.replaceState(history.state,'','#'+tab.dataset.page);
+});
+window.addEventListener('hashchange',()=>{
+ const page=linkedPage()??(window.location.hash?'':'catalog');
+ if(page){click('page',page);window.scrollTo(0,0);}
+});
+let timer,restoringScroll=!!saved&&!explicitPage,interacted=false;
 function save(){clearTimeout(timer);try{localStorage.setItem(key,JSON.stringify(snapshot()));}catch{/* Explorer controls still work without browser storage. */}}
 function schedule(){clearTimeout(timer);timer=setTimeout(save,100);}
 for(const event of ['input','change','click'])document.addEventListener(event,schedule);
@@ -31,7 +45,7 @@ for(const event of ['pointerdown','wheel','keydown'])window.addEventListener(eve
 window.addEventListener('scroll',()=>{if(!restoringScroll)schedule();},{passive:true});
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
-if(saved){
+if(restoringScroll){
  if('scrollRestoration'in history)history.scrollRestoration='manual';
  Promise.all([document.fonts?.ready,document.readyState==='complete'?null:new Promise(resolve=>window.addEventListener('load',resolve,{once:true}))]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(!interacted&&Number.isFinite(saved.scrollY)&&saved.scrollY>=0)window.scrollTo(0,saved.scrollY);

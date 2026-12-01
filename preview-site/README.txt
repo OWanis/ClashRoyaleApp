@@ -5,3 +5,5 @@ The build verifies all 188 original card images against the approved SHA-256 man
 The One-shot explorer tab ranks displayed Level 11 HP and damage per hit with original or filtered numbering. Click entries to compare HP thresholds. See ONE_SHOT.md for calculation rules and limitations. Run npm test for calculation checks.
 
 Balance history now includes the officially sourced October 19, 2026 update (12 changes). Its before/after comparison uses a fixed screenshot HP reference, explicitly not a complete historical snapshot. See HISTORY.md for source and coverage.
+
+Tier List is available at /tier-list. Classic reuses the card catalog and C.H.A.O.S. ranks sourced modifiers by rarity. Drafts and dated ranking snapshots are saved in browser storage.
