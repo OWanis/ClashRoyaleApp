@@ -88,7 +88,7 @@ export function createTierDatePicker({ root, seasons, onChange }) {
   const searchField = element('label', 'tier-date-search');
   const search = element('input');
   search.type = 'search';
-  search.placeholder = 'Search by season, month, or year…';
+  search.placeholder = 'Season, month, or year…';
   search.autocomplete = 'off';
   searchField.append(element('span', 'tier-sr', 'Search seasons'), decorativeIcon('tier-date-search-icon'), search);
   const seasonList = element('fieldset', 'tier-date-season-list');
