@@ -138,3 +138,20 @@ test('legacy tier descriptions carry forward into each rarity and explicit value
   assert.equal(tierDescription(updated, 'all'), '');
   assert.equal(tierDescription(updated, 'toString'), '');
 });
+
+test('Skeleton Army Evolution uses the verified General Gerry artwork in the catalog', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  const card = cards.find(entry => entry.name === 'Skeleton Army');
+  const evolution = card.forms.find(form => form.formType === 'evolution');
+  const artwork = card.assets.find(asset => asset.cardFormId === evolution.id);
+  const retained = JSON.parse(readFileSync(new URL('../historical-art.json', import.meta.url), 'utf8'))
+    .find(asset => asset.cardFormId === evolution.id && asset.formType === 'evolution');
+  const manifest = JSON.parse(readFileSync(new URL('../assets.json', import.meta.url), 'utf8'));
+
+  assert.equal(artwork.data, `assets/${retained.sha256}.png`);
+  assert.ok(manifest.some(asset => asset.sha256 === retained.sha256
+    && asset.filename === `${retained.sha256}.png`
+    && asset.url === retained.sourceUrl
+    && asset.bytes === retained.bytes));
+});

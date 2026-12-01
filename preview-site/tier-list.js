@@ -83,7 +83,7 @@ function cardTile(item, inPool = false) {
   tile.setAttribute('aria-label', [item.name, item.detail, modifier ? item.label : ''].filter(Boolean).join(' · '));
   setPressed(tile, false);
   const art = cardArt(item, !inPool);
-  if (!modifier && item.detail) {
+  if (!modifier && item.detail && item.category !== 'evolution') {
     const emblem = el('span', 'tier-card-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     art.append(emblem);

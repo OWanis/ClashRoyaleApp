@@ -1,6 +1,12 @@
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const assets=JSON.parse(await readFile(new URL('./assets.json',import.meta.url),'utf8'));
+const historicalArt=JSON.parse(await readFile(new URL('./historical-art.json',import.meta.url),'utf8'));
+
+function historicalArtworkPath(asset) {
+ if(!/^[a-z-]+\.png$/.test(asset.filename))throw Error('Invalid historical artwork path');
+ return 'historical-art/'+asset.filename;
+}
 const tierListFiles = [
  'tier-list.html', 'tier-list.css', 'tier-list.js', 'tier-list-model.js', 'tier-list-data.js',
  'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css', 'tier-list-config.js', 'tier-list-config.css',
@@ -46,8 +52,12 @@ async function download(a){
  if(!/^[a-f0-9]{64}\.png$/.test(a.filename)||new URL(a.url).origin!=='https://api-assets.clashroyale.com')throw new Error('Invalid artwork manifest');
  // Some CDN URLs now serve different artwork. Keep the approved originals,
  // with the same manifest checks, when an exact archived copy is available.
+ const retained=historicalArt.find(art=>art.sha256===a.sha256&&art.bytes===a.bytes&&art.sourceUrl===a.url);
  let pinned;
- try{pinned=await readFile('pinned-assets/'+a.filename);}catch(error){if(error.code!=='ENOENT')throw error;}
+ if(retained)pinned=await readFile(historicalArtworkPath(retained));
+ else {
+  try{pinned=await readFile('pinned-assets/'+a.filename);}catch(error){if(error.code!=='ENOENT')throw error;}
+ }
  if(pinned){
   if(pinned.length!==a.bytes||createHash('sha256').update(pinned).digest('hex')!==a.sha256)throw new Error('Pinned artwork hash mismatch');
   await writeFile('public/assets/'+a.filename,pinned);completed++;return;
@@ -76,11 +86,9 @@ console.log('Copied '+abilityIcons.length+' verified screenshot ability icons.')
 for(const file of ['one-shot-model.js','shared-units-data.js','shared-units.js','one-shot-ui.js','one-shot.css','display.css'])await copyFile(file,'public/'+file);
 for(const file of ['history-data.js','history-verifications.js','history-season-reviews.js','release-data.js','history-combat-data.js','history-model.js','history-combat.js','history-ui.js','view-state.js','history.css'])await copyFile(file,'public/'+file);
 
-const historicalArt=JSON.parse(await readFile('historical-art.json','utf8'));
 await mkdir('public/historical-art',{recursive:true});
 for(const a of historicalArt){
- if(!/^[a-z-]+\.png$/.test(a.filename))throw Error('Invalid historical artwork path');
- const bytes=await readFile('historical-art/'+a.filename);
+ const bytes=await readFile(historicalArtworkPath(a));
  if(bytes.length!==a.bytes||createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('Historical artwork checksum mismatch');
  await writeFile('public/historical-art/'+a.filename,bytes);
 }
