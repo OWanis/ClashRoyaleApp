@@ -803,7 +803,7 @@ Qualitative fixes use source-backed prose. Timing uses one reversible clock row;
 
 ### S86–S88 and comparison refinement (2026-12-01)
 
-S86 Barbarians/Goblins are wide with separate form surfaces. S87 Wizard, Battle Ram and Bomber use independent BE form cards with shared stats repeated; Wizard retains its published first-hit delay nerf in all three forms. S88 Cart mass is a nerf. Skeleton Barrel Base and Evolution are separate, with the Base pair repeated as reference only inside Evolution rather than a fabricated second delta. First-hit rates are removed from BC presentation; production time/rate uses one toggle with stable height. Limited effects cannot become repeated casts/charges, and current ranking cards show ties explicitly. See HISTORY.md for the exact behavior.
+S86 Barbarians/Goblins are wide with separate form surfaces. S87 Wizard, Battle Ram and Bomber use independent BE form cards with shared stats repeated; Wizard retains its published first-hit delay nerf in all three forms. S88 Cart mass is a nerf. Skeleton Barrel Base and Evolution are separate; Evolution is a nerf with its bonus death damage removed. First-hit rates are removed from BC presentation; production time/rate uses one toggle with stable height. Limited effects cannot become repeated casts/charges, and current ranking cards show ties explicitly. See HISTORY.md for the exact behavior.
 
 | Source | Retrieved (UTC) | SHA256 |
 | --- | --- | --- |
@@ -811,3 +811,7 @@ S86 Barbarians/Goblins are wide with separate form surfaces. S87 Wizard, Battle 
 | [s87-official](https://supercell.com/en/games/clashroyale/blog/release-notes/september-balance-changes-2027/) | 2026-12-01T13:04:15.954106+00:00 | ce835a91e83cf8329682eb408cd8e839f28e5d40bb0bedfae08b8bad3afe72df |
 | [s88-mid](https://royaleapi.com/blog/season-88-balance-mid-season-october-2026) | 2026-12-01T13:04:15.865645+00:00 | 82affd8e9aa55c264decd868aa6ccc3436dfbf3ca0ed0bd8d4553bfdb473f722 |
 | [s88-official](https://supercell.com/en/games/clashroyale/blog/release-notes/october-balance-changes-2026/) | 2026-12-01T13:04:16.078897+00:00 | f92989a1118a4690baf1a4e470fe1d44d1bb6a09072875ee3b56d6c7feff574a |
+
+### Compact outcomes and full rank movement (2026-12-01)
+
+Skeleton Barrel Evolution is a nerf:192→163death damage, removing its damage bonus over Base. The comparison panel is removed. Ranking cards retain starting/current ranks and show every crossed entry immediately, including new ties. Combat outcomes use compact counts and a single tower summary. All numerical history and per-use attack limits remain unchanged.

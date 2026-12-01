@@ -81,8 +81,9 @@ function facts(update,change){return (root.HISTORY_COMBAT_DATA?.interactions||[]
 function rankSummary(change,source,rows,affectedIds){
  const pool=rows.filter(r=>r.kind===source.kind&&r.observation.displayedLevel===11&&!r.unverified&&!(source.kind==='damage'&&!!r.towerDamage!==!!source.towerDamage)).filter(r=>r.id!==source.id&&!(affectedIds.includes(r.form.id)&&r.panelKind===source.panelKind&&r.field===source.field&&r.scope===source.scope));
  if(!pool.length)return null;
- const entries=[...pool.map(other=>({other,value:other.value,selected:false})),{other:{...source,value:change.after},value:change.after,selected:true}].sort((a,b)=>b.value-a.value||a.other.card.name.localeCompare(b.other.card.name)||a.other.form.formType.localeCompare(b.other.form.formType));
+ const entries=[...pool.map(other=>({other,value:other.value,beforeValue:other.beforeValue??other.value,selected:false})),{other:{...source,value:change.after},value:change.after,beforeValue:change.before,selected:true}].sort((a,b)=>b.value-a.value||a.other.card.name.localeCompare(b.other.card.name)||a.other.form.formType.localeCompare(b.other.form.formType));
  for(const [i,entry] of entries.entries()){entry.rank=i&&entries[i-1].value===entry.value?entries[i-1].rank:i+1;entry.tied=entries[i-1]?.value===entry.value||entries[i+1]?.value===entry.value;}
+ const beforeOrder=[...entries].sort((a,b)=>b.beforeValue-a.beforeValue);for(const [i,entry] of beforeOrder.entries())entry.beforeRank=i&&beforeOrder[i-1].beforeValue===entry.beforeValue?beforeOrder[i-1].beforeRank:i+1;
  const before=1+pool.filter(r=>(r.beforeValue??r.value)>change.before).length,after=1+pool.filter(r=>r.value>change.after).length;
  const crossings=pool.flatMap(r=>{const a=Math.sign(change.before-(r.beforeValue??r.value)),b=Math.sign(change.after-r.value);return a===b?[]:[{other:r,beforeRelation:a,afterRelation:b,needsCheck:false}];});
  return {entries,before,after,total:pool.length+1,tiedBefore:pool.filter(r=>(r.beforeValue??r.value)===change.before).length,tiedAfter:pool.filter(r=>r.value===change.after).length,crossings};
