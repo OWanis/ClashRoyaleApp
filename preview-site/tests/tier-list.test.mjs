@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHAOS_MODIFIERS } from '../tier-list-data.js';
+import { CLASSIC_AVAILABILITY } from '../tier-list-availability-data.js';
+import { availabilityAt, normalizeAvailability } from '../tier-list-availability.js';
+import { CLASSIC_SEASONS } from '../tier-list-seasons.js';
 import { TIERS, buildItems, emptyRankings, moveCard, rankOf, relatedRanks, tierColor, tierDescription, validateRankings, validateTiers } from '../tier-list-model.js';
 
 const pekkaModifiers = CHAOS_MODIFIERS.filter(modifier => modifier.cardSlug === 'pekka');
@@ -154,4 +157,32 @@ test('Skeleton Army Evolution uses the verified General Gerry artwork in the cat
     && asset.filename === `${retained.sha256}.png`
     && asset.url === retained.sourceUrl
     && asset.bytes === retained.bytes));
+});
+
+test('historical cuts include the release day and separate unresolved timing from exclusions', () => {
+  const dates = { notBefore: '2017-03-17', availableBy: '2017-03-24' };
+  assert.equal(availabilityAt(dates, '2017-03-16'), 'unavailable');
+  assert.equal(availabilityAt(dates, '2017-03-17'), 'uncertain');
+  assert.equal(availabilityAt(dates, '2017-03-24'), 'available');
+  assert.equal(availabilityAt(undefined, '2017-03-24'), 'uncertain');
+  assert.equal(availabilityAt(undefined, undefined), 'available');
+  assert.deepEqual(normalizeAvailability({ cutoff: '2024-02-29', season: ' Season 56 ' }), {
+    cutoff: '2024-02-29', season: 'Season 56',
+  });
+  assert.equal(normalizeAvailability({ cutoff: '2023-02-29' }), null);
+});
+
+test('availability covers the catalog forms and seasons have an inclusive end before the next start', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(Object.keys(CLASSIC_AVAILABILITY).sort(), cards.flatMap(card => card.forms.map(form => form.id)).sort());
+  for (const entry of Object.values(CLASSIC_AVAILABILITY)) {
+    assert.ok(normalizeAvailability({ cutoff: entry.availableBy }));
+    assert.ok(!entry.notBefore || (normalizeAvailability({ cutoff: entry.notBefore }) && entry.notBefore <= entry.availableBy));
+    assert.ok(entry.sourceUrls.length);
+  }
+  const season88 = CLASSIC_SEASONS.find(season => season.id === '88');
+  const season89 = CLASSIC_SEASONS.find(season => season.id === '89');
+  assert.equal(season88.end, '2026-11-01');
+  assert.equal(season89.start, '2026-11-02');
 });

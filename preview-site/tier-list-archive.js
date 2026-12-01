@@ -1,4 +1,5 @@
 import { MODES as modeLabels, validateTiers } from './tier-list-model.js';
+import { normalizeAvailability } from './tier-list-availability.js';
 
 const storagePrefix = 'clash-meta-lab:tier-list-snapshot:v1:';
 const seriesColors = ['#73c8ff', '#ffc06f', '#c591ff', '#72e0b0', '#ff8ba3', '#ebe17b', '#89a7ff'];
@@ -30,6 +31,10 @@ function timestamp(date) {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
+function availabilityScope(mode, availability) {
+  return mode === 'classic' ? normalizeAvailability(availability) ?? undefined : undefined;
+}
+
 function readSnapshots(defaultTiers) {
   const snapshots = Object.keys(localStorage).filter(key => key.startsWith(storagePrefix))
     .map(key => JSON.parse(localStorage.getItem(key)));
@@ -44,6 +49,7 @@ function readSnapshots(defaultTiers) {
   return snapshots.map(snapshot => ({
     ...snapshot,
     tiers: snapshot.mode === 'chaos' && snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
+    availability: availabilityScope(snapshot.mode, snapshot.availability),
   }));
 }
 
@@ -257,7 +263,8 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
   }
 
   function openSave() {
-    const { mode, rankings, tiers, title: draftTitle } = getState();
+    const { mode, rankings, tiers, title: draftTitle, availability } = getState();
+    const scope = availabilityScope(mode, availability);
     show('save', `Save ${modeLabels[mode]} tier list`);
     const previous = draftTitle && metadata[mode]?.title === draftTitle ? metadata[mode] : undefined;
     const form = element('form', 'tier-archive-save-form');
@@ -269,11 +276,11 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     const date = element('input');
     date.type = 'date';
     date.name = 'ranking-date';
-    date.value = today();
+    date.value = scope?.cutoff ?? today();
     date.required = true;
     const season = element('input');
     season.name = 'season';
-    season.value = previous?.season ?? '';
+    season.value = scope ? scope.season ?? '' : previous?.season ?? '';
     season.placeholder = 'Optional';
     season.maxLength = 60;
     const creator = element('input');
@@ -308,6 +315,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
         date: date.value, savedAt: new Date().toISOString(),
       };
       if (mode === 'chaos') snapshot.tiers = validateTiers(tiers);
+      if (scope) snapshot.availability = scope;
       try {
         localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));
       } catch {

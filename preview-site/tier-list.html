@@ -71,6 +71,21 @@
             <button class="tier-button" type="button" id="tier-edit" aria-haspopup="dialog"><span data-icon="edit"></span> Edit tiers</button>
           </div>
         </div>
+        <div id="tier-availability-bar" class="tier-availability-bar" hidden>
+          <label class="tier-availability-field">
+            <span>Available through</span>
+            <select id="tier-availability">
+              <option value="all">All dates</option>
+              <option value="date">Pick a date…</option>
+              <optgroup id="tier-availability-seasons" label="Seasons"></optgroup>
+            </select>
+          </label>
+          <label id="tier-availability-date-field" class="tier-availability-field" hidden>
+            <span>Cutoff date</span>
+            <input type="date" id="tier-availability-date">
+          </label>
+          <p id="tier-availability-note" role="status" hidden></p>
+        </div>
         <div id="tier-move-history" class="tier-move-history" inert>
           <div class="tier-move-history-inner">
             <div class="tier-move-heading"><span data-icon="history"></span><h3>Recent moves</h3><span id="tier-move-summary"></span></div>
