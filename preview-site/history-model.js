@@ -207,8 +207,14 @@ const earlyLiveDates={
  'f9672f7f-6950-58dc-ab65-0d896a696675':{published:'2022-07-28',live:'2022-08-02',report:'https://royaleapi.com/blog/season-38-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/release-notes/balance-changes-august-2022-2/',sourceHash:'3988d5d959232de29b37dd2313764d7dab540a6fbba138a513bc93900b11294b'},
  '8d353b91-7619-5f5e-9d1c-fd83be53fa1d':{published:'2022-09-29',live:'2022-10-04',report:'https://royaleapi.com/blog/season-40-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/news/balance-changes-october-2022-2/',sourceHash:'2b54a853bd6a4dfff38390bcb73ba8794f874976bd15f9d4c4f362b4486b220a'}
 };
+function evolutionReviewedUpdate(update){
+ const data=root.HISTORY_EVOLUTION_DATA;if(!data)return update;
+ const rows=data.deltas.filter(row=>row.updateId===update.id&&row.expectedDate===update.effectiveDate&&row.expectedSource===update.sourceUrl),meta=data.metadata.find(row=>row.updateId===update.id&&row.expectedDate===update.effectiveDate&&row.expectedSource===update.sourceUrl);
+ if(!rows.length&&!meta)return update;
+ return {...update,...meta?.patch,changes:update.changes.map(c=>{const row=rows.find(row=>row.changeId===c.id);if(!row||[c.cardFormId,c.stat,c.before,c.after,c.unit].some((value,i)=>value!==row.expected[i]))return c;return {...c,...row.patch,originalChange:c.originalChange||{stat:c.stat,before:c.before,after:c.after,unit:c.unit},originalQuote:c.originalQuote||c.quote};})};
+}
 function verifiedUpdate(update){
- update=seasonReviewedUpdate(update);
+ update=evolutionReviewedUpdate(seasonReviewedUpdate(update));
  const live=earlyLiveDates[update.id];
  if(live&&update.sourceUrl===live.report&&(update.effectiveDate===live.published||update.effectiveDate===live.live))update={...update,effectiveDate:live.live,effectiveDateKnown:true,originalEffectiveDate:update.originalEffectiveDate||live.published,effectiveDateBasis:live.basis||'Supercell dated '+live.live+': These changes are now LIVE!',dateVerification:{sourceUrl:live.sourceUrl,sourceHash:live.sourceHash,quote:live.quote||'These changes are now LIVE!',...(live.corroboratingSource?{corroboratingSource:live.corroboratingSource}:{})}};
  if(update.id===NOVEMBER_2024)update={...update,changes:update.changes.map(november2024Change)};
@@ -347,6 +353,9 @@ function changePresentation(update,change){
  }
 
  if(change.sourceCorrection?.audit==='seasons67-88'){percent=change.presentationPercent??null;rate=Object.hasOwn(change,'presentationRate')?change.presentationRate:rate;note=change.presentationNote||change.announcementNote||note;}
+ if(change.timingEvidence){percent=change.before>0?(change.after>change.before?'+':'')+Number(((change.after/change.before-1)*100).toFixed(1))+'%':null;rate=null;note=null;}
+ if(change.absoluteEvidence){percent=change.before>0?(change.after>change.before?'+':'')+Number(((change.after/change.before-1)*100).toFixed(1))+'%':null;rate=null;note=change.absoluteEvidence.bonusText||null;}
+ if(change.separateFormCard&&change.formType==='base'&&change.exactFormScope){rate=null;note=null;}
  return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(change.stat==='Bola Snare'?'Bola Snare · Slow Effect':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
 }
 function elixirStages(update,changes){
@@ -388,7 +397,7 @@ function additionalCards(update,change,rows,representedIds=[change.cardFormId]){
  const seen=new Set();return candidates.flatMap(item=>{
   const target=rows.find(r=>r.card.name===item.name&&r.form.formType===(item.formType||'base'));
   if(!target||representedIds.includes(target.form.id)||seen.has(target.form.id))return [];
-  seen.add(target.form.id);return [{...item,formType:target.form.formType,cardFormId:target.form.id,label:item.label||(item.name===change.cardName?titleCase(target.form.formType):item.name)}];
+  seen.add(target.form.id);const label=item.label||(item.name===change.cardName?titleCase(target.form.formType):item.name),prefix=target.form.formType==='evolution'?'Evo ':target.form.formType==='hero'?'Hero ':'';return [{...item,formType:target.form.formType,cardFormId:target.form.id,label:prefix&&!/\b(?:Evo|Evolved|Evolution|Hero)\b/i.test(label)?prefix+label:label}];
  });
 }
 function titleCase(value){return value[0].toUpperCase()+value.slice(1);}
@@ -544,6 +553,7 @@ function coreStat(change){
  return null;
 }
 function affectedForms(update,change,rows,history=root.HISTORY_DATA?.updates||[update]){
+ if(change.exactFormScope)return [change.cardFormId];
  if(change.sourceCorrection?.audit==='seasons67-88'){
   const card=rows.find(r=>r.form.id===change.cardFormId)?.card;
   return [...new Set([change.cardFormId,...(change.relatedCards||[]).filter(r=>r.name===change.cardName&&r.comparisonEligible!==false).flatMap(r=>card?.forms.filter(f=>f.formType===r.formType).map(f=>f.id)||[])])];

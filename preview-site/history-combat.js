@@ -122,10 +122,25 @@ function reports(input,referenceRows,templates=referenceRows){
  return [...merged.values()];
 }
 const singular={Barbarians:'Barbarian',Goblins:'Goblin','Spear Goblins':'Spear Goblin',Minions:'Minion','Minion Horde':'Minion',Skeletons:'Skeleton',Archers:'Archer','Elite Barbarians':'Elite Barbarian',Bats:'Bat',Guards:'Guard','Royal Recruits':'Royal Recruit','Royal Hogs':'Royal Hog','Skeleton Dragons':'Skeleton Dragon',Zappies:'Zappy','Wall Breakers':'Wall Breaker'};
-function unitName(row,{label,groupSize=1}={}){if(groupSize>1)return groupSize+' '+(label||row.card.name)+' together';if(label)return label;if(row.panelKind!=='main'&&row.context!=='Card'){if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return 'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier'};if(named[row.context])return named[row.context];if(/Goblin Brawler|Rascal Boy|Rascal Girl|Golemite|Elixir Blob|Decoy Goblin|Skeleton General|Runner|Cursed Hog|Phoenix Egg/.test(row.context))return row.context;return row.card.name+'’s '+row.context;}return singular[row.card.name]||row.card.name;}
+const formPrefix=row=>row.form.formType==='evolution'?'Evo ':row.form.formType==='hero'?'Hero ':'';
+function unitName(row,{label,groupSize=1}={}){
+ const prefix=formPrefix(row);if(groupSize>1)return groupSize+' '+prefix+(label||row.card.name)+' together';if(label)return prefix+label;
+ if(row.panelKind!=='main'&&row.context!=='Card'){
+  if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return prefix+'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier'};if(named[row.context])return prefix+named[row.context];
+  if(/Goblin Brawler|Rascal Boy|Rascal Girl|Golemite|Elixir Blob|Decoy Goblin|Skeleton General|Runner|Cursed Hog|Phoenix Egg/.test(row.context))return prefix+row.context;return prefix+row.card.name+'’s '+row.context;
+ }
+ return prefix+(singular[row.card.name]||row.card.name);
+}
+function attackName(row,options){
+ const name=unitName(row,options),field=row.field;
+ if(/^Power Shot Damage$/i.test(field))return formPrefix(row)+row.card.name+' Power Shot';
+ if(/^(Damage|Ranged Damage|Area Damage|Melee Damage)$/i.test(field))return name;
+ if(/^Death Damage$/i.test(field))return name+' Death Damage';
+ const effect=field.replace(/\s*(?:Crown Tower )?Damage$/i,'').replace(/^(?:Crown Tower|Reflected Tower)$/i,'');return effect&&effect!==name?name+' '+effect:name;
+}
 function description(report,item){
- const own=unitName(report.source,{label:report.troopLabel,groupSize:report.groupSize}),other=unitName(item.other,{label:item.other.troopLabel,groupSize:item.other.groupSize||1}),attacker=report.kind==='hp'?other:own,target=report.kind==='hp'?own:other,plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows',verb=plural?'defeat':'defeats',n=item.afterHits,unit=item.window.unit;
- if(n===null||n>3)return target+' now survives '+(item.window.max===1?'one '+unit:'three '+unit+'s')+' from '+attacker+'.';
+ const ownOptions={label:report.troopLabel,groupSize:report.groupSize},otherOptions={label:item.other.troopLabel,groupSize:item.other.groupSize||1},attacker=report.kind==='hp'?attackName(item.other,otherOptions):attackName(report.source,ownOptions),target=report.kind==='hp'?unitName(report.source,ownOptions):unitName(item.other,otherOptions),plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows',verb=plural?'defeat':'defeats',n=item.afterHits,unit=item.window.unit;
+ if(n===null||n>3||(Number.isFinite(item.beforeHits)&&n>item.beforeHits)){const count=n===null?item.window.max:Math.min(3,n-1);return target+' now survives '+count+' '+unit+(count===1?'':'s')+' from '+attacker+'.';}
  return attacker+' now '+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
 }
 root.HistoryCombat={clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
