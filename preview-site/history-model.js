@@ -203,13 +203,14 @@ function juneSupplement(update){
  return null;
 }
 const earlyLiveDates={
+ 'a669ce0a-8011-536b-b93a-5b3b2700f954':{"published": "2023-04-02", "live": "2023-04-04", "report": "https://royaleapi.com/blog/season-46-balance", "sourceUrl": "https://royaleapi.com/blog/season46", "sourceHash": "3a4003532f33d09a4d584cef7cdaadfe7552bbcee05c305a0abaf4ae31dffea1", "quote": "Balance changes will be applied via a maintenance break on Tuesday, April 4th, 2023.", "basis": "RoyaleAPI seasonal guide explicitly dates the maintenance to April 4, 2023; Supercell publishes the matching final eight-card patch on April 4.", "corroboratingSource": {"sourceUrl": "https://supercell.com/en/games/clashroyale/blog/release-notes/balance-changes-april-2023-2/", "sourceHash": "6e1cc3194d6eacea13f1e2eb004d6ddd6a8a3092de027eb7e1cddc560f5efbe6", "date": "2023-04-04"}},
  'f9672f7f-6950-58dc-ab65-0d896a696675':{published:'2022-07-28',live:'2022-08-02',report:'https://royaleapi.com/blog/season-38-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/release-notes/balance-changes-august-2022-2/',sourceHash:'3988d5d959232de29b37dd2313764d7dab540a6fbba138a513bc93900b11294b'},
  '8d353b91-7619-5f5e-9d1c-fd83be53fa1d':{published:'2022-09-29',live:'2022-10-04',report:'https://royaleapi.com/blog/season-40-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/news/balance-changes-october-2022-2/',sourceHash:'2b54a853bd6a4dfff38390bcb73ba8794f874976bd15f9d4c4f362b4486b220a'}
 };
 function verifiedUpdate(update){
  update=seasonReviewedUpdate(update);
  const live=earlyLiveDates[update.id];
- if(live&&update.sourceUrl===live.report&&(update.effectiveDate===live.published||update.effectiveDate===live.live))update={...update,effectiveDate:live.live,effectiveDateKnown:true,originalEffectiveDate:update.originalEffectiveDate||live.published,effectiveDateBasis:'Supercell dated '+live.live+': These changes are now LIVE!',dateVerification:{sourceUrl:live.sourceUrl,sourceHash:live.sourceHash,quote:'These changes are now LIVE!'}};
+ if(live&&update.sourceUrl===live.report&&(update.effectiveDate===live.published||update.effectiveDate===live.live))update={...update,effectiveDate:live.live,effectiveDateKnown:true,originalEffectiveDate:update.originalEffectiveDate||live.published,effectiveDateBasis:live.basis||'Supercell dated '+live.live+': These changes are now LIVE!',dateVerification:{sourceUrl:live.sourceUrl,sourceHash:live.sourceHash,quote:live.quote||'These changes are now LIVE!',...(live.corroboratingSource?{corroboratingSource:live.corroboratingSource}:{})}};
  if(update.id===NOVEMBER_2024)update={...update,changes:update.changes.map(november2024Change)};
  if(update.id===OCTOBER_2024)update={...update,effectiveDateKnown:true,effectiveDateBasis:'RoyaleAPI final report: These will go live on 2024-10-08 Tuesday, around 8-9am UTC.',dateVerification:{sourceUrl:OCTOBER_SOURCE},changes:update.changes.map(october2024Change)};
  if(update.id===OCTOBER_EMERGENCY)update={...update,changes:update.changes.map(c=>{
@@ -224,7 +225,8 @@ function verifiedUpdate(update){
  const proofs=root.HISTORY_VERIFICATIONS?.changes||{};
  const extra=juneSupplement(update)||novemberSupplement(update);if(extra&&!update.changes.some(c=>c.id===extra.id))update={...update,changes:[...update.changes,extra]};
  return {...update,changes:update.changes.map(c=>{
-  if(update.id==='8d353b91-7619-5f5e-9d1c-fd83be53fa1d'&&c.cardName==='Barbarian Hut')c={...c,cardLayout:'wide'};
+  if(update.id==='80fa387d-c2eb-530a-a766-f1fcdb675eda'&&update.effectiveDate==='2022-12-22'&&update.sourceUrl==='https://royaleapi.com/blog/season43'&&c.cardName==='Mighty Miner')c={...c,cardSource:{label:'22 Dec 2022 emergency · documented in S43 preview',url:update.sourceUrl}};
+  if((update.id==='8d353b91-7619-5f5e-9d1c-fd83be53fa1d'&&c.cardName==='Barbarian Hut')||(update.id==='fd6b2a80-dd1d-5906-9213-1fbe80a72b1c'&&c.cardName==='Rage')||(update.id==='09a06b2b-1ba6-5f25-b791-adcd9f00a59c'&&c.cardName==='Goblin Hut'))c={...c,cardLayout:'wide',...(c.cardName==='Rage'?{compactRelated:true}:{})};
   if(update.id==='d213d8e9-d8ff-543d-b11d-7763b5302892'){
    const hp={
     '42d5313a-025c-5664-a406-61e7c8c14fb7':[3336,3232,'RoyaleAPI August 2023 explicitly labels Goblin Giant HP 3147 →3336 Level 11.','https://royaleapi.com/blog/season-50-balance'],
@@ -282,6 +284,7 @@ function snapshotPatches(update){
  return [...groups.values()];
 }
 function updatePresentation(update){if(update.id===NOVEMBER_2024)return {...update.presentation,seasonLabel:'November 2024 · Season 65'};if([OCTOBER_2024,OCTOBER_EMERGENCY].includes(update.id))return {...update.presentation,seasonLabel:'October 2024 · Season 64'};if(update.id===AUGUST_2024)return {...update.presentation,seasonLabel:'August 2024 · Season 62'};if(update.id===JULY_2024)return {...update.presentation,seasonLabel:'July 2024 · Season 61'};if([JUNE_2024,JUNE_EMERGENCY,'497eeec0-1b76-5c05-b74c-96c1488af255'].includes(update.id))return {...update.presentation,seasonLabel:'June 2024 · Season 60'};if(update.id===MAY_2024)return {...update.presentation,seasonLabel:'May 2024 · Season 59'};if(update.id==='80fa387d-c2eb-530a-a766-f1fcdb675eda')return {...update.presentation,seasonLabel:'December 2022 · Season 42'};if(update.id==='e7d42138-c3d1-50cb-b666-61e56b35b3fe')return {...update.presentation,seasonLabel:'October 2022 · Q3'};const result=update.presentation||presentation[update.id]||{seasonLabel:null,changes:{}};return update.id==='08fc975e-b81d-5767-a1e3-83e716be6662'?{...result,seasonLabel:'November 2021 · Season 29'}:result;}
+function formulaDps(change){return /DPS$/i.test(change.stat)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/i.test(change.before)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/i.test(change.after);}
 function changePresentation(update,change){
  const single=change.unit==='relative'||change.before==null||['','—','-'].includes(change.before);
  const unit=(update.id===OCTOBER_2024||change.sourceCorrection?.audit==='seasons67-88')&&change.unit==='dps'?' HP/sec':change.unit==='value'&&/\n[\d.]+ tiles\n[\d.]+ tiles?$/.test(change.quote||'')?' tiles':change.unit==='seconds'?' s':change.unit==='hits per second'?' hits/sec':change.unit==='healing per second'?' HP/sec':change.unit==='tiles'?' tiles':change.unit==='square tiles'?' tiles²':change.unit==='percent'?'%':change.unit==='multiplier'?'×':change.unit==='elixir'?' elixir':'';
@@ -322,7 +325,7 @@ function changePresentation(update,change){
   if(match&&Number(match[3].slice(2))===change.before&&Number(match[4].slice(2))===change.after)rate={label:match[1],percent:match[2],before:match[3],after:match[4]};
   if(rate&&update.id==='13db4bb9-f07c-5df3-a475-aaa59250b6d5'){rate.before+=' sec⁻¹';rate.after+=' sec⁻¹';rate.unit='';}
  }
- const symbolic=/DPS$/.test(change.stat)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/.test(change.before)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/.test(change.after);
+ const symbolic=formulaDps(change);
  if(update.id==='22d81425-fd9a-5c9b-9aa4-fcdc21347b01'&&change.cardName==='Rocket'&&change.stat==='Crown Tower Damage'&&/30%[\s\S]*25%/.test(update.excerpt))rate={label:'Crown Tower multiplier',before:'30%',after:'25%',percent:'-17%',unit:'of normal damage'};
  if(update.id==='0cee7cb8-cccd-536e-bcb3-bc8c9d6b6eba'&&change.formType==='evolution'&&change.stat==='Hitpoints'){
   if(change.cardName==='Royal Giant')rate={label:'Evolution HP bonus',before:'+20%',after:'+10%',percent:'',unit:'over Base'};
@@ -353,8 +356,8 @@ function elixirStages(update,changes){
  return stages.every(s=>s.release&&s.total)?stages:[];
 }
 function displayChanges(changes){
- const hidden=new Set(['d3e51df0-9b13-5d55-be79-657aff2ba3b4','bc9c03ac-f21a-5cab-a6e2-2aadc327f0a1','fc3186b0-22a4-577e-956f-202c76bcb168','f15565da-5a6e-5141-b71f-f2af8902cc13','923a6dbc-6f75-5706-93e5-efe881adb77d','8334bb46-fe89-5776-b98e-f83e9ada5b46','387d5326-0fb6-5b05-a9c6-1c0896c6ea0c','c8234546-eb79-58f0-a8c6-1f16a334701d']);
- const visible=changes.filter(c=>!hidden.has(c.id)&&!c.displayHidden),reciprocalDelay=value=>{const match=String(value).match(/^1\/(\d+(?:\.\d+)?)(?:\s*sec(?:\s*[-⁻][1¹])?)?$/);return match?Number(match[1]):null;};
+ const hidden=new Set(['d3e51df0-9b13-5d55-be79-657aff2ba3b4','bc9c03ac-f21a-5cab-a6e2-2aadc327f0a1','fc3186b0-22a4-577e-956f-202c76bcb168','f15565da-5a6e-5141-b71f-f2af8902cc13','923a6dbc-6f75-5706-93e5-efe881adb77d','8334bb46-fe89-5776-b98e-f83e9ada5b46','387d5326-0fb6-5b05-a9c6-1c0896c6ea0c','c8234546-eb79-58f0-a8c6-1f16a334701d','19caf8cf-e1e0-5c9a-bc75-f65cdb10d487','3b063cdc-2b3b-5028-a4bc-6e3fda5cfab7']);
+ const visible=changes.filter(c=>!hidden.has(c.id)&&!c.displayHidden&&!formulaDps(c)),reciprocalDelay=value=>{const match=String(value).match(/^1\/(\d+(?:\.\d+)?)(?:\s*sec(?:\s*[-⁻][1¹])?)?$/);return match?Number(match[1]):null;};
  const seen=new Set();return visible.filter(c=>{
   // A reciprocal first-hit annotation describes the same delay, not a second change.
   if(/^First Hit Speed$/i.test(c.stat)&&visible.some(other=>other.cardFormId===c.cardFormId&&/^First Hit Time$/i.test(other.stat)&&other.unit==='seconds'&&reciprocalDelay(c.before)===other.before&&reciprocalDelay(c.after)===other.after))return false;

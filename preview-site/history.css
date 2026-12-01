@@ -175,3 +175,7 @@
 .history-tower-name{display:flex;align-items:center;gap:8px;min-width:0}.history-tower-name img{width:26px;height:36px;object-fit:contain;flex:none}
 
 #history-auto{scroll-margin-top:100px}
+
+@media(max-width:750px){.history-interaction-row{grid-template-columns:minmax(0,1fr)}.history-interaction-row>span:nth-child(2){white-space:normal}.history-interaction-row .history-tower-connection{grid-column:auto}}
+
+.history-change-compact-related .history-related-card{display:flex;align-items:center;gap:6px;width:fit-content;padding:5px 7px}.history-change-compact-related .history-related-card img{width:22px;height:30px}.history-change-compact-related .history-related-card figcaption{margin:0;font-size:11px}
