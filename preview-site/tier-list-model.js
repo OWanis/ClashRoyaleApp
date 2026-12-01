@@ -1,10 +1,10 @@
 export const TIERS = [
-  { id: 'S', color: '#f3c66a' },
-  { id: 'A', color: '#e89164' },
-  { id: 'B', color: '#72d8bd' },
-  { id: 'C', color: '#6cb5f7' },
-  { id: 'D', color: '#a898de' },
-  { id: 'F', color: '#ea849f' },
+  { id: 'S', label: 'S', description: '', color: '#f3c66a' },
+  { id: 'A', label: 'A', description: '', color: '#e89164' },
+  { id: 'B', label: 'B', description: '', color: '#72d8bd' },
+  { id: 'C', label: 'C', description: '', color: '#6cb5f7' },
+  { id: 'D', label: 'D', description: '', color: '#a898de' },
+  { id: 'F', label: 'F', description: '', color: '#ea849f' },
 ];
 
 export const RARITIES = [
@@ -15,13 +15,40 @@ export const RARITIES = [
 
 export const MODES = { chaos: 'C.H.A.O.S.', classic: 'Classic' };
 
-export const emptyRankings = () => Object.fromEntries(TIERS.map(({ id }) => [id, []]));
-export const rankOf = (rankings, id) => TIERS.find(tier => rankings[tier.id].includes(id))?.id ?? null;
+export const TIER_LABEL_MAX_LENGTH = 32;
+export const TIER_DESCRIPTION_MAX_LENGTH = 120;
 
-export function validateRankings(raw, validIds) {
-  const rankings = emptyRankings();
+export function validateTiers(raw) {
+  if (!Array.isArray(raw)) return TIERS;
+  const tiers = [];
+  const ids = new Set();
+  for (const entry of raw) {
+    if (typeof entry?.id !== 'string' || typeof entry.label !== 'string') continue;
+    const { id } = entry;
+    const defaultTier = TIERS.find(tier => tier.id === id);
+    if (ids.has(id) || (!defaultTier && !/^tier-[a-z0-9-]{1,64}$/i.test(id))) continue;
+    const label = entry.label.trim().slice(0, TIER_LABEL_MAX_LENGTH);
+    if (!label) continue;
+    const description = typeof entry.description === 'string'
+      ? entry.description.trim().slice(0, TIER_DESCRIPTION_MAX_LENGTH) : '';
+    const color = typeof entry.color === 'string' && /^#[\da-f]{6}$/i.test(entry.color)
+      ? entry.color.toLowerCase() : defaultTier?.color ?? TIERS[tiers.length % TIERS.length].color;
+    tiers.push({ id, label, description, color });
+    ids.add(id);
+  }
+  return tiers.length ? tiers : TIERS;
+}
+
+export const tierColor = (tier, index, monochrome) => monochrome
+  ? (index % 2 === 0 ? '#b9b9b9' : '#626262') : tier.color;
+
+export const emptyRankings = (tiers = TIERS) => Object.fromEntries(tiers.map(({ id }) => [id, []]));
+export const rankOf = (rankings, id) => Object.keys(rankings).find(tier => rankings[tier].includes(id)) ?? null;
+
+export function validateRankings(raw, validIds, tiers = TIERS) {
+  const rankings = emptyRankings(tiers);
   const seen = new Set();
-  for (const { id } of TIERS) {
+  for (const { id } of tiers) {
     if (!Array.isArray(raw?.[id])) continue;
     rankings[id] = raw[id].filter(card => {
       if (!validIds.has(card) || seen.has(card)) return false;
@@ -33,7 +60,7 @@ export function validateRankings(raw, validIds) {
 }
 
 export function moveCard(rankings, cardId, to, before = null) {
-  if (before === cardId) return null;
+  if (before === cardId || (to !== null && !Object.hasOwn(rankings, to))) return null;
   const from = rankOf(rankings, cardId);
   const oldIndex = from === null ? -1 : rankings[from].indexOf(cardId);
   const next = { ...rankings };

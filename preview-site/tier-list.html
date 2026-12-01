@@ -6,6 +6,7 @@
   <title>Clash Meta Lab · Tier List</title>
   <link rel="stylesheet" href="tier-list.css">
   <link rel="stylesheet" href="tier-list-archive.css">
+  <link rel="stylesheet" href="tier-list-config.css">
   <script type="module" src="tier-list.js"></script>
 </head>
 <body>
@@ -64,7 +65,11 @@
 
         <div class="tier-filter-bar" id="tier-rarity-bar">
           <div class="tier-filters" id="tier-rarities" role="group" aria-label="Modifier rarity"></div>
-          <p id="tier-modifier-tip">Double-click a modifier for its details.</p>
+          <div class="tier-config-controls">
+            <p id="tier-modifier-tip">Double-click a modifier for its details.</p>
+            <button class="tier-button tier-toggle" type="button" id="tier-monochrome" aria-pressed="false"><span data-icon="monochrome"></span> Grayscale</button>
+            <button class="tier-button" type="button" id="tier-edit" aria-haspopup="dialog"><span data-icon="edit"></span> Edit tiers</button>
+          </div>
         </div>
         <div id="tier-move-history" class="tier-move-history" inert>
           <div class="tier-move-history-inner">
@@ -118,6 +123,7 @@
     </div>
     <div class="tier-status" id="tier-status" role="status" aria-live="polite"></div>
     <div id="tier-archive-root"></div>
+    <div id="tier-config-root"></div>
     <div id="tier-picker" class="tier-picker" role="group" aria-label="Rank selected card" inert></div>
   </main>
 

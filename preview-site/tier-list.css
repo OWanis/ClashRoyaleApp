@@ -409,27 +409,7 @@ kbd {
   background: color-mix(in srgb, var(--rank-accent), transparent 90%);
 }
 
-.tier-cross-marks {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  inset: 3px auto 3px 2px;
-  display: flex;
-  align-items: stretch;
-}
-.tier-cross-mark {
-  flex-shrink: 0;
-  width: 0;
-  margin-right: 0;
-  opacity: 0;
-  transform: scaleY(.6);
-  border-radius: 4px;
-  background: linear-gradient(180deg, transparent, var(--mark-accent) 22%, color-mix(in srgb, var(--mark-accent), #fff 66%) 50%, var(--mark-accent) 77%, transparent);
-  box-shadow: 0 0 4px var(--mark-accent), 0 0 9px var(--mark-accent);
-  transition: width 160ms, opacity 170ms, margin 160ms, transform 170ms;
-}
-
-.tier-cross-mark.is-visible { width: 4px; opacity: 1; transform: scaleY(1); margin-right: 3px; }
+.tier-cross-marks { display: none; }
 
 .tier-card {
   --tile-width: 49px;
@@ -735,6 +715,242 @@ kbd {
   .tier-picker .tier-link { font-size: 10px; }
   .tier-detail-content { padding: 14px 40px 14px 13px; gap: 12px; }
   .tier-detail-art { --tile-width: 70px; --tile-height: 86px; }
+}
+
+.tier-page:has(> #tier-workspace[data-mode="chaos"]) { width: min(2160px, 100%); }
+#tier-workspace[data-mode="chaos"] {
+  --chaos-control-height: clamp(43px, 5vw, 56px);
+  --chaos-control-text: clamp(14px, 1.4vw, 17px);
+  --chaos-rank-width: clamp(65px, 7vw, 81px);
+  --chaos-rank-height: clamp(71px, 7.5vw, 90px);
+  --chaos-pool-width: clamp(80px, 9vw, 108px);
+  --chaos-pool-height: clamp(90px, 10vw, 120px);
+}
+
+#tier-workspace[data-mode="chaos"] .tier-workspace-head { flex-wrap: wrap; }
+#tier-workspace[data-mode="chaos"] .tier-modes button {
+  min-height: var(--chaos-control-height);
+  padding-inline: clamp(14px, 2vw, 25px);
+  font-size: clamp(23px, 2.5vw, 29px);
+}
+#tier-workspace[data-mode="chaos"] :is(.tier-actions, .tier-edit-actions, .tier-config-controls) .tier-button {
+  min-height: var(--chaos-control-height);
+  font-size: var(--chaos-control-text);
+}
+#tier-workspace[data-mode="chaos"] .tier-icon-button { min-width: var(--chaos-control-height); }
+#tier-workspace[data-mode="chaos"] :is(.tier-modes, .tier-button) svg {
+  width: clamp(17px, 1.7vw, 21px);
+  height: clamp(17px, 1.7vw, 21px);
+}
+#tier-workspace[data-mode="chaos"] kbd { min-width: 22px; font-size: 12px; }
+
+#tier-editor[data-mode="chaos"] {
+  --chaos-badge-gutter: 0px;
+  --chaos-badge-band: 0px;
+  --chaos-badge-size: clamp(15px, 1.7vw, 19px);
+}
+#tier-editor[data-mode="chaos"]:has(#tier-cross[aria-pressed="true"]) { --chaos-badge-gutter: 174px; }
+#tier-editor[data-mode="chaos"] .tier-board-tools { flex-wrap: wrap; }
+#tier-editor[data-mode="chaos"] .tier-config-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#tier-editor[data-mode="chaos"] .tier-controls-copy h2 { font-size: clamp(32px, 4vw, 43px); }
+#tier-editor[data-mode="chaos"] :is(.tier-controls-copy p, .tier-filter-bar p) {
+  font-size: clamp(13px, 1.3vw, 16px);
+}
+#tier-editor[data-mode="chaos"] .tier-filter-bar { flex-wrap: wrap; }
+#tier-editor[data-mode="chaos"] .tier-filter {
+  min-height: clamp(34px, 4vw, 46px);
+  padding-inline: clamp(8px, 1.25vw, 15px);
+  font-size: var(--chaos-control-text);
+}
+
+#tier-editor[data-mode="chaos"] .tier-board { gap: 7px; }
+#tier-editor[data-mode="chaos"] .tier-rank-row {
+  grid-template-columns: clamp(72px, 11vw, 132px) minmax(0, 1fr);
+  min-height: 90px;
+}
+#tier-editor[data-mode="chaos"] .tier-rank-letter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 5px;
+  color: color-mix(in srgb, var(--rank-accent), white 66%);
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: .95;
+  overflow-wrap: anywhere;
+}
+#tier-editor[data-mode="chaos"] .tier-rank-label { max-width: 100%; }
+#tier-editor[data-mode="chaos"] .has-long-tier-label .tier-rank-label { font-size: clamp(20px, 2.75vw, 34px); }
+#tier-editor[data-mode="chaos"] .tier-rank-description {
+  max-width: 100%;
+  color: color-mix(in srgb, var(--rank-accent), white 74%);
+  font: 600 clamp(12px, 1.35vw, 16px)/1.08 var(--tier-display);
+  text-shadow: 0 1px 1px #0009;
+}
+
+#tier-editor[data-mode="chaos"] .tier-rank-body {
+  padding-block-start: var(--chaos-badge-band);
+  padding-inline-start: var(--chaos-badge-gutter);
+}
+#tier-editor[data-mode="chaos"] .tier-rank-lane { padding: 4px 10px; }
+#tier-editor[data-mode="chaos"] .tier-rank-cards { min-height: 82px; gap: 7px; }
+#tier-editor[data-mode="chaos"] .tier-rank-cards .tier-card {
+  --tile-width: var(--chaos-rank-width);
+  --tile-height: var(--chaos-rank-height);
+  max-width: 100%;
+}
+#tier-editor[data-mode="chaos"] .tier-rank-cards .tier-card-caption { font-size: clamp(15px, 1.6vw, 19px); }
+#tier-editor[data-mode="chaos"] .tier-drop-outline { width: var(--chaos-rank-width); height: 64px; }
+#tier-editor[data-mode="chaos"] .is-all-rarities .tier-drop-outline { width: min(100%, 50px); height: 53px; }
+#tier-editor[data-mode="chaos"] .is-all-rarities .tier-rank-cards { min-height: 62px; }
+#tier-editor[data-mode="chaos"] .tier-lane-label { font-size: clamp(14px, 1.45vw, 17px); }
+
+/* Only the toggle reserves board space. The badges themselves never reflow cards during a drag. */
+#tier-editor[data-mode="chaos"] .tier-cross-marks {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto 0 8px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+#tier-editor[data-mode="chaos"] .tier-cross-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  max-width: 0;
+  min-width: 0;
+  min-height: 1.65em;
+  overflow: hidden;
+  padding-inline: 0;
+  border: 1px solid color-mix(in srgb, var(--mark-accent), white 50%);
+  border-inline-width: 0;
+  border-radius: 6px;
+  color: #101525;
+  background:
+    radial-gradient(ellipse at 40% -20%, #fff9, transparent 70%),
+    linear-gradient(165deg, color-mix(in srgb, var(--mark-accent), white 32%), var(--mark-accent) 57%,
+      color-mix(in srgb, var(--mark-accent), #152136 20%));
+  box-shadow: inset 0 1px #fff8, 0 1px 2px #050b17bf,
+    0 0 12px color-mix(in srgb, var(--mark-accent), transparent 48%);
+  font: 800 var(--chaos-badge-size)/1 var(--tier-display);
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-5px) scale(.93);
+  transition: opacity 150ms ease, transform 175ms ease, max-width 175ms ease, padding 175ms ease,
+    margin 175ms ease, visibility 0s 175ms;
+}
+#tier-editor[data-mode="chaos"] .tier-cross-mark.is-visible {
+  max-width: 82px;
+  margin-inline-end: 6px;
+  padding-inline: .53em;
+  border-inline-width: 1px;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+#tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome {
+  border-color: color-mix(in srgb, var(--rank-accent) 38%, #383838);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--rank-accent) 15%, #202020), #171717 67%);
+}
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-letter {
+  border-right-color: color-mix(in srgb, var(--rank-accent) 49%, #363636);
+  background: linear-gradient(146deg, color-mix(in srgb, var(--rank-accent) 39%, #333), #242424);
+  color: color-mix(in srgb, var(--rank-accent), white 38%);
+  text-shadow: 0 2px 2px #101010;
+}
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-lane { border-color: #92929240; }
+#tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline { border-color: #85858590; background: #25252567; }
+#tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome:is(.is-drop-target, .has-pick .tier-rank-row:hover) {
+  border-color: var(--rank-accent);
+}
+
+#tier-editor[data-mode="chaos"] .tier-placement-hint {
+  min-height: 39px;
+  font-size: clamp(13px, 1.3vw, 16px);
+}
+#tier-editor[data-mode="chaos"] .tier-pool-filters { gap: 10px; margin-bottom: 12px; }
+#tier-editor[data-mode="chaos"] .tier-pool-filters :is(input, select) {
+  min-width: 0;
+  min-height: var(--chaos-control-height);
+  font-size: var(--chaos-control-text);
+}
+#tier-editor[data-mode="chaos"] .tier-search [data-icon] { top: 50%; transform: translateY(-50%); }
+#tier-editor[data-mode="chaos"] .tier-pool-items {
+  grid-template-columns: repeat(auto-fill, minmax(var(--chaos-pool-width), 1fr));
+  gap: 14px 10px;
+}
+#tier-editor[data-mode="chaos"] .tier-pool-items .tier-card {
+  --tile-width: var(--chaos-pool-width);
+  --tile-height: var(--chaos-pool-height);
+}
+#tier-editor[data-mode="chaos"] .tier-pool-items .tier-card-caption { font-size: clamp(16px, 1.8vw, 21px); }
+#tier-editor[data-mode="chaos"] .tier-pool-items .tier-card-caption small {
+  color: #c7d3e6;
+  font-size: clamp(13px, 1.4vw, 16px);
+}
+.tier-drag-ghost[data-mode="chaos"] {
+  --tile-width: clamp(68px, 8vw, 88px);
+  --tile-height: clamp(78px, 9vw, 99px);
+}
+#tier-picker[data-mode="chaos"] {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-height: 45dvh;
+  overflow: auto;
+}
+#tier-picker[data-mode="chaos"] .tier-picker-grades {
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+}
+#tier-picker[data-mode="chaos"] .tier-picker-grade {
+  min-height: 38px;
+  max-width: min(100%, 140px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  #tier-editor[data-mode="chaos"]:has(#tier-cross[aria-pressed="true"]) {
+    --chaos-badge-gutter: 0px;
+    --chaos-badge-band: 31px;
+  }
+  #tier-editor[data-mode="chaos"] .tier-cross-marks { inset: 3px auto auto 8px; }
+  #tier-editor[data-mode="chaos"] .tier-rank-row { grid-template-columns: clamp(60px, 14vw, 98px) minmax(0, 1fr); }
+}
+
+@media (max-width: 485px) {
+  #tier-workspace[data-mode="chaos"] {
+    --chaos-control-height: 43px;
+    --chaos-rank-width: clamp(52px, 16vw, 70px);
+    --chaos-rank-height: clamp(58px, 18vw, 76px);
+    --chaos-pool-width: clamp(65px, 18vw, 85px);
+    --chaos-pool-height: clamp(73px, 20vw, 96px);
+  }
+  #tier-workspace[data-mode="chaos"] .tier-actions .tier-button { font-size: 12px; }
+  #tier-editor[data-mode="chaos"] .tier-rank-row {
+    grid-template-columns: clamp(48px, 16vw, 74px) minmax(0, 1fr);
+    min-height: 79px;
+  }
+  #tier-editor[data-mode="chaos"] .tier-rank-letter { font-size: 34px; }
+  #tier-editor[data-mode="chaos"] .tier-rank-lane { padding-inline: 6px; }
+  #tier-editor[data-mode="chaos"] .tier-rank-cards { min-height: 68px; }
+  #tier-editor[data-mode="chaos"] .tier-drop-outline { height: 52px; }
+  #tier-editor[data-mode="chaos"] .tier-pool-items { gap: 10px 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

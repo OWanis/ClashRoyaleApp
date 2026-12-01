@@ -1,4 +1,4 @@
-import { MODES as modeLabels } from './tier-list-model.js';
+import { MODES as modeLabels, validateTiers } from './tier-list-model.js';
 
 const storagePrefix = 'clash-meta-lab:tier-list-snapshot:v1:';
 const seriesColors = ['#73c8ff', '#ffc06f', '#c591ff', '#72e0b0', '#ff8ba3', '#ebe17b', '#89a7ff'];
@@ -30,7 +30,7 @@ function timestamp(date) {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
-function readSnapshots() {
+function readSnapshots(defaultTiers) {
   const snapshots = Object.keys(localStorage).filter(key => key.startsWith(storagePrefix))
     .map(key => JSON.parse(localStorage.getItem(key)));
   if (snapshots.some(snapshot => (
@@ -41,7 +41,10 @@ function readSnapshots() {
   ))) {
     throw new Error('Invalid tier-list archive');
   }
-  return snapshots;
+  return snapshots.map(snapshot => ({
+    ...snapshot,
+    tiers: snapshot.mode === 'chaos' && snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
+  }));
 }
 
 function byDate(first, second) {
@@ -64,12 +67,12 @@ function creatorLabel(creator) {
   return creator || 'Personal';
 }
 
-function makeSeries(snapshots, id, tiers) {
+function makeSeries(snapshots, id) {
   const groups = new Map();
   for (const snapshot of snapshots.toSorted(byDate)) {
     const key = snapshot.creator.toLocaleLowerCase();
     if (!groups.has(key)) groups.set(key, { label: creatorLabel(snapshot.creator), points: [] });
-    const rank = tiers.findIndex(tier => snapshot.rankings[tier]?.includes(id));
+    const rank = snapshot.tiers.findIndex(tier => snapshot.rankings[tier.id]?.includes(id));
     groups.get(key).points.push({ snapshot, rank });
   }
   return [...groups.values()]
@@ -78,7 +81,32 @@ function makeSeries(snapshots, id, tiers) {
     .map((group, index) => ({ ...group, color: seriesColors[index % seriesColors.length] }));
 }
 
-function renderChart(canvas, series, tiers) {
+function tierPosition(rank, count) {
+  return rank / Math.max(count - 1, 1);
+}
+
+function chartAxis(series) {
+  const ranked = series.flatMap(group => group.points.filter(({ rank }) => rank >= 0));
+  const layout = ranked[0].snapshot.tiers;
+  const relative = ranked.some(({ snapshot: { tiers } }) => (
+    tiers.length !== layout.length || tiers.some((tier, index) => (
+      tier.id !== layout[index].id || tier.label !== layout[index].label
+    ))
+  ));
+  const ticks = relative
+    ? [{ label: 'Top', position: 0 }, { label: 'Middle', position: 0.5 }, { label: 'Bottom', position: 1 }]
+    : layout.map(({ label }, rank) => ({ label, position: tierPosition(rank, layout.length) }));
+  return { relative, ticks };
+}
+
+function axisLabel(context, label, maxWidth) {
+  if (context.measureText(label).width <= maxWidth) return label;
+  const characters = Array.from(label);
+  while (characters.length && context.measureText(characters.join('') + '…').width > maxWidth) characters.pop();
+  return characters.join('') + '…';
+}
+
+function renderChart(canvas, series, axis) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return;
@@ -92,29 +120,31 @@ function renderChart(canvas, series, tiers) {
   context.scale(scale, scale);
   context.font = '12px Inter, Arial, sans-serif';
   context.textBaseline = 'middle';
-  const left = 35;
+  const labelWidth = Math.min(width * 0.3, Math.max(...axis.ticks.map(({ label }) => context.measureText(label).width)));
+  const left = Math.max(35, labelWidth + 17);
   const right = width - 25;
   const top = 19;
   const bottom = height - 38;
-  const y = rank => top + (bottom - top) * rank / Math.max(1, tiers.length - 1);
+  const y = position => top + (bottom - top) * position;
   const dates = [...new Set(series.flatMap(group => group.points.map(({ snapshot }) => timestamp(snapshot.date))))]
     .sort((first, second) => first - second);
   const start = dates[0];
   const span = dates.at(-1) - start;
   const x = date => span ? left + (right - left) * (date - start) / span : (left + right) / 2;
 
-  tiers.forEach((tier, index) => {
+  axis.ticks.forEach(({ label, position }) => {
     context.strokeStyle = '#303d57';
     context.beginPath();
-    context.moveTo(left, y(index));
-    context.lineTo(right, y(index));
+    context.moveTo(left, y(position));
+    context.lineTo(right, y(position));
     context.stroke();
     context.fillStyle = '#c0cce0';
-    context.textAlign = 'center';
-    context.fillText(tier, 16, y(index));
+    context.textAlign = 'right';
+    context.fillText(axisLabel(context, label, left - 17), left - 9, y(position));
   });
 
   context.fillStyle = '#a8b8d0';
+  context.textAlign = 'center';
   const tickFormat = span >= 90 * 86_400_000 ? shortDate : fullDate;
   let previousTickEnd = 0;
   dates.forEach((date, index) => {
@@ -139,8 +169,9 @@ function renderChart(canvas, series, tiers) {
         continue;
       }
       const dateX = x(timestamp(snapshot.date));
-      if (connected) context.lineTo(dateX, y(rank));
-      else context.moveTo(dateX, y(rank));
+      const dateY = y(tierPosition(rank, snapshot.tiers.length));
+      if (connected) context.lineTo(dateX, dateY);
+      else context.moveTo(dateX, dateY);
       connected = true;
     }
     context.stroke();
@@ -148,7 +179,7 @@ function renderChart(canvas, series, tiers) {
     for (const { snapshot, rank } of group.points) {
       if (rank < 0) continue;
       context.beginPath();
-      context.arc(x(timestamp(snapshot.date)), y(rank), 4, 0, 2 * Math.PI);
+      context.arc(x(timestamp(snapshot.date)), y(tierPosition(rank, snapshot.tiers.length)), 4, 0, 2 * Math.PI);
       context.fillStyle = group.color;
       context.fill();
       context.lineWidth = 1.25;
@@ -158,12 +189,14 @@ function renderChart(canvas, series, tiers) {
   }
 }
 
-function rankingTable(series, tiers) {
+function rankingTable(series, relative) {
   const details = element('details', 'tier-archive-rankings');
   details.append(element('summary', '', 'View recorded ranks'));
   const table = element('table');
   const heading = element('tr');
-  for (const label of ['Date', 'Tier list', 'Creator', 'Tier']) {
+  const columns = ['Date', 'Tier list', 'Creator', 'Tier'];
+  if (relative) columns.push('Position');
+  for (const label of columns) {
     const column = element('th', '', label);
     column.scope = 'col';
     heading.append(column);
@@ -177,7 +210,8 @@ function rankingTable(series, tiers) {
     const date = element('td');
     date.append(dateElement(snapshot.date));
     row.append(date, element('td', '', snapshot.title), element('td', '', creatorLabel(snapshot.creator)),
-      element('td', '', tiers[rank] ?? 'Unranked'));
+      element('td', '', snapshot.tiers[rank]?.label ?? 'Unranked'));
+    if (relative) row.append(element('td', '', rank < 0 ? '—' : `${rank + 1} of ${snapshot.tiers.length}`));
     body.append(row);
   }
   table.append(head, body);
@@ -185,7 +219,7 @@ function rankingTable(series, tiers) {
   return details;
 }
 
-export function createTierArchive({ root, tiers, getState, onLoad, onSave, onStatus }) {
+export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad, onSave, onStatus }) {
   const dialog = element('dialog', 'tier-archive-dialog');
   dialog.setAttribute('aria-labelledby', 'tier-archive-title');
   const heading = element('h2', '', 'Tier lists');
@@ -223,7 +257,7 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
   }
 
   function openSave() {
-    const { mode, rankings, title: draftTitle } = getState();
+    const { mode, rankings, tiers, title: draftTitle } = getState();
     show('save', `Save ${modeLabels[mode]} tier list`);
     const previous = draftTitle && metadata[mode]?.title === draftTitle ? metadata[mode] : undefined;
     const form = element('form', 'tier-archive-save-form');
@@ -273,6 +307,7 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
         mode, rankings, title, creator: creator.value.trim(), season: season.value.trim(),
         date: date.value, savedAt: new Date().toISOString(),
       };
+      if (mode === 'chaos') snapshot.tiers = validateTiers(tiers);
       try {
         localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));
       } catch {
@@ -295,7 +330,8 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
     show('archive', `${modeLabels[mode]} ranking archive`);
     let snapshots;
     try {
-      snapshots = readSnapshots().filter(snapshot => snapshot.mode === mode).sort((first, second) => byDate(second, first));
+      snapshots = readSnapshots(defaultTiers).filter(snapshot => snapshot.mode === mode)
+        .sort((first, second) => byDate(second, first));
     } catch {
       const error = element('p', 'tier-archive-error', 'Could not read tier lists from browser storage.');
       error.setAttribute('role', 'alert');
@@ -326,7 +362,7 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
           const row = element('li', 'tier-archive-entry');
           const description = element('div', 'tier-archive-entry-copy');
           const detail = element('div', 'tier-archive-entry-meta');
-          const ranked = Object.values(snapshot.rankings).reduce((total, ids) => total + ids.length, 0);
+          const ranked = snapshot.tiers.reduce((total, { id }) => total + (snapshot.rankings[id]?.length ?? 0), 0);
           detail.append(dateElement(snapshot.date), element('span', '', creatorLabel(snapshot.creator)));
           if (snapshot.season) detail.append(element('span', '', snapshot.season));
           detail.append(element('span', '', `${ranked} ranked`));
@@ -345,7 +381,7 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
         return;
       }
 
-      const ranks = new Set(snapshots.flatMap(snapshot => Object.values(snapshot.rankings).flat()));
+      const ranks = new Set(snapshots.flatMap(snapshot => snapshot.tiers.flatMap(({ id }) => snapshot.rankings[id] ?? [])));
       const options = items.filter(item => ranks.has(item.id))
         .sort((first, second) => first.name.localeCompare(second.name) || (first.detail ?? '').localeCompare(second.detail ?? ''));
       if (!options.length) {
@@ -366,7 +402,8 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
       function drawTrend() {
         resizeObserver?.disconnect();
         selectedTrend[mode] = choice.value;
-        const series = makeSeries(snapshots, choice.value, tiers);
+        const series = makeSeries(snapshots, choice.value);
+        const axis = chartAxis(series);
         const canvas = element('canvas', 'tier-archive-chart');
         canvas.setAttribute('role', 'img');
         canvas.setAttribute('aria-label', `Tier rankings over time for ${choice.selectedOptions[0].textContent}`);
@@ -376,8 +413,14 @@ export function createTierArchive({ root, tiers, getState, onLoad, onSave, onSta
           entry.style.setProperty('--tier-series-color', group.color);
           legend.append(entry);
         }
-        graph.replaceChildren(canvas, legend, rankingTable(series, tiers));
-        const draw = () => renderChart(canvas, series, tiers);
+        graph.replaceChildren(canvas, legend, rankingTable(series, axis.relative));
+        if (axis.relative) {
+          const note = element('p', 'tier-archive-position-note', 'This chart shows position from top to bottom within each saved tier list.');
+          note.id = 'tier-archive-position-note';
+          canvas.setAttribute('aria-describedby', note.id);
+          graph.prepend(note);
+        }
+        const draw = () => renderChart(canvas, series, axis);
         resizeObserver = new ResizeObserver(draw);
         resizeObserver.observe(canvas);
         draw();

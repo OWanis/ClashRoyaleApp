@@ -1,6 +1,7 @@
 import { CHAOS_MODIFIERS, CHAOS_SOURCE, CHAOS_CATALOG_SOURCE } from './tier-list-data.js';
-import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
+import { createTierConfig } from './tier-list-config.js';
 import { exportTierListPng } from './tier-list-export.js';
 
 const icons = {
@@ -16,6 +17,8 @@ const icons = {
   history: '<path d="M3 12a9 9 0 1 1 2.5 6.2M3 12V5m0 7h7m2-5v5l3 2"/>',
   name: '<path d="M4 7V4h16v3m-8-3v16m-4 0h8"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+  edit: '<path d="m14 5 5 5M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 2Z"/>',
+  monochrome: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
@@ -26,7 +29,6 @@ const FORM_FILTERS = [
   { id: 'champion', label: 'Champions' }, { id: 'tower_troop', label: 'Tower Troops' },
 ];
 const DEFAULT_FILTER = { type: 'all', sort: 'az', query: '' };
-const tierIds = new Set(TIERS.map(tier => tier.id));
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 const $ = id => document.getElementById(id);
 const el = (tag, className, content) => {
@@ -77,15 +79,16 @@ function cardTile(item, inPool = false) {
   tile.dataset.card = item.id;
   tile.dataset.category = item.category;
   tile.style.setProperty('--card-accent', item.color);
-  tile.setAttribute('aria-label', [item.name, item.detail, item.description ? item.label : ''].filter(Boolean).join(' · '));
+  const modifier = Object.hasOwn(item, 'description');
+  tile.setAttribute('aria-label', [item.name, item.detail, modifier ? item.label : ''].filter(Boolean).join(' · '));
   setPressed(tile, false);
   const art = cardArt(item, !inPool);
-  if (item.description || item.detail) {
+  if (!modifier && item.detail) {
     const emblem = el('span', 'tier-card-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     art.append(emblem);
   }
-  if (!item.description && item.elixir !== null) {
+  if (!modifier && item.elixir !== null) {
     const cost = el('span', 'tier-card-elixir', String(item.elixir));
     cost.setAttribute('aria-hidden', 'true');
     art.append(cost);
@@ -98,19 +101,24 @@ function cardTile(item, inPool = false) {
 
 function buildTierRow(tier) {
   const row = el('div', 'tier-rank-row');
-  row.style.setProperty('--rank-accent', tier.color);
   row.dataset.drop = tier.id;
-  const grade = el('button', 'tier-rank-letter', tier.id);
+  const grade = el('button', 'tier-rank-letter');
   grade.type = 'button';
-  grade.setAttribute('aria-label', 'Place selected card in ' + tier.id + ' tier');
+  grade.classList.toggle('has-long-tier-label', tier.label.length > 3 || Boolean(tier.description));
+  grade.append(el('span', 'tier-rank-label', tier.label));
+  grade.setAttribute('aria-label', 'Place selected card in ' + tier.label + ' tier');
+  if (tier.description) {
+    grade.setAttribute('aria-description', tier.description);
+    grade.append(el('span', 'tier-rank-description', tier.description));
+  }
 
   const body = el('div', 'tier-rank-body');
   const markers = el('div', 'tier-cross-marks');
   for (const rarity of RARITIES) {
-    const marker = el('span', 'tier-cross-mark');
+    const marker = el('span', 'tier-cross-mark', rarity.label);
     marker.dataset.rarity = rarity.id;
     marker.style.setProperty('--mark-accent', rarity.color);
-    marker.hidden = true;
+    marker.setAttribute('aria-hidden', 'true');
     markers.append(marker);
   }
   const columns = el('div', 'tier-rank-columns');
@@ -135,7 +143,7 @@ function filterButtons(container, options, onChoose) {
 
 function recentMoveLabel(move) {
   if (move.label) return move.label;
-  if (move.to === move.from) return 'Reordered in ' + move.to;
+  if (move.reordered) return 'Reordered in ' + move.to;
   return [move.from ?? 'Pool', move.to ?? 'Pool'].join(' → ');
 }
 
@@ -144,11 +152,15 @@ function start(catalog) {
   const index = Object.fromEntries(Object.entries(items).map(([mode, cards]) => [mode, new Map(cards.map(card => [card.id, card]))]));
   const validIds = Object.fromEntries(Object.entries(index).map(([mode, cards]) => [mode, new Set(cards.keys())]));
   const persisted = readDraft();
-  const edits = Object.fromEntries(Object.keys(MODES).map(mode => [mode, {
-    rankings: validateRankings(persisted[mode]?.rankings, validIds[mode]),
-    title: typeof persisted[mode]?.title === 'string' ? persisted[mode].title : '',
-    past: [], future: [],
-  }]));
+  const edits = Object.fromEntries(Object.keys(MODES).map(mode => {
+    const draft = persisted[mode];
+    const tiers = mode === 'chaos' ? validateTiers(draft?.tiers) : TIERS;
+    return [mode, {
+      rankings: validateRankings(draft?.rankings, validIds[mode], tiers), tiers,
+      title: typeof draft?.title === 'string' ? draft.title : '',
+      past: [], future: [],
+    }];
+  }));
   const filters = {
     chaos: { ...DEFAULT_FILTER, category: 'epic' },
     classic: { ...DEFAULT_FILTER, category: 'all' },
@@ -157,6 +169,7 @@ function start(catalog) {
     names: persisted.names === true,
     history: persisted.history === true,
     cross: persisted.cross === true,
+    monochrome: persisted.monochrome === true,
   };
   let mode = persisted.mode === 'classic' ? 'classic' : 'chaos';
   let picked = null;
@@ -169,23 +182,13 @@ function start(catalog) {
   const detail = $('tier-detail');
   const workspace = $('tier-workspace');
   const historyPanel = $('tier-move-history');
-  const rows = new Map(TIERS.map(tier => [tier.id, buildTierRow(tier)]));
-  board.append(...rows.values());
+  let rows = new Map();
+  let renderedTiers;
   const placement = $('tier-placement-hint');
   placement.textContent = 'Drag into a tier or select a card, then choose its tier.';
   const picker = $('tier-picker');
   const pickerLabel = el('span', 'tier-picker-card');
   const pickerGrades = el('div', 'tier-picker-grades');
-  for (const tier of TIERS) {
-    const button = el('button', 'tier-button tier-picker-grade', tier.id);
-    button.type = 'button';
-    button.style.setProperty('--rank-accent', tier.color);
-    button.setAttribute('aria-label', 'Rank selected card in ' + tier.id + ' tier');
-    button.addEventListener('click', event => {
-      if (picked) place(picked, tier.id, null, event.detail === 0);
-    });
-    pickerGrades.append(button);
-  }
   const returnButton = el('button', 'tier-link', 'Return to pool');
   returnButton.type = 'button';
   returnButton.hidden = true;
@@ -207,7 +210,10 @@ function start(catalog) {
   };
 
   function persist() {
-    const drafts = Object.fromEntries(Object.entries(edits).map(([key, edit]) => [key, { rankings: edit.rankings, title: edit.title }]));
+    const drafts = Object.fromEntries(Object.entries(edits).map(([key, edit]) => [key, {
+      rankings: edit.rankings, title: edit.title,
+      ...(key === 'chaos' ? { tiers: edit.tiers } : {}),
+    }]));
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...flags, ...drafts, mode }));
     } catch {
@@ -216,17 +222,19 @@ function start(catalog) {
   }
 
   const archive = createTierArchive({
-    root: $('tier-archive-root'), tiers: TIERS.map(tier => tier.id),
-    getState: () => ({ mode, title: edits[mode].title, rankings: edits[mode].rankings, items: items[mode] }),
+    root: $('tier-archive-root'), tiers: TIERS,
+    getState: () => ({ mode, title: edits[mode].title, rankings: edits[mode].rankings, tiers: edits[mode].tiers, items: items[mode] }),
     onSave: snapshot => {
       edits[mode].title = snapshot.title;
       updateSummary();
       persist();
     },
     onLoad: snapshot => {
+      setPicked(null);
       mode = snapshot.mode;
-      const next = validateRankings(snapshot.rankings, validIds[mode]);
-      record(next, { label: 'Loaded ' + snapshot.title }, snapshot.title);
+      const tiers = mode === 'chaos' ? validateTiers(snapshot.tiers) : TIERS;
+      const next = validateRankings(snapshot.rankings, validIds[mode], tiers);
+      record(next, { label: 'Loaded ' + snapshot.title }, { title: snapshot.title, tiers });
       render();
       persist();
       status('Loaded ' + snapshot.title);
@@ -234,11 +242,27 @@ function start(catalog) {
     onStatus: status,
   });
 
-  function record(rankings, move, title = edits[mode].title) {
+  const tierConfig = createTierConfig({
+    root: $('tier-config-root'),
+    onApply: rawTiers => {
+      const tiers = validateTiers(rawTiers);
+      const edit = edits.chaos;
+      if (JSON.stringify(tiers) === JSON.stringify(edit.tiers)) return;
+      const rankings = validateRankings(edit.rankings, validIds.chaos, tiers);
+      setPicked(null);
+      record(rankings, { label: 'Edited tiers' }, { tiers });
+      renderRankings();
+      persist();
+      status('Tiers updated.');
+    },
+  });
+
+  function record(rankings, move, { title = edits[mode].title, tiers = edits[mode].tiers } = {}) {
     const edit = edits[mode];
-    edit.past.push({ rankings: edit.rankings, title: edit.title, move });
+    edit.past.push({ rankings: edit.rankings, title: edit.title, tiers: edit.tiers, move });
     edit.rankings = rankings;
     edit.title = title;
+    edit.tiers = tiers;
     edit.future = [];
   }
 
@@ -248,14 +272,16 @@ function start(catalog) {
     const target = direction === 'undo' ? edit.future : edit.past;
     const entry = source.pop();
     if (!entry) return;
-    target.push({ rankings: edit.rankings, title: edit.title, move: entry.move });
+    target.push({ rankings: edit.rankings, title: edit.title, tiers: edit.tiers, move: entry.move });
     edit.rankings = entry.rankings;
     edit.title = entry.title;
+    edit.tiers = entry.tiers;
     setPicked(null);
     renderRankings();
     persist();
     const item = index[mode].get(entry.move.id);
-    status((direction === 'undo' ? 'Undid ' : 'Redid ') + (item?.name ?? entry.move.label));
+    const change = item?.name ?? entry.move.label;
+    status(change + (direction === 'undo' ? ' · Undone' : ' · Redone'));
   }
 
   function updatePlacement() {
@@ -267,6 +293,10 @@ function start(catalog) {
     workspace.classList.toggle('has-pick', Boolean(item));
   }
 
+  function tierLabel(id) {
+    return edits[mode].tiers.find(tier => tier.id === id)?.label ?? null;
+  }
+
   function updateCrossMarks() {
     const item = index[mode].get(gesture?.active ? gesture.card : picked);
     const related = mode === 'chaos' && flags.cross ? relatedRanks(edits.chaos.rankings, item, items.chaos) : [];
@@ -274,9 +304,9 @@ function start(catalog) {
       for (const marker of row.querySelectorAll('.tier-cross-mark')) {
         const rank = related.find(other => other.tier === tier && other.id === marker.dataset.rarity);
         marker.classList.toggle('is-visible', Boolean(rank));
-        marker.hidden = false;
+        marker.setAttribute('aria-hidden', String(!rank));
         if (rank) {
-          const label = rank.label + ' · ' + rank.name + ' is ranked ' + tier;
+          const label = rank.label + ' · ' + rank.name + ' is ranked ' + tierLabel(tier);
           marker.title = label;
           marker.setAttribute('aria-label', label);
         } else {
@@ -301,18 +331,49 @@ function start(catalog) {
     const result = moveCard(edit.rankings, card, destination, before);
     setPicked(null);
     if (!result) return;
-    record(result.rankings, { id: card, from: result.from, to: result.to });
+    const to = tierLabel(result.to);
+    record(result.rankings, { id: card, from: tierLabel(result.from), to, reordered: result.from === result.to });
     renderRankings();
     persist();
     if (focus) {
       const tile = workspace.querySelector('[data-card="' + CSS.escape(card) + '"]');
       (tile ?? (destination ? rows.get(destination).firstElementChild : $('tier-search'))).focus({ preventScroll: true });
     }
-    status(index[mode].get(card).name + (destination ? ' moved to ' + destination + ' tier' : ' returned to the pool'));
+    status(index[mode].get(card).name + (destination ? ' moved to ' + to + ' tier' : ' returned to the pool'));
+  }
+
+  function syncTierStructure(tiers) {
+    if (tiers === renderedTiers) return;
+    renderedTiers = tiers;
+    rows = new Map(tiers.map(tier => [tier.id, buildTierRow(tier)]));
+    board.replaceChildren(...rows.values());
+    pickerGrades.replaceChildren();
+    for (const tier of tiers) {
+      const button = el('button', 'tier-button tier-picker-grade', tier.label);
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Rank selected card in ' + tier.label + ' tier');
+      button.addEventListener('click', event => {
+        if (picked) place(picked, tier.id, null, event.detail === 0);
+      });
+      pickerGrades.append(button);
+    }
+  }
+
+  function syncTierColors() {
+    const monochrome = mode === 'chaos' && flags.monochrome;
+    edits[mode].tiers.forEach((tier, index) => {
+      const row = rows.get(tier.id);
+      const color = tierColor(tier, index, monochrome);
+      row.classList.toggle('is-monochrome', monochrome);
+      row.style.setProperty('--rank-accent', color);
+      pickerGrades.children[index].style.setProperty('--rank-accent', color);
+    });
   }
 
   function renderBoard() {
     const edit = edits[mode];
+    syncTierStructure(edit.tiers);
+    syncTierColors();
     const category = filters[mode].category;
     const allRarities = mode === 'chaos' && category === 'all';
     board.classList.toggle('is-all-rarities', allRarities);
@@ -423,6 +484,9 @@ function start(catalog) {
     setPressed($('tier-names'), flags.names);
     setPressed($('tier-history-toggle'), flags.history);
     setPressed($('tier-cross'), flags.cross);
+    const grayscale = $('tier-monochrome');
+    setPressed(grayscale, flags.monochrome);
+    grayscale.title = flags.monochrome ? 'Switch tiers to color' : 'Switch tiers to grayscale';
     historyPanel.classList.toggle('is-open', flags.history);
     historyPanel.inert = !flags.history;
     updateCrossMarks();
@@ -430,6 +494,8 @@ function start(catalog) {
 
   function render() {
     const chaos = mode === 'chaos';
+    workspace.dataset.mode = mode;
+    picker.dataset.mode = mode;
     $('tier-editor').dataset.mode = mode;
     $('tier-editor').setAttribute('aria-labelledby', 'tier-mode-' + mode);
     for (const tab of document.querySelectorAll('[data-mode][role="tab"]')) {
@@ -490,9 +556,12 @@ function start(catalog) {
   function toggle(flag) {
     flags[flag] = !flags[flag];
     syncFlags();
+    if (flag === 'monochrome') syncTierColors();
     persist();
   }
 
+  $('tier-monochrome').addEventListener('click', () => toggle('monochrome'));
+  $('tier-edit').addEventListener('click', () => tierConfig.open(edits.chaos.tiers, edits.chaos.rankings));
   $('tier-cross').addEventListener('click', () => toggle('cross'));
   $('tier-history-toggle').addEventListener('click', () => toggle('history'));
   $('tier-names').addEventListener('click', () => toggle('names'));
@@ -500,7 +569,7 @@ function start(catalog) {
   $('tier-redo').addEventListener('click', () => stepHistory('redo'));
   $('tier-new').addEventListener('click', () => {
     setPicked(null);
-    record(emptyRankings(), { label: 'Started a new list' }, '');
+    record(emptyRankings(edits[mode].tiers), { label: 'Started a new list' }, { title: '' });
     renderRankings();
     persist();
     status('Started a new list. Use Undo to restore the previous draft.');
@@ -515,10 +584,11 @@ function start(catalog) {
     const button = $('tier-export');
     const exportMode = mode;
     const edit = edits[exportMode];
+    const monochrome = exportMode === 'chaos' && flags.monochrome;
     const groups = (exportMode === 'chaos' ? RARITIES : [{}]).map(group => ({
       label: group.label, color: group.color,
-      tiers: TIERS.map(tier => ({
-        label: tier.id, color: tier.color,
+      tiers: edit.tiers.map((tier, position) => ({
+        label: tier.label, description: tier.description, color: tierColor(tier, position, monochrome),
         cards: edit.rankings[tier.id].map(id => index[exportMode].get(id))
           .filter(card => !group.id || card.category === group.id)
           .map(card => ({ ...card, label: card.detail })),
@@ -530,7 +600,7 @@ function start(catalog) {
       const result = await exportTierListPng({
         title: edit.title || MODES[exportMode] + ' Tier List',
         subtitle: 'Clash Meta Lab · ' + MODES[exportMode],
-        showNames: flags.names, groups,
+        showNames: flags.names, monochrome, groups,
       });
       status(result.missingArtwork ? 'PNG downloaded with some artwork unavailable.' : 'Tier list PNG downloaded.');
     } catch {
@@ -622,7 +692,7 @@ function start(catalog) {
     if (!target || !workspace.contains(target)) return null;
     const destination = target.dataset.drop;
     if (destination === 'pool') return { target, destination: null, before: null };
-    if (!tierIds.has(destination)) return null;
+    if (!rows.has(destination)) return null;
     const tile = hit.closest('[data-card]');
     const held = index[mode].get(gesture.card);
     if (!tile || tile.dataset.card === gesture.card || (mode === 'chaos' && tile.dataset.category !== held.category)) {
@@ -686,6 +756,7 @@ function start(catalog) {
     gesture.active = true;
     const item = index[mode].get(gesture.card);
     gesture.ghost = el('div', 'tier-drag-ghost');
+    gesture.ghost.dataset.mode = mode;
     gesture.ghost.append(cardArt(item, true));
     gesture.ghost.style.setProperty('--card-accent', item.color);
     gesture.ghost.setAttribute('aria-hidden', 'true');

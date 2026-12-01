@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 const assets=JSON.parse(await readFile(new URL('./assets.json',import.meta.url),'utf8'));
 const tierListFiles = [
  'tier-list.html', 'tier-list.css', 'tier-list.js', 'tier-list-model.js', 'tier-list-data.js',
- 'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css',
+ 'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css', 'tier-list-config.js', 'tier-list-config.css',
 ];
 
 function tierListCatalog(html) {

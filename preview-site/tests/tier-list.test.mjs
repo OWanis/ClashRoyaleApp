@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHAOS_MODIFIERS } from '../tier-list-data.js';
-import { buildItems, emptyRankings, moveCard, rankOf, relatedRanks, validateRankings } from '../tier-list-model.js';
+import { TIERS, buildItems, emptyRankings, moveCard, rankOf, relatedRanks, tierColor, validateRankings, validateTiers } from '../tier-list-model.js';
 
 const pekkaModifiers = CHAOS_MODIFIERS.filter(modifier => modifier.cardSlug === 'pekka');
 const { chaos: comparisonCards } = buildItems({ cards: [] }, [
@@ -89,4 +89,35 @@ test('both modes reuse explorer artwork and classic form categories are exclusiv
   assert.deepEqual(classic.filter(card => card.cardSlug === 'tower-princess').map(card => card.category), ['tower_troop']);
   assert.deepEqual(chaos.map(card => card.category).sort(), ['common', 'epic', 'rare']);
   assert.ok(chaos.every(card => card.image === pekkaBase.image));
+});
+
+test('custom tiers keep their IDs through renaming and reordering, and removing a tier releases its cards', () => {
+  const rankings = { ...emptyRankings(), A: [common.id], S: [rare.id] };
+  const cards = new Set([common.id, rare.id, epic.id]);
+  const custom = validateTiers([
+    { ...TIERS[1], label: ' Tournament picks ', description: ' Always useful ', color: '#BD4124' },
+    { id: 'tier-experimental', label: 'Experimental', color: 'invalid' },
+  ]);
+
+  assert.deepEqual(custom[0], {
+    id: 'A', label: 'Tournament picks', description: 'Always useful', color: '#bd4124',
+  });
+  const next = validateRankings(rankings, cards, custom);
+  assert.deepEqual(next, { A: [common.id], 'tier-experimental': [] });
+  assert.equal(rankOf(next, rare.id), null);
+  assert.equal(moveCard(next, rare.id, 'S'), null);
+  const moved = moveCard(next, rare.id, 'tier-experimental').rankings;
+  assert.deepEqual(relatedRanks(moved, epic, comparisonCards).map(({ id, tier }) => [id, tier]), [
+    ['common', 'A'], ['rare', 'tier-experimental'],
+  ]);
+});
+
+test('old and unusable layouts restore default tiers, and grayscale is independent of saved colors', () => {
+  assert.deepEqual(validateTiers(undefined), TIERS);
+  assert.deepEqual(validateTiers([{ id: 'pool', label: 'Reserved' }, { id: 'S', label: ' ' }]), TIERS);
+  const first = tierColor(TIERS[0], 0, true);
+  assert.notEqual(first, tierColor(TIERS[1], 1, true));
+  assert.equal(first, tierColor(TIERS[2], 2, true));
+  assert.match(first, /^#([a-f\d]{2})\1\1$/);
+  assert.equal(tierColor(TIERS[0], 0, false), '#f3c66a');
 });

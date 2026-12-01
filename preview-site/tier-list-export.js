@@ -1,13 +1,21 @@
 const width = 1440;
 const margin = 42;
-const gradeWidth = 100;
+const minGradeWidth = 100;
+const maxGradeWidth = 300;
+const gradeInset = 9;
+const gradeTextPadding = 12;
 const lanePadding = 16;
 const cardWidth = 88;
 const artworkHeight = 106;
 const cardGap = 12;
 const rowGap = 7;
-const displayFont = '"BalanceDisplay", "Barlow Condensed", "Arial Narrow", sans-serif';
+const displayFont = '"Barlow Condensed", "BalanceDisplay", "Arial Narrow", sans-serif';
 const bodyFont = 'Inter, Arial, sans-serif';
+const gradeDescriptionFont = `500 14px ${bodyFont}`;
+const gradeDescriptionLineHeight = 19;
+const gradeDescriptionGap = 6;
+const normalRowSurface = ['#1a2840', '#101b2e'];
+const monochromeRowSurfaces = [['#252525', '#181818'], ['#333333', '#252525']];
 
 function box(context, x, y, w, h, radius) {
   context.beginPath();
@@ -35,6 +43,75 @@ function shorten(context, value, maxWidth) {
   const characters = Array.from(value);
   while (context.measureText(characters.join('') + '…').width > maxWidth) characters.pop();
   return characters.join('') + '…';
+}
+
+function wrapText(context, text, maxWidth) {
+  const lines = [];
+  for (const paragraph of text.trim().split(/\r?\n/)) {
+    let line = '';
+    for (const word of paragraph.trim().split(/\s+/)) {
+      const combined = line ? line + ' ' + word : word;
+      if (context.measureText(combined).width <= maxWidth) {
+        line = combined;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = '';
+      for (const character of word) {
+        if (line && context.measureText(line + character).width > maxWidth) {
+          lines.push(line);
+          line = '';
+        }
+        line += character;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function gradeStyle(label) {
+  const compact = Array.from(label).length <= 3;
+  return { font: `600 ${compact ? 49 : 32}px ${displayFont}`, lineHeight: compact ? 48 : 35 };
+}
+
+function measureGradeWidth(context, groups) {
+  let width = minGradeWidth;
+  const padding = 2 * (gradeInset + gradeTextPadding);
+  for (const group of groups) {
+    for (const tier of group.tiers) {
+      context.font = gradeStyle(tier.label).font;
+      width = Math.max(width, context.measureText(tier.label).width + padding);
+      if (!tier.description) continue;
+      context.font = gradeDescriptionFont;
+      for (const paragraph of tier.description.split(/\r?\n/)) {
+        width = Math.max(width, context.measureText(paragraph).width + padding);
+      }
+    }
+  }
+  return Math.min(maxGradeWidth, Math.ceil(width));
+}
+
+function measureGrade(context, tier, gradeWidth) {
+  const style = gradeStyle(tier.label);
+  const maxWidth = gradeWidth - 2 * (gradeInset + gradeTextPadding);
+  context.font = style.font;
+  const labelLines = wrapText(context, tier.label, maxWidth);
+  context.font = gradeDescriptionFont;
+  const descriptionLines = tier.description?.trim() ? wrapText(context, tier.description, maxWidth) : [];
+  const labelHeight = labelLines.length * style.lineHeight;
+  const descriptionHeight = descriptionLines.length ? gradeDescriptionGap + descriptionLines.length * gradeDescriptionLineHeight : 0;
+  const height = labelHeight + descriptionHeight;
+  const minRowHeight = height + 2 * gradeInset + (descriptionLines.length || labelLines.length > 1 ? 16 : 0);
+  return { ...style, labelLines, descriptionLines, labelHeight, height, minRowHeight };
+}
+
+function gradeTextColor(color, fallback) {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
+  if (!hex) return fallback;
+  const [red, green, blue] = hex.slice(1).map(channel => parseInt(channel, 16));
+  const brightness = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return brightness >= 140 ? color : fallback;
 }
 
 function drawCardName(context, name, x, y) {
@@ -113,19 +190,21 @@ function drawHeading(context, title, subtitle, height) {
   }
 }
 
-function drawTier(context, tier, y, rowHeight, cellHeight, columnCount, images, showNames) {
+function drawTier(context, row, y, layout, images, showNames) {
+  const { tier, rowHeight, grade, surfaceColors } = row;
+  const { gradeWidth, cellHeight, columnCount, monochrome } = layout;
   const rowWidth = width - margin * 2;
   box(context, margin, y, rowWidth, rowHeight, 14);
   const surface = context.createLinearGradient(margin, y, width - margin, y);
-  surface.addColorStop(0, '#1a2840');
-  surface.addColorStop(1, '#101b2e');
+  surface.addColorStop(0, surfaceColors[0]);
+  surface.addColorStop(1, surfaceColors[1]);
   context.fillStyle = surface;
   context.fill();
-  context.strokeStyle = '#334763';
+  context.strokeStyle = monochrome ? '#454545' : '#334763';
   context.lineWidth = 1;
   context.stroke();
 
-  box(context, margin + 9, y + 9, gradeWidth - 18, rowHeight - 18, 10);
+  box(context, margin + gradeInset, y + gradeInset, gradeWidth - 2 * gradeInset, rowHeight - 2 * gradeInset, 10);
   context.save();
   context.globalAlpha = .14;
   context.fillStyle = tier.color;
@@ -135,11 +214,21 @@ function drawTier(context, tier, y, rowHeight, cellHeight, columnCount, images, 
   context.lineWidth = 1.5;
   context.stroke();
 
+  const textX = margin + gradeWidth / 2;
+  const textTop = y + (rowHeight - grade.height) / 2;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = `600 49px ${displayFont}`;
-  context.fillStyle = tier.color;
-  context.fillText(tier.label, margin + gradeWidth / 2, y + rowHeight / 2, gradeWidth - 24);
+  context.font = grade.font;
+  context.fillStyle = gradeTextColor(tier.color, monochrome ? '#f2f2f2' : '#f1f6ff');
+  for (const [index, line] of grade.labelLines.entries()) {
+    context.fillText(line, textX, textTop + (index + .5) * grade.lineHeight);
+  }
+  context.font = gradeDescriptionFont;
+  context.fillStyle = monochrome ? '#d9d9d9' : '#c0ccdf';
+  const descriptionTop = textTop + grade.labelHeight + gradeDescriptionGap;
+  for (const [index, line] of grade.descriptionLines.entries()) {
+    context.fillText(line, textX, descriptionTop + (index + .5) * gradeDescriptionLineHeight);
+  }
   context.textBaseline = 'alphabetic';
 
   for (const [index, card] of tier.cards.entries()) {
@@ -150,36 +239,41 @@ function drawTier(context, tier, y, rowHeight, cellHeight, columnCount, images, 
 }
 
 /** Download a PNG of the supplied board, preserving tier and card order. */
-export async function exportTierListPng({ title, subtitle, showNames = true, groups, fileName }) {
+export async function exportTierListPng({ title, subtitle, showNames = true, groups, fileName, monochrome = false }) {
   const cards = groups.flatMap(group => group.tiers.flatMap(tier => tier.cards));
   const sources = new Set(cards.map(card => card.image).filter(Boolean));
   const [assets] = await Promise.all([
     Promise.all([...sources].map(async source => [source, await loadArtwork(source)])),
-    document.fonts?.load('600 60px BalanceDisplay').catch(() => {}),
+    document.fonts?.load(`600 60px ${displayFont}`).catch(() => {}),
   ]);
   const images = new Map(assets);
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  if (!context) throw new Error('Your browser could not prepare the PNG.');
+  const gradeWidth = measureGradeWidth(context, groups);
   const columnCount = Math.floor((width - margin * 2 - gradeWidth - lanePadding * 2 + cardGap) / (cardWidth + cardGap));
   const labelHeight = cards.some(card => card.label) ? 51 : 36;
   const cellHeight = artworkHeight + (showNames ? labelHeight : 0);
   const layouts = groups.map(group => ({
     ...group,
-    rows: group.tiers.map(tier => {
+    rows: group.tiers.map((tier, index) => {
       const lines = Math.ceil(tier.cards.length / columnCount);
-      const rowHeight = lines ? lines * cellHeight + (lines - 1) * cardGap + lanePadding * 2 : 66;
-      return { tier, rowHeight };
+      const cardsHeight = lines ? lines * cellHeight + (lines - 1) * cardGap + lanePadding * 2 : 0;
+      const grade = measureGrade(context, tier, gradeWidth);
+      const rowHeight = Math.max(66, cardsHeight, grade.minRowHeight);
+      const surfaceColors = monochrome ? monochromeRowSurfaces[index % 2] : normalRowSurface;
+      return { tier, rowHeight, grade, surfaceColors };
     }),
   }));
   const headerHeight = subtitle ? 177 : 151;
   const height = layouts.reduce((total, group) => total + (group.label ? 48 : 0) + 20 + group.rows.reduce((sum, row) => sum + row.rowHeight + rowGap, 0), headerHeight + 22);
-  const canvas = document.createElement('canvas');
   const ratio = Math.min(1.5, 6200 / height);
   canvas.width = Math.ceil(width * ratio);
   canvas.height = Math.ceil(height * ratio);
-  const context = canvas.getContext('2d', { alpha: false });
-  if (!context) throw new Error('Your browser could not prepare the PNG.');
   context.scale(ratio, ratio);
   drawHeading(context, title, subtitle, height);
 
+  const dimensions = { gradeWidth, cellHeight, columnCount, monochrome };
   let y = headerHeight;
   for (const group of layouts) {
     if (group.label) {
@@ -189,9 +283,9 @@ export async function exportTierListPng({ title, subtitle, showNames = true, gro
       context.fillText(group.label, margin, y + 28, width - margin * 2);
       y += 48;
     }
-    for (const { tier, rowHeight } of group.rows) {
-      drawTier(context, tier, y, rowHeight, cellHeight, columnCount, images, showNames);
-      y += rowHeight + rowGap;
+    for (const row of group.rows) {
+      drawTier(context, row, y, dimensions, images, showNames);
+      y += row.rowHeight + rowGap;
     }
     y += 20;
   }
