@@ -104,7 +104,8 @@ function reports(input,referenceRows,templates=referenceRows){
     const damageBefore=kind==='damage'?change.before:(row.beforeValue??row.value),damageAfter=kind==='damage'?change.after:row.value,hpBefore=kind==='hp'?change.before:(row.beforeValue??row.value),hpAfter=kind==='hp'?change.after:row.value;
     const pair=hitPair(hpBefore,hpAfter,damageBefore,damageAfter);if(!pair)continue;
     const window=attackWindow(d),limited=window.max===1||!!window.context;if(limited){if(pair.beforeHits>window.max)pair.beforeHits=null;if(pair.afterHits>window.max)pair.afterHits=null;}
-    const item={other:row,...pair,window,limited,damageBefore,damageAfter,hpBefore,hpAfter,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:d.mechanicNote||null};
+    const improves=kind==='hp'?(pair.afterHits??Infinity)>(pair.beforeHits??Infinity):(pair.afterHits??Infinity)<(pair.beforeHits??Infinity);
+    const item={other:row,...pair,window,limited,improves,damageBefore,damageAfter,hpBefore,hpAfter,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:d.mechanicNote||null};
     if(kind==='hp'&&row.card?.cardType==='tower_troop'&&row.panelKind==='main'&&Math.min(pair.beforeHits,pair.afterHits)<=3)towers.push({...item,connection:documented.find(f=>f.id==='spirits-tower-connection'&&row.card.name==='Tower Princess')||null});
     if(pair.beforeHits!==pair.afterHits)outcomes.push(item);
    }

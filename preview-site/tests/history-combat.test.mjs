@@ -46,8 +46,8 @@ test('named component aliases cannot become the parent body or attack',()=>{
 });
 test('spells and limited impacts never become repeated casts or repeated charges',()=>{
  const defender=delta('defender','hp',200,300),source=row('defender','hp',300),damage=row('charge','damage',100,{field:'Charge Damage'}),spell=row('fireball','damage',100,{card:{name:'Fireball',cardType:'spell',forms:[{id:'fireball',formType:'base'}]}});let r=HistoryCombat.reports(update(defender),[source,damage,spell])[0];assert.deepEqual(r.outcomes,[]);
- r=HistoryCombat.reports(update(delta('defender','hp',90,110)),[source,damage,spell])[0];assert.equal(r.outcomes.length,2);assert.ok(r.outcomes.every(o=>o.beforeHits===1&&o.afterHits===null&&o.window.max===1));
- const c=delta('fireball','damage',100,150),r2=HistoryCombat.reports(update(c),[spell,row('target','hp',250),row('threshold','hp',125)])[0];assert.deepEqual(r2.outcomes.map(o=>[o.other.card.name,o.beforeHits,o.afterHits]),[['threshold',null,1]]);
+ r=HistoryCombat.reports(update(delta('defender','hp',90,110)),[source,damage,spell])[0];assert.equal(r.outcomes.length,2);assert.ok(r.outcomes.every(o=>o.beforeHits===1&&o.afterHits===null&&o.window.max===1&&o.improves));
+ const c=delta('fireball','damage',100,150),r2=HistoryCombat.reports(update(c),[spell,row('target','hp',250),row('threshold','hp',125)])[0];assert.deepEqual(r2.outcomes.map(o=>[o.other.card.name,o.beforeHits,o.afterHits]),[['threshold',null,1]]);assert.equal(r2.outcomes[0].improves,true);const nerf=HistoryCombat.reports(update({...c,before:150,after:100}),[spell,row('threshold','hp',125)])[0];assert.equal(nerf.outcomes[0].improves,false);
  const lightning=templates.find(r=>r.card.name==='Lightning'&&!r.towerDamage);assert.equal(HistoryCombat.attackWindow(lightning).max,1);for(const field of ['Death Damage','Spawn Damage','Landing Damage','Jump Damage','Dash Damage','Barrage Damage'])assert.equal(HistoryCombat.attackWindow({...damage,field}).max,1);
 });
 test('Void and Arrows can cross bounded strike/wave thresholds within one cast, with surviving cases explicit',()=>{
