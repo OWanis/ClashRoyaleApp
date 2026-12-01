@@ -444,3 +444,25 @@ The latest owner correction classifies S88 Skeleton Barrel Evolution as a nerf a
 Every eligible ranking entry now retains both its before and after rank in the same competition-rank population. The selected stat shows `Rank #old → #new`; crossed cards display their earlier rank where it changes, with Passed, Overtook or New tie markers. The vertical list includes every crossed entry immediately, plus the nearest current neighbors. No crossed entries are hidden in a collapsed section. S86 Little Prince217→232moves#36→#29and exposes all eight crossed entries, including the new tie with Barbarian Barrel.
 
 Combat results use counts such as `2 → 1 hits` or `4+ → 3 volleys`;4+means surviving three. Finite attacks use `1 cast: survives → KO`, and known waves/strikes are counted within one cast. Conditions remain available in tooltips. Tower counts and documented connection changes share one compact summary: Princess Tower3→2shots, Connects→stopped·solo. Other connections stay Conditional. Sources remain linked; repeated explanatory paragraphs are removed. The calculation contract and historical evidence are unchanged.
+
+## Shared troop identities and direction labels
+
+Shared troop components are grouped by explicit canonical-unit bindings in `shared-units-data.js`, not by coincidentally equal numbers. `shared-units.js` requires the same stat, scope, level and both endpoint values. Thus Furnace's Fire Spirit joins Fire Spirit, Goblin Giant/Hut/Gang Spear Goblins join Spear Goblins, and spawned Barbarians join the appropriate Base/Evolution Barbarian. Different values, named units, forms and protected states remain distinct. Skeleton Army Evolution's protected Skeletons are explicitly excluded; the historical ordinary Three Musketeers binding ends at the dated Elite rework. Heal Spirit is never combined with Fire Spirit merely because their HP match.
+
+Raw observations, template IDs and all component source members remain available. The history engine groups references before ranking or counting outcomes, resolves component changes to the physical unit, and merges equivalent reports while keeping every original change ID clickable. A Furnace Spirit BC link therefore opens the one Fire Spirit report; Furnace's own body HP and cauldron attack stay independent. Self-destructing Spirits/Wall Breakers and the Base Ram impact remain limited to one use, including when sourced through a spawner.
+
+Every combat matchup adds one short sentence naming attacker and target, for example “Mega Minion now defeats Furnace in 3 hits.” The numeric before/after result stays alongside it. One-shot rankings, matchups, searches and host isolation use the same shared-unit grouping, retaining all original source rows. Rank numbers are recomputed after duplicate physical-unit entries are removed. No catalog or historical stat is overwritten.
+
+Card Explorer, One-shot Explorer and Timeline default to a 125% page scale. Viewport dimensions and responsive breakpoints are adjusted with the scale; dialogs and narrow screens retain their responsive layout. Browser zoom remains an independent user setting. The separately maintained Tier List route retains its own sizing and data.
+
+## Older-season combat follow-up
+
+Combat links in Season or Month keep that grouping, the selected period and the season layout. The chosen date's comparison opens below the period and restores on refresh. Moving to another period closes that comparison.
+
+S30 comparisons use Furnace's documented pre-August4,2025 building identity, so building-targeting Hog Rider correctly changes from four to three attacks against1017→848HP. Current screenshot Furnace remains a troop. The rework guide explicitly documents this type change; the current catalog is not rewritten.
+
+S32 Hunter's reciprocal first-hit notation is consolidated with its matching delay. S34 Giant Skeleton's rounded+7% annotation is consolidated with its verified3360→3600HP pair. Raw annotations and quotes remain in the evidence. Redundant arithmetic timing comments are removed globally. Bola Snare is labeled as Ram Rider's slow effect. S40 Barbarian Hut uses a wider, two-column stat card.
+
+Supercell's dated August2 and October4,2022 reports explicitly say “These changes are now LIVE!” Guarded presentation overlays correct S38/S40's uncertain announcement placement to those live days, retaining the original imported dates, source URLs and new source hashes. Historical reference reconstruction consequently runs for both seasons. The explicit Elixir Golemite component mapping restores S38's Mini P.E.K.K.A1→2-hit outcome; S40 includes Wizard4→3hits against Cannon and Mini P.E.K.K.A3→2hits against Mortar. These use dated Level11 records under the existing invalidation rules, with no current-stat fallback.
+
+Tower summaries use the matching Tower Troop artwork. S36's documented spawned Barbarian result names Princess Tower and says “1 hit (was2)” if unanswered. It does not extend that historical result to other tower types.

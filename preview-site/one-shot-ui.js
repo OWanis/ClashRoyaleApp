@@ -1,15 +1,15 @@
 (function(){
 'use strict';
-const model=OneShot.build(DATA.cards),dialog=$('breakpoint-detail');let kind='both',matchupView='icons';
+const rawModel=OneShot.build(DATA.cards),model={...rawModel,rows:SharedUnits.collapse(rawModel.rows)},dialog=$('breakpoint-detail');let kind='both',matchupView='icons';
 function universe(){return OneShot.ranked(model.rows,$('bp-version').value)}
-function label(r){return title(r.form.formType)+' · '+(r.context==='Card'?'':r.context+' · ')+r.label}
-function rowButton(r,{rank=true,note=''}={}){const b=el('button','rank-row '+r.kind);b.type='button';b.dataset.entry=r.id;
+function label(r){return (r.sharedHosts?.length&&r.form.formType==='base'?'Shared troop':title(r.form.formType))+' · '+(r.context==='Card'?'':r.context+' · ')+r.label}
+function rowButton(r,{rank=true,note=''}={}){const b=el('button','rank-row '+r.kind);b.type='button';b.dataset.entry=r.id;if(r.sharedHosts?.length)b.title='Also in '+r.sharedHosts.join(', ');
  if(rank)b.append(el('span','rank-number','#'+r.displayRank));
  const image=el('img');image.src=r.image;image.alt='';image.loading='lazy';const text=el('span');text.append(el('span','rank-name',r.card.name),el('span','rank-description',label(r)));if(note)text.append(el('span','rank-description',note));const amount=el('span','rank-amount');amount.append(statIcon(r.kind==='hp'?'Hitpoints':'Damage'),document.createTextNode(r.value.toLocaleString('en-US')));b.append(image,text,amount);b.setAttribute('aria-label',r.card.name+', '+label(r)+', '+r.value+', '+(r.kind==='hp'?'HP':'damage'));b.addEventListener('click',()=>openEntry(r));return b;}
 function renderBreakpoints(){renderIsolation();const ranked=universe(),rows=OneShot.filter(ranked,{kind,query:$('bp-search').value,numbering:$('bp-numbering').value,cardId:$('bp-card').value});const frag=document.createDocumentFragment();for(const r of rows)frag.append(rowButton(r));if(!rows.length)frag.append(el('p','empty','No matching entries. Reset the filters or try another card.'));$('bp-rows').replaceChildren(frag);$('bp-count').textContent=rows.length+' entries · '+(kind==='both'?'HP + damage':kind==='hp'?'HP only':'Damage only')+' · '+($('bp-numbering').value==='original'?'Original combined positions':'Renumbered visible entries');for(const b of document.querySelectorAll('[data-bp-kind]'))b.setAttribute('aria-pressed',String(b.dataset.bpKind===kind));$('bp-rank-note').textContent='Original positions come from the full combined ranking for '+($('bp-version').value==='all'?'all versions':title($('bp-version').value))+' before card, HP/damage and search filters. Equal values are ordered with damage first, then alphabetically.';}
 function renderIsolation(){
  const selected=DATA.cards.find(c=>baseForm(c).id===$('bp-card').value),panel=$('bp-isolated');panel.hidden=!selected;panel.replaceChildren();if(!selected)return;
- panel.append(el('strong','',selected.name+' · isolated card'),el('p','breakpoint-hint','HP, shields, attacks and components stay separate. Select a version below for its complete card stats, including stats outside this damage ranking. Matchup results still compare against all cards.'));
+ panel.append(el('strong','',selected.name+' · isolated card'),el('p','breakpoint-hint','Shared troops appear once. HP, shields and attacks stay separate. Select a version below for its complete card stats. Matchups still include all cards.'));
  const forms=el('div','isolated-forms');for(const f of selected.forms){const b=el('button','chip isolated-form '+f.formType);b.append(imageFor(selected,f),el('span','',title(f.formType)+' · full stats'));b.addEventListener('click',()=>openCard(selected,f.id));forms.append(b);}panel.append(forms);
  const clear=el('button','textbutton','Show all cards');clear.addEventListener('click',()=>{$('bp-card').value='';renderBreakpoints()});panel.append(clear);
 }

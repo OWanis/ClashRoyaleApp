@@ -106,9 +106,9 @@ function build(cards){
  rows.sort((a,b)=>b.value-a.value||(a.kind===b.kind?0:a.kind==='damage'?-1:1)||a.card.name.localeCompare(b.card.name)||a.form.formType.localeCompare(b.form.formType)||a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
  return {rows,excluded};
 }
-function ranked(rows,version='all'){return rows.filter(r=>version==='all'||r.form.formType===version).map((r,i)=>({...r,rank:i+1}));}
+function ranked(rows,version='all'){return rows.filter(r=>version==='all'||r.form.formType===version||r.sharedMembers?.some(m=>m.form.formType===version)).map((r,i)=>({...r,rank:i+1}));}
 function filter(rows,{kind='both',query='',numbering='original',cardId=''}={}){
- const q=query.trim().toLowerCase();return rows.filter(r=>(!cardId||r.card.forms.some(f=>f.formType==='base'&&f.id===cardId))&&(kind==='both'||r.kind===kind)&&[r.card.name,r.form.formType,r.context,r.label].join(' ').toLowerCase().includes(q)).map((r,i)=>({...r,displayRank:numbering==='filtered'?i+1:r.rank}));
+ const q=query.trim().toLowerCase();return rows.filter(r=>(!cardId||r.card.forms.some(f=>f.formType==='base'&&f.id===cardId)||r.sharedMembers?.some(m=>m.card.forms.some(f=>f.formType==='base'&&f.id===cardId)))&&(kind==='both'||r.kind===kind)&&[r.card.name,r.form.formType,r.context,r.label,...(r.sharedHosts||[])].join(' ').toLowerCase().includes(q)).map((r,i)=>({...r,displayRank:numbering==='filtered'?i+1:r.rank}));
 }
 function targetEligibility(d,h){
  if(d.form?.id==='8e3a2deb-0427-4da5-8525-1a37d3218cad'&&d.field==='Sniper Damage'&&h.towerHP)return 'Musketeer Snipe cannot target Crown Towers.';

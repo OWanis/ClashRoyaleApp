@@ -26,7 +26,7 @@ if(saved){
  // Restore the season layout even when the last active view was Date or Month.
  click('grouping','season');click('layout',s.layout);click('grouping',s.grouping);set('history-group-select',c['history-group-select']);
  for(const id of ['history-reference-mode','history-search','history-attack','history-hp'])set(id,c[id]);
- click('effects',s.effects);
+ click('effects',s.effects);globalThis.HistoryUIPreferences?.resume();
 }
 click('page',explicitPage??saved?.selected.page);
 for(const tab of document.querySelectorAll(buttons.page))tab.addEventListener('click',()=>{

@@ -67,6 +67,7 @@ function attackWindow(row){
  if(spell)return {max:1,unit:'cast'};
  if(/charge/i.test(row.field))return {max:1,unit:'charge'};
  if(/death|spawn|landing|explosion|jump|dash|warp|sniper|barrage|knockback|recoil/i.test(row.field))return {max:1,unit:'impact'};
+ if(root.SHARED_UNITS_DATA?.singleUseFormIds?.includes((root.SharedUnits?.physicalForm(row)||row.form.id)))return {max:1,unit:'hit'};
  // A summoned unit with an attack interval can attack repeatedly; an activated effect cannot be re-cast here.
  if(row.panelKind==='ability'&&!row.fields?.['Hit Speed'])return {max:1,unit:'ability use'};
  return {max:3,unit:row.scope==='squad'?'volley':row.scope==='cast'?'cast':'hit'};
@@ -88,16 +89,19 @@ function rankSummary(change,source,rows,affectedIds){
  const crossings=pool.flatMap(r=>{const a=Math.sign(change.before-(r.beforeValue??r.value)),b=Math.sign(change.after-r.value);return a===b?[]:[{other:r,beforeRelation:a,afterRelation:b,needsCheck:false}];});
  return {entries,before,after,total:pool.length+1,tiedBefore:pool.filter(r=>(r.beforeValue??r.value)===change.before).length,tiedAfter:pool.filter(r=>r.value===change.after).length,crossings};
 }
+// The August2025 rework explicitly changed Furnace from a building to a troop.
+// Project this known old identity without mutating the current catalog card.
+function datedIdentity(row,date){return row&&row.card.name==='Furnace'&&date<'2025-08-04'&&row.panelKind==='main'?{...row,card:{...row.card,cardType:'building'},identityEvidence:{sourceUrl:'https://royaleapi.com/blog/furnace-rework-2025-august',quote:'Unlike the Goblin Hut, Furnace isn’t turning into a reactive building, it’s becoming a troop!'}}:row;}
 function reports(input,referenceRows,templates=referenceRows){
- const update=root.HistoryModel.verifiedUpdate(input),rows=expandRows(referenceRows,update.effectiveDate),result=[];
+ const update=root.HistoryModel.verifiedUpdate(input),unique=root.SharedUnits?root.SharedUnits.collapse(referenceRows,templates,{date:update.effectiveDate}):referenceRows,rows=expandRows(unique,update.effectiveDate).map(row=>row.historical?datedIdentity(row,update.effectiveDate):row),result=[];
  for(const original of root.HistoryModel.displayChanges(update.changes)){
-  const documented=facts(update,original),source=sourceFor(original,templates),kind=source?.kind;
+  const documented=facts(update,original),rawSource=datedIdentity(sourceFor(original,templates),update.effectiveDate),resolved=rawSource&&root.SharedUnits?root.SharedUnits.resolve(rawSource,unique,templates,{date:update.effectiveDate}):rawSource,source=datedIdentity(resolved&&['cast','strike'].includes(rawSource.scope)?{...resolved,scope:rawSource.scope,mechanicNote:rawSource.mechanicNote}:resolved,update.effectiveDate),kind=source?.kind;
   if(original.reviewStatus==='preview'||original.excludedFromCombat||!Number.isFinite(original.before)||!Number.isFinite(original.after)||(original.levelReference??update.level)!==11){if(documented.length)result.push({id:original.id,change:original,kind:'mechanic',outcomes:[],towers:[],facts:documented,rank:null,affectedFormIds:[original.cardFormId]});continue;}
   if(!source){if(documented.length)result.push({id:original.id,change:original,kind:'mechanic',outcomes:[],towers:[],facts:documented,rank:null,affectedFormIds:[original.cardFormId]});continue;}
   const labels=troopLabels(source,update.effectiveDate),variants=[{change:original,source,id:original.id,groupSize:1,troopLabel:labels?.singular}];
   if(kind==='damage'&&squadSize(source)>1){const n=squadSize(source);variants.push({id:original.id+':squad',change:{...original,before:original.before*n,after:original.after*n},source:squadRow(source,n),groupSize:n,troopLabel:labels?.plural});}
   for(const variant of variants){
-   const {change,source}=variant,affectedFormIds=root.HistoryModel.affectedForms(update,original,templates),outcomes=[],towers=[];let excluded=0;
+   const {change,source}=variant,affectedFormIds=root.HistoryModel.affectedForms(update,original,templates).filter(id=>source.card.forms.some(f=>f.id===id)),outcomes=[],towers=[];let excluded=0;
    for(const row of rows){
     if(row.kind===kind||row.observation.displayedLevel!==11||row.unverified)continue;
     const d=kind==='damage'?source:row,h=kind==='hp'?source:row;
@@ -114,7 +118,15 @@ function reports(input,referenceRows,templates=referenceRows){
    result.push({...variant,change:original,values:{before:change.before,after:change.after},kind,outcomes,towers,facts:variant.groupSize===1?documented:[],rank,excluded,affectedFormIds});
   }
  }
- return result;
+ const merged=new Map();for(const report of result){const s=report.source;if(!s){merged.set(report.id,{...report,changeIds:[report.change.id]});continue;}const key=JSON.stringify([s.form.id,s.panelKind,s.context,s.field,s.scope,report.groupSize,report.values.before,report.values.after]),prior=merged.get(key),canonical=report.change.cardFormId===s.form.id&&report.change.stat===s.field;if(!prior)merged.set(key,{...report,changeIds:[report.change.id]});else{const winner=canonical?report:prior;merged.set(key,{...winner,changeIds:[...new Set([...prior.changeIds,report.change.id])],facts:[...new Map([...prior.facts,...report.facts].map(f=>[f.id,f])).values()]});}}
+ return [...merged.values()];
 }
-root.HistoryCombat={clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility};
+const singular={Barbarians:'Barbarian',Goblins:'Goblin','Spear Goblins':'Spear Goblin',Minions:'Minion','Minion Horde':'Minion',Skeletons:'Skeleton',Archers:'Archer','Elite Barbarians':'Elite Barbarian',Bats:'Bat',Guards:'Guard','Royal Recruits':'Royal Recruit','Royal Hogs':'Royal Hog','Skeleton Dragons':'Skeleton Dragon',Zappies:'Zappy','Wall Breakers':'Wall Breaker'};
+function unitName(row,{label,groupSize=1}={}){if(groupSize>1)return groupSize+' '+(label||row.card.name)+' together';if(label)return label;if(row.panelKind!=='main'&&row.context!=='Card'){if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return 'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier'};if(named[row.context])return named[row.context];if(/Goblin Brawler|Rascal Boy|Rascal Girl|Golemite|Elixir Blob|Decoy Goblin|Skeleton General|Runner|Cursed Hog|Phoenix Egg/.test(row.context))return row.context;return row.card.name+'’s '+row.context;}return singular[row.card.name]||row.card.name;}
+function description(report,item){
+ const own=unitName(report.source,{label:report.troopLabel,groupSize:report.groupSize}),other=unitName(item.other,{label:item.other.troopLabel,groupSize:item.other.groupSize||1}),attacker=report.kind==='hp'?other:own,target=report.kind==='hp'?own:other,plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows',verb=plural?'defeat':'defeats',n=item.afterHits,unit=item.window.unit;
+ if(n===null||n>3)return target+' now survives '+(item.window.max===1?'one '+unit:'three '+unit+'s')+' from '+attacker+'.';
+ return attacker+' now '+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
+}
+root.HistoryCombat={clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
 })(globalThis);

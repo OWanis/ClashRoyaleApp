@@ -78,7 +78,7 @@ test('Season 44 displays source DPS formulas and Rocket crown tower multiplier s
  const u=HISTORY_DATA.updates.find(u=>u.effectiveDate==='2023-02-07');
  for(const [name,pct]of [['Monk','+13%'],['Archers','+22%'],['Goblin Giant','+13%']]){const c=u.changes.find(c=>c.cardName===name&&/DPS$/.test(c.stat)),d=HistoryModel.changePresentation(u,c);assert.equal(d.symbolic,true);assert.equal(d.percent,pct);assert.equal(HistoryModel.changeKind(c),null);}
  const rocket=HistoryModel.changePresentation(u,u.changes.find(c=>c.cardName==='Rocket'));assert.deepEqual([rocket.before,rocket.after],['446','371']);assert.deepEqual(rocket.rate,{label:'Crown Tower multiplier',before:'30%',after:'25%',percent:'-17%',unit:'of normal damage'});
- const monk=HistoryModel.changePresentation(u,u.changes.find(c=>c.cardName==='Monk'&&c.unit==='seconds'));assert.equal(monk.note,'0.1 s faster');assert.equal(monk.label,'Hit Time');
+ const monk=HistoryModel.changePresentation(u,u.changes.find(c=>c.cardName==='Monk'&&c.unit==='seconds'));assert.equal(monk.note,null);assert.equal(monk.label,'Hit Time');
 });
 test('Season 46 Mega Minion formula and related Spear Goblins are explicit',()=>{
  const u=HISTORY_DATA.updates.find(u=>u.id==='a669ce0a-8011-536b-b93a-5b3b2700f954'),changes=HistoryModel.displayChanges(u.changes);

@@ -73,7 +73,7 @@ for(const a of abilityIcons){
  await writeFile('public/ability-icons/'+a.filename,bytes);
 }
 console.log('Copied '+abilityIcons.length+' verified screenshot ability icons.');
-for(const file of ['one-shot-model.js','one-shot-ui.js','one-shot.css'])await copyFile(file,'public/'+file);
+for(const file of ['one-shot-model.js','shared-units-data.js','shared-units.js','one-shot-ui.js','one-shot.css','display.css'])await copyFile(file,'public/'+file);
 for(const file of ['history-data.js','history-verifications.js','history-season-reviews.js','release-data.js','history-combat-data.js','history-model.js','history-combat.js','history-ui.js','view-state.js','history.css'])await copyFile(file,'public/'+file);
 
 const historicalArt=JSON.parse(await readFile('historical-art.json','utf8'));

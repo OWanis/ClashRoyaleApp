@@ -202,8 +202,14 @@ function juneSupplement(update){
  if(update.id===JUNE_EMERGENCY)return {id:'s60-battle-healer-passive-heal',cardFormId:'9be024ae-a8ea-461c-8c1d-1dd33caf2474',cardName:'Battle Healer',formType:'base',stat:'Passive Healing',before:33,after:0,unit:'healing per second',levelReference:11,classification:'nerf',quote:'Passive Heal -100%\n33 Hit Points / second\n0 Hit Points / second',sourceUrl,effectiveDateKnown:false,announcementNote:'Already applied; reported on 19 June 2024.',levelVerification:{level:11,sourceUrl,method:'Emergency report uses the same tournament-standard normalization as its explicitly Level11 Goblin Machine588 baseline. Healer effective date is unspecified.'}};
  return null;
 }
+const earlyLiveDates={
+ 'f9672f7f-6950-58dc-ab65-0d896a696675':{published:'2022-07-28',live:'2022-08-02',report:'https://royaleapi.com/blog/season-38-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/release-notes/balance-changes-august-2022-2/',sourceHash:'3988d5d959232de29b37dd2313764d7dab540a6fbba138a513bc93900b11294b'},
+ '8d353b91-7619-5f5e-9d1c-fd83be53fa1d':{published:'2022-09-29',live:'2022-10-04',report:'https://royaleapi.com/blog/season-40-balance',sourceUrl:'https://supercell.com/en/games/clashroyale/blog/news/balance-changes-october-2022-2/',sourceHash:'2b54a853bd6a4dfff38390bcb73ba8794f874976bd15f9d4c4f362b4486b220a'}
+};
 function verifiedUpdate(update){
  update=seasonReviewedUpdate(update);
+ const live=earlyLiveDates[update.id];
+ if(live&&update.sourceUrl===live.report&&(update.effectiveDate===live.published||update.effectiveDate===live.live))update={...update,effectiveDate:live.live,effectiveDateKnown:true,originalEffectiveDate:update.originalEffectiveDate||live.published,effectiveDateBasis:'Supercell dated '+live.live+': These changes are now LIVE!',dateVerification:{sourceUrl:live.sourceUrl,sourceHash:live.sourceHash,quote:'These changes are now LIVE!'}};
  if(update.id===NOVEMBER_2024)update={...update,changes:update.changes.map(november2024Change)};
  if(update.id===OCTOBER_2024)update={...update,effectiveDateKnown:true,effectiveDateBasis:'RoyaleAPI final report: These will go live on 2024-10-08 Tuesday, around 8-9am UTC.',dateVerification:{sourceUrl:OCTOBER_SOURCE},changes:update.changes.map(october2024Change)};
  if(update.id===OCTOBER_EMERGENCY)update={...update,changes:update.changes.map(c=>{
@@ -218,6 +224,7 @@ function verifiedUpdate(update){
  const proofs=root.HISTORY_VERIFICATIONS?.changes||{};
  const extra=juneSupplement(update)||novemberSupplement(update);if(extra&&!update.changes.some(c=>c.id===extra.id))update={...update,changes:[...update.changes,extra]};
  return {...update,changes:update.changes.map(c=>{
+  if(update.id==='8d353b91-7619-5f5e-9d1c-fd83be53fa1d'&&c.cardName==='Barbarian Hut')c={...c,cardLayout:'wide'};
   if(update.id==='d213d8e9-d8ff-543d-b11d-7763b5302892'){
    const hp={
     '42d5313a-025c-5664-a406-61e7c8c14fb7':[3336,3232,'RoyaleAPI August 2023 explicitly labels Goblin Giant HP 3147 →3336 Level 11.','https://royaleapi.com/blog/season-50-balance'],
@@ -315,7 +322,6 @@ function changePresentation(update,change){
   if(match&&Number(match[3].slice(2))===change.before&&Number(match[4].slice(2))===change.after)rate={label:match[1],percent:match[2],before:match[3],after:match[4]};
   if(rate&&update.id==='13db4bb9-f07c-5df3-a475-aaa59250b6d5'){rate.before+=' sec⁻¹';rate.after+=' sec⁻¹';rate.unit='';}
  }
- if(change.unit==='seconds'){const timingNote=change.quote?.match(/(\d+(?:\.\d+)?) sec (faster|slower|sooner)/);if(timingNote)note=timingNote[1]+' s '+timingNote[2];}
  const symbolic=/DPS$/.test(change.stat)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/.test(change.before)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/.test(change.after);
  if(update.id==='22d81425-fd9a-5c9b-9aa4-fcdc21347b01'&&change.cardName==='Rocket'&&change.stat==='Crown Tower Damage'&&/30%[\s\S]*25%/.test(update.excerpt))rate={label:'Crown Tower multiplier',before:'30%',after:'25%',percent:'-17%',unit:'of normal damage'};
  if(update.id==='0cee7cb8-cccd-536e-bcb3-bc8c9d6b6eba'&&change.formType==='evolution'&&change.stat==='Hitpoints'){
@@ -338,7 +344,7 @@ function changePresentation(update,change){
  }
 
  if(change.sourceCorrection?.audit==='seasons67-88'){percent=change.presentationPercent??null;rate=Object.hasOwn(change,'presentationRate')?change.presentationRate:rate;note=change.presentationNote||change.announcementNote||note;}
- return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
+ return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(change.stat==='Bola Snare'?'Bola Snare · Slow Effect':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
 }
 function elixirStages(update,changes){
  if(update.id!=='f9672f7f-6950-58dc-ab65-0d896a696675'||!changes.every(c=>c.cardName==='Elixir Golem'))return [];
@@ -348,7 +354,14 @@ function elixirStages(update,changes){
 }
 function displayChanges(changes){
  const hidden=new Set(['d3e51df0-9b13-5d55-be79-657aff2ba3b4','bc9c03ac-f21a-5cab-a6e2-2aadc327f0a1','fc3186b0-22a4-577e-956f-202c76bcb168','f15565da-5a6e-5141-b71f-f2af8902cc13','923a6dbc-6f75-5706-93e5-efe881adb77d','8334bb46-fe89-5776-b98e-f83e9ada5b46','387d5326-0fb6-5b05-a9c6-1c0896c6ea0c','c8234546-eb79-58f0-a8c6-1f16a334701d']);
- const seen=new Set();return changes.filter(c=>{if(hidden.has(c.id)||c.displayHidden)return false;if(c.unit!=='seconds'||!/^Hit Time\b/.test(c.quote||''))return true;const key=[c.cardFormId,c.before,c.after].join('|');if(seen.has(key))return false;seen.add(key);return true;});
+ const visible=changes.filter(c=>!hidden.has(c.id)&&!c.displayHidden),reciprocalDelay=value=>{const match=String(value).match(/^1\/(\d+(?:\.\d+)?)(?:\s*sec(?:\s*[-⁻][1¹])?)?$/);return match?Number(match[1]):null;};
+ const seen=new Set();return visible.filter(c=>{
+  // A reciprocal first-hit annotation describes the same delay, not a second change.
+  if(/^First Hit Speed$/i.test(c.stat)&&visible.some(other=>other.cardFormId===c.cardFormId&&/^First Hit Time$/i.test(other.stat)&&other.unit==='seconds'&&reciprocalDelay(c.before)===other.before&&reciprocalDelay(c.after)===other.after))return false;
+  // Prefer an independently verified absolute pair to its rounded percent annotation.
+  if(/^Hitpoints \+$/.test(c.stat)&&c.unit==='percent'&&visible.some(other=>other.cardFormId===c.cardFormId&&other.stat==='Hitpoints'&&other.unit==='hp'&&other.levelReference===11&&other.before>0&&Math.round((other.after/other.before-1)*100)===Number(String(c.after).replace(/[^\d.-]/g,''))))return false;
+  if(c.unit!=='seconds'||!/^Hit Time\b/.test(c.quote||''))return true;const key=[c.cardFormId,c.before,c.after].join('|');if(seen.has(key))return false;seen.add(key);return true;
+ });
 }
 function timelineVisible(update){return inScope(update)&&(!!update.eventType||displayChanges(update.changes).length>0||(updatePresentation(update).notices||[]).length>0);}
 function relatedCards(update,change){
@@ -498,6 +511,9 @@ function referenceForChange(change,rows){
   'Rascals|Boy Damage':['component_stats','Rascal Boy','Damage'],
   'Rascals|Rascal Boy Damage':['component_stats','Rascal Boy','Damage'],
   'Rascals|Rascal Girl Damage':['component_stats','Rascal Girl','Damage'],
+  'Elixir Golem|Elixir Golemite Hitpoints':['component_stats','Elixir Golemite','Hitpoints'],
+  'Elixir Golem|Elixir Blob Hitpoints':['component_stats','Elixir Blob','Hitpoints'],
+  'Electro Giant|Reflection Tower Damage':['main','Card','Reflected Tower Damage'],
   'Phoenix|Egg Hitpoints':['component_stats','Phoenix Egg','Hitpoints'],
   'Phoenix|Egg Hit Points':['component_stats','Phoenix Egg','Hitpoints'],
   'Goblin Barrel|Decoy Goblin Damage':['component_stats','Decoy Goblin','Damage'],
