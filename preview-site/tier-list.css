@@ -883,13 +883,13 @@ kbd {
   background: linear-gradient(100deg, var(--mono-row-start), var(--mono-row-end));
 }
 #tier-editor[data-mode="chaos"] .tier-rank-row.is-monochrome-light {
-  --mono-row-start: #969696;
-  --mono-row-end: #777777;
-  --mono-grade-start: #969696;
-  --mono-grade-end: #858585;
-  --mono-border: #838383;
-  --mono-text: #050505;
-  --mono-description: #050505;
+  --mono-row-start: #787878;
+  --mono-row-end: #505050;
+  --mono-grade-start: #787878;
+  --mono-grade-end: #505050;
+  --mono-border: #686868;
+  --mono-text: #ffffff;
+  --mono-description: #ffffff;
   --mono-outline: #595959;
   --mono-outline-fill: #56565618;
   --mono-active: #353535;
@@ -908,6 +908,9 @@ kbd {
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-card-caption { color: var(--mono-text); }
 #tier-editor[data-mode="chaos"] .is-monochrome-light .tier-lane-label {
   color: var(--mono-text);
+}
+#tier-editor[data-mode="chaos"] .is-monochrome-light :is(.tier-rank-letter, .tier-rank-description, .tier-lane-description, .tier-card-caption, .tier-lane-label) {
+  text-shadow: 0 1px 2px #171717bb;
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-lane { border-color: var(--mono-border); }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline {
