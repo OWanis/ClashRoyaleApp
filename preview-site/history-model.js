@@ -231,7 +231,7 @@ function verifiedUpdate(update){
  if(update.id===JULY_2024)update={...update,effectiveDateKnown:true,effectiveDateBasis:'RoyaleAPI final report: These will go live on 2024-07-02 Tuesday, around 8-9am UTC.',dateVerification:{sourceUrl:JULY_SOURCE},changes:update.changes.map(july2024Change)};
  const proofs=root.HISTORY_VERIFICATIONS?.changes||{};
  const extra=juneSupplement(update)||novemberSupplement(update);if(extra&&!update.changes.some(c=>c.id===extra.id))update={...update,changes:[...update.changes,extra]};
- return {...update,changes:update.changes.map(c=>{
+ return combatReviewedUpdate({...update,changes:update.changes.map(c=>{
   if(update.id==='80fa387d-c2eb-530a-a766-f1fcdb675eda'&&update.effectiveDate==='2022-12-22'&&update.sourceUrl==='https://royaleapi.com/blog/season43'&&c.cardName==='Mighty Miner')c={...c,cardSource:{label:'22 Dec 2022 emergency · documented in S43 preview',url:update.sourceUrl}};
   if((update.id==='8d353b91-7619-5f5e-9d1c-fd83be53fa1d'&&c.cardName==='Barbarian Hut')||(update.id==='fd6b2a80-dd1d-5906-9213-1fbe80a72b1c'&&c.cardName==='Rage')||(update.id==='09a06b2b-1ba6-5f25-b791-adcd9f00a59c'&&c.cardName==='Goblin Hut'))c={...c,cardLayout:'wide',...(c.cardName==='Rage'?{compactRelated:true}:{})};
   if(update.id==='d213d8e9-d8ff-543d-b11d-7763b5302892'){
@@ -260,7 +260,14 @@ function verifiedUpdate(update){
   const proof=proofs[c.id];
   if(!proof||proof.level!==11||proof.effectiveDate!==update.effectiveDate||proof.cardFormId!==c.cardFormId||proof.stat!==c.stat||proof.before!==c.before||proof.after!==c.after)return c;
   return {...c,levelReference:11,levelVerification:proof};
- })};
+ })});
+}
+function combatReviewedUpdate(update){
+ const review=root.HISTORY_COMBAT_REVIEW_DATA?.updates?.[update.id];if(!review||update.combatReview===root.HISTORY_COMBAT_REVIEW_DATA.version)return update;
+ if(update.effectiveDate!==review.expectedDate||update.sourceUrl!==review.expectedSource)return update;
+ const changes=update.changes.map(c=>{const row=review.changes?.find(r=>r.id===c.id);if(!row||[c.cardFormId,c.stat,c.before,c.after,c.unit].some((v,i)=>v!==row.expected[i]))return c;return {...c,...row.patch};});
+ for(const addition of review.additions||[]){const input=update.changes.find(c=>c.id===addition.from);if(!input||[input.cardFormId,input.stat,input.before,input.after,input.unit].some((v,i)=>v!==addition.expected[i]))continue;const source=changes.find(c=>c.id===addition.from);if(source&&!changes.some(c=>c.id===addition.patch.id))changes.push({...source,...addition.patch});}
+ return {...update,...review.metadata,changes,combatReview:root.HISTORY_COMBAT_REVIEW_DATA.version};
 }
 function seasonReviewedUpdate(update){
  const review=root.HISTORY_SEASON_REVIEWS?.updates?.[update.id];
@@ -282,7 +289,7 @@ function seasonReviewedUpdate(update){
 }
 function snapshotPatches(update,templates){
  const groups=new Map(),data=root.HISTORY_VERIFICATIONS;
- for(const o of [...(data?.observations||[]),...(root.HISTORY_COMBAT_DATA?.baselines||[])]){
+ for(const o of [...(data?.observations||[]),...(root.HISTORY_COMBAT_DATA?.baselines||[]),...(root.HISTORY_COMBAT_REVIEW_DATA?.baselines||[])]){
   // Same-day snapshots cannot establish what was true before the selected patch.
   if(o.level!==11||o.date<HISTORY_START||o.date>=update.effectiveDate)continue;
   if(!groups.has(o.date))groups.set(o.date,{id:'snapshot-'+o.date,effectiveDate:o.date,effectiveDateKnown:true,referenceSnapshot:true,level:11,changes:[]});
@@ -497,8 +504,11 @@ function changeKind(change){
 }
 function referenceForChange(change,rows){
  const kind=changeKind(change),key=change.comparisonKey||change.stat;
+ if(change.cardName==='Poison'&&/^Full Cast (?:Crown Tower )?Damage$/.test(key)){const cast=rows.filter(r=>r.form.id===change.cardFormId&&r.field===key);return cast.length===1?cast[0]:null;}
  if(change.componentReference){const {context,field}=change.componentReference;const match=rows.filter(r=>r.form.id===change.cardFormId&&r.kind===kind&&r.panelKind!=='main'&&r.context===context&&r.field===field&&!r.aggregate);return match.length===1?match[0]:null;}
  const candidates=rows.filter(r=>r.form.id===change.cardFormId&&r.kind===kind&&!r.aggregate);
+ if(change.cardName==='Mighty Miner'&&change.stat==='Base Damage'){const minimum=candidates.filter(r=>r.field==='Damage'&&r.label.includes('minimum'));if(minimum.length===1)return minimum[0];}
+ const binding=(root.HISTORY_COMBAT_REVIEW_DATA?.bindings?.[change.cardName+'|'+change.stat]||root.HISTORY_COMBAT_REVIEW_DATA?.bindings?.[change.cardName+'|'+key]);if(binding){const bound=rows.filter(r=>r.form.id===change.cardFormId&&r.kind===kind&&r.panelKind===binding[0]&&r.context===binding[1]&&r.field===binding[2]);const single=bound.filter(r=>!r.aggregate);if(single.length===1)return single[0];if(bound.length===1)return bound[0];}
  if(change.cardName==='Ice Wizard'&&change.formType==='hero'&&change.stat==='Freeze Damage'){const freeze=candidates.filter(r=>r.panelKind==='ability'&&r.context==='Frosty Fella'&&r.field==='Area Damage');if(freeze.length===1)return freeze[0];}
  if(change.cardName==='Goblinstein'&&change.stat==='Monster Hitpoints'){const monster=candidates.filter(r=>r.panelKind==='component_stats'&&r.context==='Monster'&&r.field==='Hitpoints');return monster.length===1?monster[0]:null;}
  // Resolve published component names by identity, never by matching numeric values.
@@ -632,30 +642,48 @@ function timelineGroups(items,mode,allItems=items){
 }
 
 
+function combatFieldKind(stat){
+ if(/target|\btype\b/i.test(stat))return 'both';
+ if(/hitpoints|hit points|health|\bHP\b/i.test(stat))return 'hp';
+ if(/damage/i.test(stat)&&!/radius|knockback|range|cooldown|duration|interval|increase time|reduction|multiplier.*projectile/i.test(stat))return 'damage';
+ return null;
+}
+function invalidatesRow(change,row,source){
+ const kind=combatFieldKind(change.stat);if(!kind)return false;if(kind==='both')return true;if(kind!==row.kind)return false;
+ if(source)return row.id===source.id;
+ if(kind==='hp')return /shield/i.test(change.stat)?/shield/i.test(row.field):!/shield/i.test(row.field);
+ return true;
+}
 // A dated balance observation can anchor a recorded stat. No current value is a fallback.
 function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.updates||[]),...(root.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[])]){
  if(update.effectiveDateKnown===false)return [];
  const states=new Map();
  const patches=[...history.map(verifiedUpdate),...snapshotPatches(update,templates)].filter(u=>inScope(u)&&u.effectiveDate<=update.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||Number(!!a.referenceSnapshot)-Number(!!b.referenceSnapshot)||a.id.localeCompare(b.id));
- const sameDay=new Map();for(const p of patches.filter(p=>!p.referenceSnapshot))for(const c of p.changes){if(!/damage|hitpoints|health|shield|target|type/i.test(c.stat))continue;const key=p.effectiveDate+'|'+c.cardFormId;if(!sameDay.has(key))sameDay.set(key,new Set());sameDay.get(key).add(p.id);}
+ const sameDay=new Map();for(const p of patches.filter(p=>!p.referenceSnapshot))for(const c of p.changes){if(!combatFieldKind(c.stat))continue;const key=p.effectiveDate+'|'+c.cardFormId;if(!sameDay.has(key))sameDay.set(key,new Set());sameDay.get(key).add(p.id);}
  for(const patch of patches){
-  // A base-stat edit may also affect its forms. Drop stale sibling anchors unless
-  // this same patch explicitly supplies their new values.
-  for(const change of patch.changes){if(change.formType!=='base'||!coreStat(change))continue;const base=templates.find(r=>r.form.id===change.cardFormId);if(!base)continue;for(const [id,row] of states)if(row.card===base.card&&row.form.id!==change.cardFormId&&row.panelKind==='main'&&row.kind===coreStat(change))states.delete(id);}
-  for(const change of patch.changes){
+  // Preserve a shared value only with an explicit form relationship and a dated,
+  // matching before value. Different Evolution bonuses still require their own edit.
+  const inherited=[];
+  for(const change of patch.changes){const kind=coreStat(change);if(change.formType!=='base'||!kind)continue;const base=templates.find(r=>r.form.id===change.cardFormId),source=referenceForChange(change,templates);if(!base)continue;const affected=affectedForms(patch,change,templates,history),reliable=patch.effectiveDateKnown!==false&&(change.levelReference??patch.level)===11&&Number.isFinite(change.before)&&Number.isFinite(change.after)&&change.reviewStatus!=='preview'&&!change.excludedFromCombat;
+   for(const [id,row] of states)if(row.card===base.card&&row.form.id!==change.cardFormId&&row.panelKind==='main'&&row.kind===kind&&(kind!=='hp'||row.field==='Hitpoints')){const explicit=patch.changes.some(c=>c.cardFormId===row.form.id&&combatFieldKind(c.stat)===kind&&(kind!=='hp'||!/shield/i.test(c.stat)));if(reliable&&source&&row.field===source.field&&row.value===change.before&&affected.includes(row.form.id)&&!explicit)inherited.push([id,{...row,value:change.after,beforeValue:patch.id===update.id?change.before:change.after,historical:true,referenceDate:patch.effectiveDate,referenceSource:change.sourceUrl||patch.sourceUrl,sharedBaseChangeId:change.id,raw:String(change.after)}]);states.delete(id);}
+  }
+  for(const inputChange of patch.changes){
+   if(inputChange.cardName==='Cannon Cart'&&/^(?:Combined )?Hitpoints$/.test(inputChange.stat))for(const [id,row] of states)if(row.form.id===inputChange.cardFormId&&row.kind==='hp')states.delete(id);
+   const change=inputChange.cardName==='Poison'&&inputChange.unit==='dps'?{...inputChange,stat:/Crown Tower/i.test(inputChange.stat)?'Full Cast Crown Tower Damage':'Full Cast Damage',unit:'damage',before:inputChange.before*8,after:inputChange.after*8}:inputChange;
    const matching=templates.filter(r=>r.form.id===change.cardFormId&&!r.aggregate);
-   const source=patch.referenceSnapshot?templates.find(r=>r.id===change.referenceId&&r.form.id===change.cardFormId&&r.field===change.stat):referenceForChange(change,templates),level=change.levelReference??patch.level;
+   const source=patch.referenceSnapshot?templates.find(r=>r.id===change.referenceId&&r.form.id===change.cardFormId&&r.field===change.stat):referenceForChange({...change,damageScope:null},templates),level=change.levelReference??patch.level;
    if((sameDay.get(patch.effectiveDate+'|'+change.cardFormId)?.size||0)>1){for(const row of matching)states.delete(row.id);continue;}
-   if(!source||!Number.isFinite(change.after)||level!==11||patch.effectiveDateKnown===false){
+   if(!source||!Number.isFinite(change.after)||level!==11||patch.effectiveDateKnown===false||change.effectiveDateKnown===false||change.reviewStatus==='preview'||change.excludedFromCombat){
     // Unknown-level, uncertain-date or unparsed combat edits invalidate earlier anchors.
-    if(/damage|hitpoints|health|shield|target|type/i.test(change.stat))for(const row of matching)states.delete(row.id);
+    for(const row of matching)if(invalidatesRow(change,row,source))states.delete(row.id);
     continue;
    }
    const before=patch.id===update.id?change.before:change.after;
    states.set(source.id,{...source,value:change.after,beforeValue:before,historical:true,referenceDate:patch.effectiveDate,referenceSource:change.referenceSource||patch.sourceUrl,raw:String(change.after)});
   }
+  for(const [id,row] of inherited)if(!states.has(id))states.set(id,row);
  }
- for(const patch of patches.filter(p=>p.effectiveDate===update.effectiveDate&&p.id!==update.id))for(const change of patch.changes){if(/damage|hitpoints|health|shield|target|type/i.test(change.stat))for(const [id,row] of states)if(row.form.id===change.cardFormId)states.delete(id);}
+ for(const patch of patches.filter(p=>p.effectiveDate===update.effectiveDate&&p.id!==update.id))for(const change of patch.changes){if(combatFieldKind(change.stat))for(const [id,row] of states)if(row.form.id===change.cardFormId&&invalidatesRow(change,row,null))states.delete(id);}
  return [...states.values()];
 }
 

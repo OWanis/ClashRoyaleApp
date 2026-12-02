@@ -11,14 +11,14 @@ function statement(update,change){
 function timingPair(update,change){
  const p=root.HistoryModel.changePresentation(update,change),a=Number(change.before),b=Number(change.after);
  if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||change.before===null||change.after===null)return null;
- const interval=change.unit==='seconds',frequency=change.unit==='hits per second',production=interval&&/production (?:speed|time|interval)/i.test(p.label);
- if((!interval&&!frequency)||(!production&&!/(?:hit|attack)\s*(?:time|speed|frequency|interval)/i.test(p.label)))return null;
- const timeLabel=production?p.label:p.label.replace(/Hit Speed|Hit Frequency|Attack Speed|Attack Interval|Attack Time/ig,'Hit Time'),speedLabel=production?'Production Rate':timeLabel.replace(/Hit Time/ig,'Hit Speed'),rateUnit=production?'elixir/sec':'hits/sec';
+ const interval=change.unit==='seconds',frequency=change.unit==='hits per second',production=interval&&/production (?:speed|time|interval)/i.test(p.label),spawn=/spawn.*(?:speed|time|interval)/i.test(p.label),strike=/strike interval/i.test(p.label);
+ if((!interval&&!frequency)||(!production&&!spawn&&!strike&&!/(?:hit|attack)\s*(?:time|speed|frequency|interval)/i.test(p.label)))return null;
+ const timeLabel=production?p.label:spawn?p.label.replace(/Spawn Speed/i,'Spawn Time'):strike?'Strike Interval':p.label.replace(/Hit Speed|Hit Frequency|Attack Speed|Attack Interval|Attack Time/ig,'Hit Time'),speedLabel=production?'Production Rate':spawn?'Spawn Rate':strike?'Hit Speed':timeLabel.replace(/Hit Time/ig,'Hit Speed'),rateUnit=production?'elixir/sec':spawn?'spawns/sec':'hits/sec';
  const ta=interval?a:a?1/a:null,tb=interval?b:b?1/b:null,fa=frequency?a:a?1/a:null,fb=frequency?b:b?1/b:null;
- return {kind:production?'production':'attack',time:{label:timeLabel,before:ta===null?'Never':rounded(ta)+' s',after:tb===null?'Never':rounded(tb)+' s',percent:interval?p.percent:percent(ta,tb)},speed:{label:production?'Production Rate':p.rate?.unit==='hits/sec'?p.rate.label:speedLabel,before:fa===null?'Instant':rounded(fa)+' '+rateUnit,after:fb===null?'Instant':rounded(fb)+' '+rateUnit,percent:interval&&p.rate?.unit===rateUnit?p.rate.percent:percent(fa,fb)}};
+ return {kind:production?'production':spawn?'spawn':strike?'strike':'attack',time:{label:timeLabel,before:ta===null?'Never':rounded(ta)+' s',after:tb===null?'Never':rounded(tb)+' s',percent:interval?p.percent:percent(ta,tb)},speed:{label:production?'Production Rate':spawn?'Spawn Rate':p.rate?.unit==='hits/sec'?p.rate.label:speedLabel,before:fa===null?'Instant':rounded(fa)+' '+rateUnit,after:fb===null?'Instant':rounded(fb)+' '+rateUnit,percent:interval&&p.rate?.unit===rateUnit?p.rate.percent:percent(fa,fb)}};
 }
 const isFirstHit=change=>/first.*(?:hit|attack)/i.test(change.stat);
-function timing(update,change){return isFirstHit(change)?null:timingPair(update,change);}
+function timing(update,change){return isFirstHit(change)||/first.*spawn|initial.*spawn|death.*spawn|spawn.*death/i.test(change.stat)?null:timingPair(update,change);}
 function firstHit(update,change){
  if(!isFirstHit(change))return null;
  const p=root.HistoryModel.changePresentation(update,change),pair=timingPair(update,change),label=p.label.replace(/First (?:Hit(?: (?:Speed|Delay|Time))?|Attack)/ig,'First Hit Time');
@@ -26,21 +26,63 @@ function firstHit(update,change){
  const delay=value=>{const match=String(value).match(/^1\/(\d+(?:\.\d+)?)(?:\s*sec(?:\s*[-⁻][1¹])?)?$/);return match?match[1]+' s':clean(value);};
  return {...p,label,before:delay(p.before),after:delay(p.after),rate:null};
 }
+function referenceTemplates(rows,cards){
+ const result=rows.map(r=>{if(r.card.name==='Void'&&r.aggregate){const single=rows.find(a=>sameBody(a,r)&&a.field===r.field&&!a.aggregate),n=single?r.value/single.value:0;if(n===2||n===3)return {...r,...voidSequence(single,n)};}if(r.card.name==='Arrows'&&r.aggregate&&r.scope==='cast')return {...r,spellTicks:3};if(r.aggregate&&['volley','direct','sequence'].includes(r.scope)&&!r.unverified){const single=rows.find(a=>sameBody(a,r)&&a.field===r.field&&!a.aggregate),n=single?r.value/single.value:0;if(Number.isInteger(n)&&n>1&&n<=10)return {...r,attackParts:n};}return r;}),poison=cards.find(c=>c.name==='Poison');
+ if(poison)for(const form of poison.forms){const observation=poison.observations.find(o=>o.cardFormId===form.id&&o.displayedLevel===11);if(!observation)continue;const fields=observation.fieldsDisplayed,duration=parseFloat(fields.Duration);if(!Number.isFinite(duration)||duration<=0)continue;
+  for(const [rawField,field,towerDamage] of [['Damage/Sec','Full Cast Damage',false],['Crown Tower Damage/Sec','Full Cast Crown Tower Damage',true]]){const damage=Number(fields[rawField]);if(!(damage>0))continue;result.push({id:form.id+':'+field,card:poison,form,observation,context:'Card',panelKind:'main',field,label:field,raw:String(damage*duration),value:damage*duration,kind:'damage',scope:'cast',aggregate:true,spellTicks:duration,fields,targets:'Air & Ground',towerDamage,conditional:true,mechanicNote:'Full Poison duration on the same target.',formula:damage+' × '+duration,sourceImageHash:null,image:poison.assets.find(a=>a.cardFormId===form.id)?.data});}
+ }
+ for(const profile of root.HISTORY_COMBAT_REVIEW_DATA?.profiles||[]){const card=cards.find(c=>c.name===profile.cardName),form=card?.forms.find(f=>f.id===profile.formId),observation=card?.observations.find(o=>o.cardFormId===form?.id&&o.displayedLevel===11);if(!observation||result.some(r=>r.form.id===form.id&&r.panelKind===profile.panelKind&&r.context===profile.context&&r.field===profile.field))continue;result.push({...profile,id:form.id+':historical:'+profile.context+':'+profile.field,card,form,observation,value:0,raw:'',label:profile.field,scope:profile.scope||'single',aggregate:!!profile.aggregate,historicalOnly:true,conditional:true,fields:{Targets:profile.targets},image:card.assets.find(a=>a.cardFormId===form.id)?.data});}
+ return result;
+}
+const sameBody=(a,b)=>a.form.id===b.form.id&&a.panelKind===b.panelKind&&a.context===b.context;
+function layerRow(row,templates){
+ if(row.kind!=='hp')return row;
+ const shield=templates.find(r=>sameBody(r,row)&&/^Shield Hitpoints$/i.test(r.field));
+ if(!shield)return row;if(Object.keys(row.fields||{}).some(k=>/damage reduction/i.test(k)))return {...row,protected:true};
+ if(row.field==='Hitpoints')return {...row,protected:false,layer:'body',conditional:true,label:'Hitpoints · without shield'};
+ if(row.field==='Shield Hitpoints')return {...row,shield:false,protected:false,layer:'shield',label:'Shield Hitpoints'};
+ return row;
+}
+function layeredRows(rows,templates){
+ const result=rows.map(r=>layerRow(r,templates));
+ for(const body of result.filter(r=>r.layer==='body')){const shield=result.find(r=>sameBody(r,body)&&r.layer==='shield');if(!shield)continue;result.push({...body,id:body.id+':with-shield',field:'Hitpoints + Shield',label:'Hitpoints + Shield',layer:'combined',value:body.value+shield.value,beforeValue:(body.beforeValue??body.value)+(shield.beforeValue??shield.value),phaseBreaksAttack:body.context==='Cart stages',hpLayers:{before:[shield.beforeValue??shield.value,body.beforeValue??body.value],after:[shield.value,body.value]},conditional:true,mechanicNote:'Shield damage does not overflow into body HP.'});}
+ return result;
+}
+function damageChange(change){
+ if(change.cardName==='Poison'&&change.unit==='dps'&&/Damage per Second/i.test(change.stat))return {...change,stat:/Crown Tower/i.test(change.stat)?'Full Cast Crown Tower Damage':'Full Cast Damage',unit:'damage',before:change.before*8,after:change.after*8,comparisonKey:/Crown Tower/i.test(change.stat)?'Full Cast Crown Tower Damage':'Full Cast Damage'};
+ return change;
+}
+function hitsAgainst(hp,damage,endpoint,hpValue,damageValue){
+ const ticks=damage.spellTicks||damage.strikeCount||damage.attackParts||1,perHit=damageValue/ticks,layers=hp.hpLayers?.[endpoint];
+ const count=layers?layers.reduce((n,value)=>n+Math.ceil(value/perHit),0):Math.ceil(hpValue/perHit);
+ if(damage.attackParts&&hp.phaseBreaksAttack)return Math.min(4,layers.reduce((n,value)=>n+Math.ceil(Math.ceil(value/perHit)/ticks),0));
+ return damage.attackParts?Math.min(4,Math.ceil(count/ticks)):ticks>1?(count<=ticks?1:4):Math.min(4,count);
+}
+function hasMusketeerSquad(row,date){return !!date&&row.kind==='damage'&&row.panelKind==='main'&&(root.SHARED_UNITS_DATA?.relations||[]).some(r=>r.targetFormId===row.form.id&&(!r.until||date<r.until)&&Object.values(r.fields).includes(row.field)&&root.HISTORY_COMBAT_DATA?.troopLabels?.[r.hostFormId]?.singular==='Musketeer');}
 function squadSize(row){
  const parent=row.card?.forms?.find(f=>f.formType==='base')?.id,count=root.HISTORY_COMBAT_DATA?.squads?.[parent];
- if(!count||row.kind!=='damage'||row.panelKind!=='main'||row.aggregate||!/^(Damage|Ranged Damage|Area Damage|Melee Damage)$/.test(row.field))return 1;
+ if(row.musketeerSquad&&!row.aggregate)return 3;
+ if(row.kind==='damage'&&row.panelKind==='main'&&!row.aggregate&&row.sharedMembers?.some(m=>m.card.name==='Three Musketeers'))return 3;
+ if(!count||row.kind!=='damage'||row.panelKind!=='main'||row.aggregate||!/^(Damage|Ranged Damage|Area Damage|Melee Damage|Power Shot Damage)$/.test(row.field))return 1;
  if(row.card.name==='Skeletons'&&row.form.formType==='evolution')return 1;
- return Number(row.fields?.Count)===count?count:1;
+ return row.card.name==='Three Musketeers'||Number(row.fields?.Count)===count?count:1;
 }
 function squadRow(row,count=squadSize(row)){
- return {...row,id:row.id+':squad-'+count,value:row.value*count,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*count}:{}),aggregate:true,scope:'squad',groupSize:count,label:row.field+' · '+count+'-unit volley',conditional:true,mechanicNote:count===2?'Both troops must hit the same target.':'All '+count+' troops must hit the same target.'};
+ return {...row,id:row.id+':squad-'+count,value:row.value*count,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*count}:{}),aggregate:true,scope:'squad',groupSize:count,attackParts:count,label:row.field+' · '+count+'-unit volley',conditional:true,mechanicNote:count===2?'Both troops must hit the same target.':'All '+count+' troops must hit the same target.'};
 }
-function troopLabels(row,date){const parent=row.card?.forms?.find(f=>f.formType==='base')?.id,label=root.HISTORY_COMBAT_DATA?.troopLabels?.[parent];if(!label)return null;return label.since&&date>=label.since?{singular:label.afterSingular,plural:label.afterPlural}:label;}
-function expandRows(rows,date){return rows.flatMap(row=>{const labels=troopLabels(row,date),unit=labels?{...row,troopLabel:labels.singular,label:row.label+' · one '+labels.singular}:row;if(squadSize(row)>1){const group=squadRow(row);if(labels)group.label=row.field+' · all '+group.groupSize+' '+labels.plural;return [unit,group];}return [unit];});}
+function troopLabels(row,date){if(row.musketeerSquad||row.sharedMembers?.some(m=>m.card.name==='Three Musketeers'))return {singular:'Musketeer',plural:'Musketeers'};const parent=row.card?.forms?.find(f=>f.formType==='base')?.id,label=root.HISTORY_COMBAT_DATA?.troopLabels?.[parent];if(!label)return null;return label.since&&date>=label.since?{singular:label.afterSingular,plural:label.afterPlural}:label;}
+function voidSequence(row,n){return {...row,id:row.id+':strikes-'+n,value:row.value*n,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*n}:{}),strikeCount:n,scope:'cast',aggregate:true,label:row.label.replace(/ · 1 hit\b/,' · '+n+' strikes / cast'),formula:row.value+' × '+n+' = '+row.value*n};}
+function fullAttack(row,templates){
+ if(row.kind!=='damage'||row.aggregate||['Void','Arrows','Poison'].includes(row.card.name))return null;
+ const single=templates.find(r=>r.id===row.id),total=templates.find(r=>sameBody(r,row)&&r.field===row.field&&r.aggregate&&!r.unverified&&['volley','direct','sequence'].includes(r.scope));
+ if(!single||!total)return null;const n=total.value/single.value;if(!Number.isInteger(n)||n<2||n>10)return null;
+ return {...row,id:total.id,value:row.value*n,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*n}:{}),aggregate:true,scope:total.scope,attackParts:n,label:total.label,conditional:true,mechanicNote:total.mechanicNote,profileLabel:total.label.split(' · ').slice(1).join(' · ')};
+}
+function expandRows(rows,date,templates=rows){return rows.flatMap(input=>{const row={...input,musketeerSquad:hasMusketeerSquad(input,date)},labels=troopLabels(row,date),unit=labels?{...row,troopLabel:labels.singular,label:row.label+' · one '+labels.singular}:row,full=fullAttack(unit,templates),variants=[unit];if(row.card.name==='Void'&&row.kind==='damage'&&!row.aggregate)for(const n of [2,3]){const v=voidSequence(unit,n);if(!rows.some(r=>r.id===v.id))variants.push(v);}if(full&&!rows.some(r=>r.id===full.id))variants.push(full);if(squadSize(row)>1){const group=squadRow(row);if(labels)group.label=row.field+' · all '+group.groupSize+' '+labels.plural;variants.push(group);}return variants;});}
 function sourceFor(change,templates){
- const model=root.HistoryModel,kind=change.unit==='damage'?'damage':['hp','hitpoints'].includes(change.unit)?'hp':null;if(!kind)return null;
+ const model=root.HistoryModel,kind=damageChange(change).unit==='damage'?'damage':['hp','hitpoints'].includes(change.unit)?'hp':null;if(!kind)return null;
  const tier=/^(1|2[–-]4|5\+) Target (Crown Tower )?Damage$/.exec(change.stat),voidKey=change.cardName==='Void'&&tier?(tier[2]?'Crown Tower: ':'Damage: ')+(tier[1]==='1'?'1 Target':tier[1].startsWith('2')?'2 - 4 Targets':'5+ Targets'):null;
- const ordinary={...change,...(voidKey?{comparisonKey:voidKey}:{}),damageScope:null};
+ const ordinary={...damageChange(change),...(voidKey?{comparisonKey:voidKey}:{}),damageScope:null};
  let row=model.referenceForChange(ordinary,templates);
  if(change.componentReference){const {context,field}=change.componentReference;row=templates.find(r=>r.form.id===change.cardFormId&&r.kind===kind&&r.panelKind!=='main'&&r.context===context&&r.field===field&&!r.aggregate);}
  if(!row)return null;
@@ -51,16 +93,18 @@ function sourceFor(change,templates){
   if(totals.length===1)row=totals[0];
   return {...row,scope:'cast',conditional:true,mechanicNote:'Full listed cast / explosion damage must connect. This is not a single projectile.'};
  }
- return row;
+ return row.card.name==='Poison'?{...row,spellTicks:8,scope:'cast',aggregate:true}:row;
 }
 function safeLayer(row){return !!row&&(row.shield||row.protected||row.unverified||root.HISTORY_COMBAT_DATA?.protectedFormIds?.includes(row.form.id));}
-function airborne(row){if((/ground/i.test(row.context)||row.card.name==='Spirit Empress'&&row.panelKind==='deployment_variant_stats')&&row.panelKind!=='main')return false;return root.HISTORY_COMBAT_DATA?.airFormIds?.includes(row.form.id)||/^(Bats?|Lava Pups?)$/i.test(row.context);}
+function airborne(row){if((/ground/i.test(row.context)||row.card.name==='Spirit Empress'&&row.panelKind==='deployment_variant_stats')&&row.panelKind!=='main')return false;return row.card.name==='Phoenix'||root.HISTORY_COMBAT_DATA?.airFormIds?.includes(row.form.id)||/^(Bats?|Lava Pups?)$/i.test(row.context);}
 function eligibility(d,h){
  const blocked=root.OneShot.targetEligibility(d,h);if(blocked)return blocked;
  if(d.targets==='Ground'&&airborne(h))return 'Ground-only damage cannot hit this flying troop.';
  return null;
 }
 function attackWindow(row){
+ if(/pulse|shockwave/i.test(row.field))return {max:1,unit:'pulse'};
+ if(row.singleUse||row.context==='Spear Attack')return {max:1,unit:'impact'};
  const spell=row.card?.cardType==='spell'&&row.panelKind==='main';
  if(spell&&row.card.name==='Void'&&!row.aggregate)return {max:3,unit:'strike',context:'one cast'};
  if(spell&&row.card.name==='Arrows'&&!row.aggregate)return {max:3,unit:'wave',context:'one cast'};
@@ -70,7 +114,7 @@ function attackWindow(row){
  if(root.SHARED_UNITS_DATA?.singleUseFormIds?.includes((root.SharedUnits?.physicalForm(row)||row.form.id)))return {max:1,unit:'hit'};
  // A summoned unit with an attack interval can attack repeatedly; an activated effect cannot be re-cast here.
  if(row.panelKind==='ability'&&!row.fields?.['Hit Speed'])return {max:1,unit:'ability use'};
- return {max:3,unit:row.scope==='squad'?'volley':row.scope==='cast'?'cast':'hit'};
+ return {max:3,unit:row.scope==='squad'||row.attackParts?'volley':row.scope==='cast'?'cast':/one bolt/i.test(row.label)?'bolt':/one pellet/i.test(row.label)?'pellet':'hit'};
 }
 function comparableAttack(row){return row.kind==='damage'&&!row.unverified&&!/minimum|maximum/i.test(row.label||'');}
 const boundedHits=(hp,damage)=>Math.min(4,Math.ceil(hp/damage));
@@ -78,7 +122,7 @@ function hitPair(hpBefore,hpAfter,damageBefore,damageAfter){
  if(![hpBefore,hpAfter,damageBefore,damageAfter].every(n=>Number.isFinite(n)&&n>0))return null;
  return {beforeHits:boundedHits(hpBefore,damageBefore),afterHits:boundedHits(hpAfter,damageAfter)};
 }
-function facts(update,change){return (root.HISTORY_COMBAT_DATA?.interactions||[]).filter(f=>f.updateId===update.id&&f.changeIds.includes(change.id));}
+function facts(update,change){return [...(root.HISTORY_COMBAT_DATA?.interactions||[]),...(root.HISTORY_COMBAT_REVIEW_DATA?.interactions||[])].filter(f=>f.updateId===update.id&&f.changeIds.includes(change.id));}
 function rankSummary(change,source,rows,affectedIds){
  const pool=rows.filter(r=>r.kind===source.kind&&r.observation.displayedLevel===11&&!r.unverified&&!(source.kind==='damage'&&!!r.towerDamage!==!!source.towerDamage)).filter(r=>r.id!==source.id&&!(affectedIds.includes(r.form.id)&&r.panelKind===source.panelKind&&r.field===source.field&&r.scope===source.scope));
  if(!pool.length)return null;
@@ -91,14 +135,18 @@ function rankSummary(change,source,rows,affectedIds){
 }
 // The August2025 rework explicitly changed Furnace from a building to a troop.
 // Project this known old identity without mutating the current catalog card.
-function datedIdentity(row,date){return row&&row.card.name==='Furnace'&&date<'2025-08-04'&&row.panelKind==='main'?{...row,card:{...row.card,cardType:'building'},identityEvidence:{sourceUrl:'https://royaleapi.com/blog/furnace-rework-2025-august',quote:'Unlike the Goblin Hut, Furnace isn’t turning into a reactive building, it’s becoming a troop!'}}:row;}
+function datedIdentity(row,date){if(row?.card.name==='Cannon Cart'&&row.context==='Cart stages'&&row.layer==='body')return {...row,card:{...row.card,cardType:'building'}};return row&&row.card.name==='Furnace'&&date<'2025-08-04'&&row.panelKind==='main'?{...row,card:{...row.card,cardType:'building'},identityEvidence:{sourceUrl:'https://royaleapi.com/blog/furnace-rework-2025-august',quote:'Unlike the Goblin Hut, Furnace isn’t turning into a reactive building, it’s becoming a troop!'}}:row;}
 function reports(input,referenceRows,templates=referenceRows){
- const update=root.HistoryModel.verifiedUpdate(input),unique=root.SharedUnits?root.SharedUnits.collapse(referenceRows,templates,{date:update.effectiveDate}):referenceRows,rows=expandRows(unique,update.effectiveDate).map(row=>row.historical?datedIdentity(row,update.effectiveDate):row),result=[];
+ referenceRows=referenceRows.filter(r=>!r.historicalOnly||r.historical);
+ const update=root.HistoryModel.verifiedUpdate(input),unique=root.SharedUnits?root.SharedUnits.collapse(referenceRows,templates,{date:update.effectiveDate}):referenceRows,rows=expandRows(layeredRows(unique,templates),update.effectiveDate,templates).map(row=>row.historical?datedIdentity(row,update.effectiveDate):row),result=[];
  for(const original of root.HistoryModel.displayChanges(update.changes)){
-  const documented=facts(update,original),rawSource=datedIdentity(sourceFor(original,templates),update.effectiveDate),resolved=rawSource&&root.SharedUnits?root.SharedUnits.resolve(rawSource,unique,templates,{date:update.effectiveDate}):rawSource,source=datedIdentity(resolved&&['cast','strike'].includes(rawSource.scope)?{...resolved,scope:rawSource.scope,mechanicNote:rawSource.mechanicNote}:resolved,update.effectiveDate),kind=source?.kind;
+  const documented=facts(update,original),rawSource=datedIdentity(sourceFor(original,templates),update.effectiveDate),resolved=rawSource&&root.SharedUnits?root.SharedUnits.resolve(rawSource,unique,templates,{date:update.effectiveDate}):rawSource,source=resolved&&{...layerRow(datedIdentity(['cast','strike'].includes(rawSource.scope)?{...resolved,scope:rawSource.scope,mechanicNote:rawSource.mechanicNote,spellTicks:rawSource.spellTicks}:resolved,update.effectiveDate),templates),musketeerSquad:hasMusketeerSquad(resolved,update.effectiveDate)},kind=source?.kind;
   if(original.reviewStatus==='preview'||original.excludedFromCombat||!Number.isFinite(original.before)||!Number.isFinite(original.after)||(original.levelReference??update.level)!==11){if(documented.length)result.push({id:original.id,change:original,kind:'mechanic',outcomes:[],towers:[],facts:documented,rank:null,affectedFormIds:[original.cardFormId]});continue;}
   if(!source){if(documented.length)result.push({id:original.id,change:original,kind:'mechanic',outcomes:[],towers:[],facts:documented,rank:null,affectedFormIds:[original.cardFormId]});continue;}
-  const labels=troopLabels(source,update.effectiveDate),variants=[{change:original,source,id:original.id,groupSize:1,troopLabel:labels?.singular}];
+  const labels=troopLabels(source,update.effectiveDate),variants=[{change:damageChange(original),source,id:original.id,groupSize:1,troopLabel:labels?.singular}];
+  if(source.card.name==='Void'&&kind==='damage')for(const n of [2,3])variants.push({id:original.id+':strikes-'+n,change:{...original,before:original.before*n,after:original.after*n},source:voidSequence(source,n),groupSize:1,profileLabel:n+' strikes / cast'});
+  if(kind==='hp'&&['body','shield'].includes(source.layer)){const combined=rows.find(r=>sameBody(r,source)&&r.layer==='combined');if(combined)variants.push({id:original.id+':with-shield',change:{...original,before:combined.beforeValue,after:combined.value},source:combined,groupSize:1,profileLabel:'HP + Shield'});}
+  const full=kind==='damage'&&fullAttack(source,templates);if(full)variants.push({id:original.id+':full-attack',change:{...original,before:original.before*full.attackParts,after:original.after*full.attackParts},source:full,groupSize:1,profileLabel:full.profileLabel});
   if(kind==='damage'&&squadSize(source)>1){const n=squadSize(source);variants.push({id:original.id+':squad',change:{...original,before:original.before*n,after:original.after*n},source:squadRow(source,n),groupSize:n,troopLabel:labels?.plural});}
   for(const variant of variants){
    const {change,source}=variant,affectedFormIds=root.HistoryModel.affectedForms(update,original,templates).filter(id=>source.card.forms.some(f=>f.id===id)),outcomes=[],towers=[];let excluded=0;
@@ -107,11 +155,11 @@ function reports(input,referenceRows,templates=referenceRows){
     const d=kind==='damage'?source:row,h=kind==='hp'?source:row;
     if(safeLayer(h)||!comparableAttack(d)||eligibility(d,h)){excluded++;continue;}
     const damageBefore=kind==='damage'?change.before:(row.beforeValue??row.value),damageAfter=kind==='damage'?change.after:row.value,hpBefore=kind==='hp'?change.before:(row.beforeValue??row.value),hpAfter=kind==='hp'?change.after:row.value;
-    const pair=hitPair(hpBefore,hpAfter,damageBefore,damageAfter);if(!pair)continue;
+    const pair=hitPair(hpBefore,hpAfter,damageBefore,damageAfter);if(!pair)continue;pair.beforeHits=hitsAgainst(h,d,'before',hpBefore,damageBefore);pair.afterHits=hitsAgainst(h,d,'after',hpAfter,damageAfter);
     const window=attackWindow(d),limited=window.max===1||!!window.context;if(limited){if(pair.beforeHits>window.max)pair.beforeHits=null;if(pair.afterHits>window.max)pair.afterHits=null;}
     const improves=kind==='hp'?(pair.afterHits??Infinity)>(pair.beforeHits??Infinity):(pair.afterHits??Infinity)<(pair.beforeHits??Infinity);
-    const item={other:row,...pair,window,limited,improves,damageBefore,damageAfter,hpBefore,hpAfter,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:d.mechanicNote||null};
-    if(kind==='hp'&&row.card?.cardType==='tower_troop'&&row.panelKind==='main'&&Math.min(pair.beforeHits,pair.afterHits)<=3)towers.push({...item,connection:documented.find(f=>f.id==='spirits-tower-connection'&&row.card.name==='Tower Princess')||null});
+    const item={other:row,...pair,window,limited,improves,damageBefore,damageAfter,hpBefore,hpAfter,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:[d.mechanicNote,h.mechanicNote].filter(Boolean).join(' ')||null};
+    if(kind==='hp'&&source.layer!=='shield'&&row.card?.cardType==='tower_troop'&&row.panelKind==='main'&&pair.beforeHits!==pair.afterHits&&Math.min(pair.beforeHits,pair.afterHits)<=3)towers.push({...item,connection:documented.find(f=>f.id==='spirits-tower-connection'&&row.card.name==='Tower Princess')||null});
     if(pair.beforeHits!==pair.afterHits)outcomes.push(item);
    }
    const rank=rankSummary(change,source,rows,affectedFormIds);
@@ -124,24 +172,24 @@ function reports(input,referenceRows,templates=referenceRows){
 const singular={Barbarians:'Barbarian',Goblins:'Goblin','Spear Goblins':'Spear Goblin',Minions:'Minion','Minion Horde':'Minion',Skeletons:'Skeleton',Archers:'Archer','Elite Barbarians':'Elite Barbarian',Bats:'Bat',Guards:'Guard','Royal Recruits':'Royal Recruit','Royal Hogs':'Royal Hog','Skeleton Dragons':'Skeleton Dragon',Zappies:'Zappy','Wall Breakers':'Wall Breaker'};
 const formPrefix=row=>row.form.formType==='evolution'?'Evo ':row.form.formType==='hero'?'Hero ':'';
 function unitName(row,{label,groupSize=1}={}){
- const prefix=formPrefix(row);if(groupSize>1)return groupSize+' '+prefix+(label||row.card.name)+' together';if(label)return prefix+label;
+ const prefix=formPrefix(row);if(row.context==='Cart stages')return row.layer==='combined'?'Cannon Cart (both stages)':row.layer==='shield'?'Cannon Cart’s moving cannon':'Cannon Cart’s stationary cannon';if(row.card.name==='Goblinstein'&&row.panelKind==='main')return 'Goblinstein’s Doctor';if(row.layer==='shield')return prefix+row.card.name+'’s shield';if(row.layer==='combined')return prefix+row.card.name+' (HP + shield)';if(row.layer==='body')return 'Unshielded '+prefix+(singular[row.card.name]||row.card.name);if(groupSize>1)return groupSize+' '+prefix+(label||row.card.name)+' together';if(label)return prefix+label;
  if(row.panelKind!=='main'&&row.context!=='Card'){
-  if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return prefix+'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier'};if(named[row.context])return prefix+named[row.context];
+  if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return prefix+'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier','Reborn Phoenix':'Reborn Phoenix',"Lumberjack's Ghost":'Lumberjack’s Ghost','Bush Goblin':'Bush Goblin'};if(named[row.context])return prefix+named[row.context];
   if(/Goblin Brawler|Rascal Boy|Rascal Girl|Golemite|Elixir Blob|Decoy Goblin|Skeleton General|Runner|Cursed Hog|Phoenix Egg/.test(row.context))return prefix+row.context;return prefix+row.card.name+'’s '+row.context;
  }
  return prefix+(singular[row.card.name]||row.card.name);
 }
 function attackName(row,options){
- const name=unitName(row,options),field=row.field;
+ const name=unitName(row,options),field=row.field;if(row.card.name==='Poison')return 'Poison (full duration)';if(row.strikeCount)return row.strikeCount+' Void strikes';
  if(/^Power Shot Damage$/i.test(field))return formPrefix(row)+row.card.name+' Power Shot';
  if(/^(Damage|Ranged Damage|Area Damage|Melee Damage)$/i.test(field))return name;
  if(/^Death Damage$/i.test(field))return name+' Death Damage';
- const effect=field.replace(/\s*(?:Crown Tower )?Damage$/i,'').replace(/^(?:Crown Tower|Reflected Tower)$/i,'');return effect&&effect!==name?name+' '+effect:name;
+ const effect=field.replace(/\s*(?:Crown Tower )?Damage$/i,'').replace(/^(?:Crown Tower|Reflected Tower)$/i,'');return effect&&effect!==name&&!name.endsWith(effect)?name+' '+effect:name;
 }
 function description(report,item){
- const ownOptions={label:report.troopLabel,groupSize:report.groupSize},otherOptions={label:item.other.troopLabel,groupSize:item.other.groupSize||1},attacker=report.kind==='hp'?attackName(item.other,otherOptions):attackName(report.source,ownOptions),target=report.kind==='hp'?unitName(report.source,ownOptions):unitName(item.other,otherOptions),plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows',verb=plural?'defeat':'defeats',n=item.afterHits,unit=item.window.unit;
+ const ownOptions={label:report.troopLabel,groupSize:report.groupSize},otherOptions={label:item.other.troopLabel,groupSize:item.other.groupSize||1},attacker=report.kind==='hp'?attackName(item.other,otherOptions):attackName(report.source,ownOptions),target=report.kind==='hp'?unitName(report.source,ownOptions):unitName(item.other,otherOptions),plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows'||(report.source?.strikeCount||0)>1,verb=(report.kind==='hp'?report.source:item.other).layer==='shield'?(plural?'break':'breaks'):(plural?'defeat':'defeats'),n=item.afterHits,unit=item.window.unit;
  if(n===null||n>3||(Number.isFinite(item.beforeHits)&&n>item.beforeHits)){const count=n===null?item.window.max:Math.min(3,n-1);return target+' now survives '+count+' '+unit+(count===1?'':'s')+' from '+attacker+'.';}
  return attacker+' now '+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
 }
-root.HistoryCombat={clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
+root.HistoryCombat={referenceTemplates,layeredRows,clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
 })(globalThis);
