@@ -184,15 +184,15 @@ test('Season 61 audits every stat with its own percentage, units and Level 11 ev
   ['Tesla','Damage','230','220','-4%'],
   ['Tesla','Hit Time','1.1 s','1.2 s','+9%'],
   ['Wizard','Shield Hitpoints','371','296','-20%'],
-  ['Dagger Duchess','Depleted Hit Speed','0.8 hits/sec','0.741 hits/sec','-7%'],
-  ['Dagger Duchess','Burst Hit Speed','2.86 hits/sec','2.22 hits/sec','-22%']
+  ['Dagger Duchess','Dagger Charge Time','0.8 s','0.9 s','+12.5%'],
+  ['Dagger Duchess','Burst Hit Time','0.35 s','0.45 s','+28.6%']
  ];
  assert.equal(u.changes.length,expected.length);assert.equal(new Set(u.changes.map(c=>c.cardName)).size,8);
  for(const [name,stat,a,b,pct] of expected){
   const c=u.changes.find(c=>c.cardName===name&&c.stat===stat);assert.ok(c,name+' '+stat);
   const d=HistoryModel.changePresentation(u,c);assert.deepEqual([d.before,d.after,d.percent],[a,b,pct],name+' '+stat);
   assert.equal(HistoryModel.level11Values(u,c),true);assert.equal(HistoryModel.changeSymbol(u,c),'↓');
-  assert.equal(c.originalQuote,raw.changes.find(r=>r.id===c.id).quote);assert.match(c.sourceUrl,/season-61-balance-2024-july$/);
+  assert.equal(c.originalQuote,raw.changes.find(r=>r.id===c.id).quote);assert.match(c.sourceUrl,name==='Dagger Duchess'?/supercell.com.*july-balance-changes\/$/:/season-61-balance-2024-july$/);
   if(['hp','damage'].includes(c.unit)){assert.equal(c.levelReference,11);assert.equal(c.levelVerification.level,11);assert.ok(c.levelVerification.sourceUrl);}
  }
  for(const name of ['Goblin Demolisher','Tesla']){

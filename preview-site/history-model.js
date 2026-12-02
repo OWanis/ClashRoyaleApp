@@ -45,8 +45,8 @@ const july2024Rows={
  "Tesla|Damage":{"expected": [230, 220, "damage"], "stat": "Damage", "before": 230, "after": 220, "unit": "damage", "quote": "Damage\n-4%\n230 Hit Points\n220 Hit Points"},
  "Tesla|Hit Speed":{"expected": [1.1, 1.2, "seconds"], "stat": "Hit Time", "before": 1.1, "after": 1.2, "unit": "seconds", "quote": "Hit Speed\n-8%\n0.909 Hits / Second\n0.833 Hits / Second", "percent": "+9%", "rate": {"label": "Hit Speed", "before": "0.909", "after": "0.833", "percent": "-8%", "unit": "hits/sec"}},
  "Wizard|Shield Hitpoints":{"expected": [371, 296, "hp"], "stat": "Shield Hitpoints", "before": 371, "after": 296, "unit": "hp", "quote": "Shield HP\n-20%\n371 Hit Points\n296 Hit Points"},
- "Dagger Duchess|Dagger Charge":{"expected": [0.8, 0.9, "seconds"], "stat": "Depleted Hit Speed", "before": 0.8, "after": 0.741, "unit": "hits per second", "quote": "Depleted Hit Speed\n-7%\n0.800 Hits / Second\n0.741 Hits / Second"},
- "Dagger Duchess|Hit Speed":{"expected": [0.35, 0.45, "seconds"], "stat": "Burst Hit Speed", "before": 2.86, "after": 2.22, "unit": "hits per second", "quote": "Burst Hit Speed\n-22%\n2.86 Hits / Second\n2.22 Hits / Second"}
+ "Dagger Duchess|Dagger Charge":{"expected": [0.8, 0.9, "seconds"], "stat": "Dagger Charge Time", "before": 0.8, "after": 0.9, "unit": "seconds", "quote": "Dagger Charge Time\n0.8 → 0.9 seconds (+13%)", "percent": "+12.5%"},
+ "Dagger Duchess|Hit Speed":{"expected": [0.35, 0.45, "seconds"], "stat": "Burst Hit Time", "before": 0.35, "after": 0.45, "unit": "seconds", "quote": "Burst Hit Time\n0.35 → 0.45 seconds (+29%)", "percent": "+28.6%"}
 };
 const july2024Proofs={
  "Goblin Demolisher|Death Damage": {
@@ -69,9 +69,10 @@ const july2024Proofs={
 function july2024Change(c){
  const key=c.cardName+'|'+c.stat,row=july2024Rows[key];
  if(!row||c.before!==row.expected[0]||c.after!==row.expected[1]||c.unit!==row.expected[2])return c;
- const proof=july2024Proofs[key];
- return {...c,stat:row.stat,before:row.before,after:row.after,unit:row.unit,quote:row.quote,originalQuote:c.originalQuote||c.quote,sourceUrl:JULY_SOURCE,
-  sourceCorrection:{sourceUrl:JULY_SOURCE,method:'Reviewed final Season 61 table; each quote contains only its matching stat. Official seconds and RoyaleAPI rates remain separate. Duchess depleted rate follows RoyaleAPI; the conflicting official 0.8→0.9 seconds remains in originalQuote.'},
+ const proof=july2024Proofs[key],duchess=c.cardName==='Dagger Duchess',official='https://supercell.com/en/games/clashroyale/blog/news/july-balance-changes/';
+ return {...c,stat:row.stat,before:row.before,after:row.after,unit:row.unit,quote:row.quote,originalQuote:c.originalQuote||c.quote,sourceUrl:duchess?official:JULY_SOURCE,
+  sourceCorrection:{sourceUrl:duchess?official:JULY_SOURCE,method:duchess?'Supercell’s final note reports dagger charge separately from burst attack time. Preserve its exact seconds; a depleted attack rate is a different metric.':'Reviewed final Season 61 table; each quote contains only its matching stat.'},
+  ...(duchess?{sourceConflict:{sourceUrl:JULY_SOURCE,quote:key.endsWith('|Dagger Charge')?'Depleted Hit Speed: 0.800 → 0.741 Hits / Second':'Burst Hit Speed: 2.86 → 2.22 Hits / Second',method:'Secondary rates retained for audit; not substituted for Supercell’s exact intervals.'}}:{}),
   ...(row.percent?{presentationPercent:row.percent,presentationRate:row.rate}:{}),
   ...(proof?{levelReference:11,levelVerification:{level:11,...proof,balanceSourceUrl:JULY_SOURCE}}:{})};
 }
@@ -279,13 +280,13 @@ function seasonReviewedUpdate(update){
   reviewSources:meta.sourceUrls,presentation:{...update.presentation,seasonLabel:meta.seasonLabel,...(meta.seasonBasis?{seasonBasis:meta.seasonBasis}:{})},
   seasonReview:{version:root.HISTORY_SEASON_REVIEWS.version,season:meta.season,reviewedChanges:Object.keys(review.changes).length},changes};
 }
-function snapshotPatches(update){
+function snapshotPatches(update,templates){
  const groups=new Map(),data=root.HISTORY_VERIFICATIONS;
  for(const o of [...(data?.observations||[]),...(root.HISTORY_COMBAT_DATA?.baselines||[])]){
   // Same-day snapshots cannot establish what was true before the selected patch.
   if(o.level!==11||o.date<HISTORY_START||o.date>=update.effectiveDate)continue;
   if(!groups.has(o.date))groups.set(o.date,{id:'snapshot-'+o.date,effectiveDate:o.date,effectiveDateKnown:true,referenceSnapshot:true,level:11,changes:[]});
-  groups.get(o.date).changes.push({id:o.id,cardName:o.cardName,cardFormId:o.cardFormId,formType:'base',stat:o.field,comparisonKey:o.field,unit:o.kind==='hp'?'hp':'damage',before:o.value,after:o.value,referenceId:o.templateId,referenceSource:o.sourceUrl||data.sources[o.evidence.source].url});
+  groups.get(o.date).changes.push({id:o.id,cardName:o.cardName,cardFormId:o.cardFormId,formType:templates.find(r=>r.id===o.templateId)?.form.formType||'base',stat:o.field,comparisonKey:o.field,unit:o.kind==='hp'?'hp':'damage',before:o.value,after:o.value,referenceId:o.templateId,referenceSource:o.sourceUrl||data.sources[o.evidence.source].url});
  }
  return [...groups.values()];
 }
@@ -635,7 +636,7 @@ function timelineGroups(items,mode,allItems=items){
 function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.updates||[]),...(root.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[])]){
  if(update.effectiveDateKnown===false)return [];
  const states=new Map();
- const patches=[...history.map(verifiedUpdate),...snapshotPatches(update)].filter(u=>inScope(u)&&u.effectiveDate<=update.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||Number(!!a.referenceSnapshot)-Number(!!b.referenceSnapshot)||a.id.localeCompare(b.id));
+ const patches=[...history.map(verifiedUpdate),...snapshotPatches(update,templates)].filter(u=>inScope(u)&&u.effectiveDate<=update.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||Number(!!a.referenceSnapshot)-Number(!!b.referenceSnapshot)||a.id.localeCompare(b.id));
  const sameDay=new Map();for(const p of patches.filter(p=>!p.referenceSnapshot))for(const c of p.changes){if(!/damage|hitpoints|health|shield|target|type/i.test(c.stat))continue;const key=p.effectiveDate+'|'+c.cardFormId;if(!sameDay.has(key))sameDay.set(key,new Set());sameDay.get(key).add(p.id);}
  for(const patch of patches){
   // A base-stat edit may also affect its forms. Drop stale sibling anchors unless
