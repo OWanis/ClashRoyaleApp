@@ -38,7 +38,7 @@ test('all six Void tiers map by their documented field identity and stay per str
  const u=HISTORY_DATA.updates.map(HistoryModel.verifiedUpdate).find(u=>u.id==='10c7a578-f618-5746-9433-6c684c1ad2a8'),reports=HistoryCombat.reports(u,templates,templates).filter(r=>r.change.cardName==='Void');assert.equal(reports.length,18);for(const r of reports){assert.equal(r.source.scope,r.source.strikeCount?'cast':'strike');assert.equal(r.source.aggregate,!!r.source.strikeCount);assert.equal(!!r.source.towerDamage,r.change.stat.includes('Crown Tower'));assert.match(r.source.mechanicNote,/target-count tier/);}
 });
 test('the Three Musketeers rework shows one Elite Barbarian 2→3 and both together 1→2, with per-troop HP',()=>{
- const u=HISTORY_DATA.updates.map(HistoryModel.verifiedUpdate).find(u=>u.effectiveDate==='2025-11-03'),r=HistoryCombat.reports(u,HistoryModel.historicalReferences(u,templates),templates).find(r=>r.change.cardName==='Three Musketeers'&&r.kind==='hp'),barbs=r.outcomes.filter(o=>o.other.card.name==='Elite Barbarians');assert.equal(r.values.before,721);assert.equal(r.values.after,883);assert.deepEqual(barbs.map(o=>[o.groupSize,o.beforeHits,o.afterHits]),[[1,2,3],[2,1,2]]);
+ const u=HISTORY_DATA.updates.map(HistoryModel.verifiedUpdate).find(u=>u.effectiveDate==='2025-11-03'),r=HistoryCombat.reports(u,HistoryModel.historicalReferences(u,templates),templates).find(r=>r.change.cardName==='Three Musketeers'&&r.kind==='hp'),barbs=r.outcomes.filter(o=>o.other.card.name==='Elite Barbarians');assert.equal(r.values.before,721);assert.equal(r.values.after,883);assert.deepEqual(barbs.map(o=>[o.groupSize,o.beforeHits,o.afterHits]),[[2,1,2],[1,2,3]]);
 });
 test('named component aliases cannot become the parent body or attack',()=>{
  const ref=(name,stat,unit='hp')=>HistoryModel.referenceForChange({cardName:name,cardFormId:cards.find(c=>c.name===name).forms.find(f=>f.formType==='base').id,stat,unit,before:100,after:120},templates);
@@ -52,7 +52,7 @@ test('spells and limited impacts never become repeated casts or repeated charges
 });
 test('Void and Arrows can cross bounded strike/wave thresholds within one cast, with surviving cases explicit',()=>{
  const voidRow=templates.find(r=>r.card.name==='Void'&&!r.aggregate&&!r.towerDamage),arrow=templates.find(r=>r.card.name==='Arrows'&&!r.aggregate&&!r.towerDamage);assert.deepEqual(HistoryCombat.attackWindow(voidRow),{max:3,unit:'strike',context:'one cast'});assert.deepEqual(HistoryCombat.attackWindow(arrow),{max:3,unit:'wave',context:'one cast'});
- const c=delta('target','hp',voidRow.value*3,voidRow.value*3+1),r=HistoryCombat.reports(update(c),[row('target','hp',c.after),voidRow])[0];assert.deepEqual([r.outcomes[0].beforeHits,r.outcomes[0].afterHits],[3,null]);
+ const c=delta('target','hp',voidRow.value*3,voidRow.value*3+1),r=HistoryCombat.reports(update(c),[row('target','hp',c.after),voidRow])[0];const strike=r.outcomes.find(o=>!o.other.aggregate);assert.deepEqual([strike.beforeHits,strike.afterHits],[3,null]);
 });
 test('first-hit delays never offer a frequency toggle, including source reciprocal notation',()=>{
  for(const u of HISTORY_DATA.updates.map(HistoryModel.verifiedUpdate))for(const c of HistoryModel.displayChanges(u.changes))if(/first.*(?:hit|attack)/i.test(c.stat)){assert.equal(HistoryCombat.timing(u,c),null);const p=HistoryCombat.firstHit(u,c);assert.ok(p.label.includes('First Hit Time'));assert.equal(p.rate,null);assert.ok(!/hits\/sec/.test(p.before+' '+p.after));}

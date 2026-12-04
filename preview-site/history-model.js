@@ -262,12 +262,15 @@ function verifiedUpdate(update){
   return {...c,levelReference:11,levelVerification:proof};
  })});
 }
+function componentPresentation(update){
+ return {...update,changes:update.changes.map(c=>{if(c.cardName!=='Spirit Empress')return c;const match=/^(Ground|Air) · /.exec(c.stat);return match?{...c,componentVariant:{id:match[1].toLowerCase(),label:match[1],...(match[1]==='Ground'?{artwork:'spirit-empress-ground'}:{})}}:c;})};
+}
 function combatReviewedUpdate(update){
- const review=root.HISTORY_COMBAT_REVIEW_DATA?.updates?.[update.id];if(!review||update.combatReview===root.HISTORY_COMBAT_REVIEW_DATA.version)return update;
- if(update.effectiveDate!==review.expectedDate||update.sourceUrl!==review.expectedSource)return update;
+ const review=root.HISTORY_COMBAT_REVIEW_DATA?.updates?.[update.id];if(!review||update.combatReview===root.HISTORY_COMBAT_REVIEW_DATA.version)return componentPresentation(update);
+ if(update.effectiveDate!==review.expectedDate||update.sourceUrl!==review.expectedSource)return componentPresentation(update);
  const changes=update.changes.map(c=>{const row=review.changes?.find(r=>r.id===c.id);if(!row||[c.cardFormId,c.stat,c.before,c.after,c.unit].some((v,i)=>v!==row.expected[i]))return c;return {...c,...row.patch};});
  for(const addition of review.additions||[]){const input=update.changes.find(c=>c.id===addition.from);if(!input||[input.cardFormId,input.stat,input.before,input.after,input.unit].some((v,i)=>v!==addition.expected[i]))continue;const source=changes.find(c=>c.id===addition.from);if(source&&!changes.some(c=>c.id===addition.patch.id))changes.push({...source,...addition.patch});}
- return {...update,...review.metadata,changes,combatReview:root.HISTORY_COMBAT_REVIEW_DATA.version};
+ return componentPresentation({...update,...review.metadata,changes,combatReview:root.HISTORY_COMBAT_REVIEW_DATA.version});
 }
 function seasonReviewedUpdate(update){
  const review=root.HISTORY_SEASON_REVIEWS?.updates?.[update.id];

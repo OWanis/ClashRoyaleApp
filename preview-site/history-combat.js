@@ -32,7 +32,7 @@ function referenceTemplates(rows,cards){
   for(const [rawField,field,towerDamage] of [['Damage/Sec','Full Cast Damage',false],['Crown Tower Damage/Sec','Full Cast Crown Tower Damage',true]]){const damage=Number(fields[rawField]);if(!(damage>0))continue;result.push({id:form.id+':'+field,card:poison,form,observation,context:'Card',panelKind:'main',field,label:field,raw:String(damage*duration),value:damage*duration,kind:'damage',scope:'cast',aggregate:true,spellTicks:duration,fields,targets:'Air & Ground',towerDamage,conditional:true,mechanicNote:'Full Poison duration on the same target.',formula:damage+' × '+duration,sourceImageHash:null,image:poison.assets.find(a=>a.cardFormId===form.id)?.data});}
  }
  for(const profile of root.HISTORY_COMBAT_REVIEW_DATA?.profiles||[]){const card=cards.find(c=>c.name===profile.cardName),form=card?.forms.find(f=>f.id===profile.formId),observation=card?.observations.find(o=>o.cardFormId===form?.id&&o.displayedLevel===11);if(!observation||result.some(r=>r.form.id===form.id&&r.panelKind===profile.panelKind&&r.context===profile.context&&r.field===profile.field))continue;result.push({...profile,id:form.id+':historical:'+profile.context+':'+profile.field,card,form,observation,value:0,raw:'',label:profile.field,scope:profile.scope||'single',aggregate:!!profile.aggregate,historicalOnly:true,conditional:true,fields:{Targets:profile.targets},image:card.assets.find(a=>a.cardFormId===form.id)?.data});}
- return result;
+ return result.map(r=>r.card.name==='Spirit Empress'&&r.panelKind==='deployment_variant_stats'?{...r,image:'historical-art/spirit-empress-ground.png'}:r.card.name==='Lightning'?{...r,mechanicNote:'One strike per target per cast. A shield and its troop are the same target; another bolt cannot hit the exposed body.'}:r);
 }
 const sameBody=(a,b)=>a.form.id===b.form.id&&a.panelKind===b.panelKind&&a.context===b.context;
 function layerRow(row,templates){
@@ -55,7 +55,7 @@ function damageChange(change){
 function hitsAgainst(hp,damage,endpoint,hpValue,damageValue){
  const ticks=damage.spellTicks||damage.strikeCount||damage.attackParts||1,perHit=damageValue/ticks,layers=hp.hpLayers?.[endpoint];
  const count=layers?layers.reduce((n,value)=>n+Math.ceil(value/perHit),0):Math.ceil(hpValue/perHit);
- if(damage.attackParts&&hp.phaseBreaksAttack)return Math.min(4,layers.reduce((n,value)=>n+Math.ceil(Math.ceil(value/perHit)/ticks),0));
+ if(damage.attackParts&&layers&&(hp.phaseBreaksAttack===true||hp.phaseBreaksAttack?.[endpoint]))return Math.min(4,layers.reduce((n,value)=>n+Math.ceil(Math.ceil(value/perHit)/ticks),0));
  return damage.attackParts?Math.min(4,Math.ceil(count/ticks)):ticks>1?(count<=ticks?1:4):Math.min(4,count);
 }
 function hasMusketeerSquad(row,date){return !!date&&row.kind==='damage'&&row.panelKind==='main'&&(root.SHARED_UNITS_DATA?.relations||[]).some(r=>r.targetFormId===row.form.id&&(!r.until||date<r.until)&&Object.values(r.fields).includes(row.field)&&root.HISTORY_COMBAT_DATA?.troopLabels?.[r.hostFormId]?.singular==='Musketeer');}
@@ -73,7 +73,7 @@ function squadRow(row,count=squadSize(row)){
 function troopLabels(row,date){if(row.musketeerSquad||row.sharedMembers?.some(m=>m.card.name==='Three Musketeers'))return {singular:'Musketeer',plural:'Musketeers'};const parent=row.card?.forms?.find(f=>f.formType==='base')?.id,label=root.HISTORY_COMBAT_DATA?.troopLabels?.[parent];if(!label)return null;return label.since&&date>=label.since?{singular:label.afterSingular,plural:label.afterPlural}:label;}
 function voidSequence(row,n){return {...row,id:row.id+':strikes-'+n,value:row.value*n,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*n}:{}),strikeCount:n,scope:'cast',aggregate:true,label:row.label.replace(/ · 1 hit\b/,' · '+n+' strikes / cast'),formula:row.value+' × '+n+' = '+row.value*n};}
 function fullAttack(row,templates){
- if(row.kind!=='damage'||row.aggregate||['Void','Arrows','Poison'].includes(row.card.name))return null;
+ if(row.kind!=='damage'||row.aggregate||['Void','Arrows','Poison','Lightning'].includes(row.card.name))return null;
  const single=templates.find(r=>r.id===row.id),total=templates.find(r=>sameBody(r,row)&&r.field===row.field&&r.aggregate&&!r.unverified&&['volley','direct','sequence'].includes(r.scope));
  if(!single||!total)return null;const n=total.value/single.value;if(!Number.isInteger(n)||n<2||n>10)return null;
  return {...row,id:total.id,value:row.value*n,...(Number.isFinite(row.beforeValue)?{beforeValue:row.beforeValue*n}:{}),aggregate:true,scope:total.scope,attackParts:n,label:total.label,conditional:true,mechanicNote:total.mechanicNote,profileLabel:total.label.split(' · ').slice(1).join(' · ')};
@@ -81,7 +81,7 @@ function fullAttack(row,templates){
 function expandRows(rows,date,templates=rows){return rows.flatMap(input=>{const row={...input,musketeerSquad:hasMusketeerSquad(input,date)},labels=troopLabels(row,date),unit=labels?{...row,troopLabel:labels.singular,label:row.label+' · one '+labels.singular}:row,full=fullAttack(unit,templates),variants=[unit];if(row.card.name==='Void'&&row.kind==='damage'&&!row.aggregate)for(const n of [2,3]){const v=voidSequence(unit,n);if(!rows.some(r=>r.id===v.id))variants.push(v);}if(full&&!rows.some(r=>r.id===full.id))variants.push(full);if(squadSize(row)>1){const group=squadRow(row);if(labels)group.label=row.field+' · all '+group.groupSize+' '+labels.plural;variants.push(group);}return variants;});}
 function sourceFor(change,templates){
  const model=root.HistoryModel,kind=damageChange(change).unit==='damage'?'damage':['hp','hitpoints'].includes(change.unit)?'hp':null;if(!kind)return null;
- const tier=/^(1|2[–-]4|5\+) Target (Crown Tower )?Damage$/.exec(change.stat),voidKey=change.cardName==='Void'&&tier?(tier[2]?'Crown Tower: ':'Damage: ')+(tier[1]==='1'?'1 Target':tier[1].startsWith('2')?'2 - 4 Targets':'5+ Targets'):null;
+ const tier=/^(1|2[–-]4|5\+) Target (Crown Tower )?Damage$/.exec(change.stat.replace(/^Single Target /,'1 Target ')),voidKey=change.cardName==='Void'&&tier?(tier[2]?'Crown Tower: ':'Damage: ')+(tier[1]==='1'?'1 Target':tier[1].startsWith('2')?'2 - 4 Targets':'5+ Targets'):null;
  const ordinary={...damageChange(change),...(voidKey?{comparisonKey:voidKey}:{}),damageScope:null};
  let row=model.referenceForChange(ordinary,templates);
  if(change.componentReference){const {context,field}=change.componentReference;row=templates.find(r=>r.form.id===change.cardFormId&&r.kind===kind&&r.panelKind!=='main'&&r.context===context&&r.field===field&&!r.aggregate);}
@@ -135,7 +135,12 @@ function rankSummary(change,source,rows,affectedIds){
 }
 // The August2025 rework explicitly changed Furnace from a building to a troop.
 // Project this known old identity without mutating the current catalog card.
-function datedIdentity(row,date){if(row?.card.name==='Cannon Cart'&&row.context==='Cart stages'&&row.layer==='body')return {...row,card:{...row.card,cardType:'building'}};return row&&row.card.name==='Furnace'&&date<'2025-08-04'&&row.panelKind==='main'?{...row,card:{...row.card,cardType:'building'},identityEvidence:{sourceUrl:'https://royaleapi.com/blog/furnace-rework-2025-august',quote:'Unlike the Goblin Hut, Furnace isn’t turning into a reactive building, it’s becoming a troop!'}}:row;}
+function datedIdentity(row,date){
+ if(row?.healthTransition&&date>=row.healthTransition.date)return {...row,protected:false,layer:'combined',hpLayers:{before:date===row.healthTransition.date?row.healthTransition.beforeLayers:null,after:null},phaseBreaksAttack:{before:date===row.healthTransition.date,after:false},mechanicNote:'Before: separate moving and stationary health pools. After: one shared health pool; damage carries through the transformation.'};
+ if(row?.card.name==='Cannon Cart'&&row.context==='Cart stages'&&row.layer==='body')return {...row,card:{...row.card,cardType:'building'}};return row&&row.card.name==='Furnace'&&date<'2025-08-04'&&row.panelKind==='main'?{...row,card:{...row.card,cardType:'building'},identityEvidence:{sourceUrl:'https://royaleapi.com/blog/furnace-rework-2025-august',quote:'Unlike the Goblin Hut, Furnace isn’t turning into a reactive building, it’s becoming a troop!'}}:row;
+}
+function outcomePriority(item){if(item.contextOnly)return 4;return Math.min(item.beforeHits??4,item.afterHits??4)-1;}
+function sortOutcomes(items){return items.sort((a,b)=>outcomePriority(a)-outcomePriority(b)||a.other.card.name.localeCompare(b.other.card.name)||a.other.form.formType.localeCompare(b.other.form.formType)||a.other.label.localeCompare(b.other.label)||a.other.id.localeCompare(b.other.id));}
 function reports(input,referenceRows,templates=referenceRows){
  referenceRows=referenceRows.filter(r=>!r.historicalOnly||r.historical);
  const update=root.HistoryModel.verifiedUpdate(input),unique=root.SharedUnits?root.SharedUnits.collapse(referenceRows,templates,{date:update.effectiveDate}):referenceRows,rows=expandRows(layeredRows(unique,templates),update.effectiveDate,templates).map(row=>row.historical?datedIdentity(row,update.effectiveDate):row),result=[];
@@ -149,7 +154,7 @@ function reports(input,referenceRows,templates=referenceRows){
   const full=kind==='damage'&&fullAttack(source,templates);if(full)variants.push({id:original.id+':full-attack',change:{...original,before:original.before*full.attackParts,after:original.after*full.attackParts},source:full,groupSize:1,profileLabel:full.profileLabel});
   if(kind==='damage'&&squadSize(source)>1){const n=squadSize(source);variants.push({id:original.id+':squad',change:{...original,before:original.before*n,after:original.after*n},source:squadRow(source,n),groupSize:n,troopLabel:labels?.plural});}
   for(const variant of variants){
-   const {change,source}=variant,affectedFormIds=root.HistoryModel.affectedForms(update,original,templates).filter(id=>source.card.forms.some(f=>f.id===id)),outcomes=[],towers=[];let excluded=0;
+   const {change,source}=variant,affectedFormIds=root.HistoryModel.affectedForms(update,original,templates).filter(id=>source.card.forms.some(f=>f.id===id)),outcomes=[],towers=[],unchangedLayers=[];let excluded=0;
    for(const row of rows){
     if(row.kind===kind||row.observation.displayedLevel!==11||row.unverified)continue;
     const d=kind==='damage'?source:row,h=kind==='hp'?source:row;
@@ -158,10 +163,12 @@ function reports(input,referenceRows,templates=referenceRows){
     const pair=hitPair(hpBefore,hpAfter,damageBefore,damageAfter);if(!pair)continue;pair.beforeHits=hitsAgainst(h,d,'before',hpBefore,damageBefore);pair.afterHits=hitsAgainst(h,d,'after',hpAfter,damageAfter);
     const window=attackWindow(d),limited=window.max===1||!!window.context;if(limited){if(pair.beforeHits>window.max)pair.beforeHits=null;if(pair.afterHits>window.max)pair.afterHits=null;}
     const improves=kind==='hp'?(pair.afterHits??Infinity)>(pair.beforeHits??Infinity):(pair.afterHits??Infinity)<(pair.beforeHits??Infinity);
-    const item={other:row,...pair,window,limited,improves,damageBefore,damageAfter,hpBefore,hpAfter,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:[d.mechanicNote,h.mechanicNote].filter(Boolean).join(' ')||null};
+    const item={other:row,...pair,window,limited,improves,damageBefore,damageAfter,hpBefore,hpAfter,targetLayer:h.layer,groupSize:d.groupSize||1,scope:d.scope,conditional:!!(d.conditional||h.conditional||d.aggregate),note:[d.mechanicNote,h.mechanicNote].filter(Boolean).join(' ')||null};
     if(kind==='hp'&&source.layer!=='shield'&&row.card?.cardType==='tower_troop'&&row.panelKind==='main'&&pair.beforeHits!==pair.afterHits&&Math.min(pair.beforeHits,pair.afterHits)<=3)towers.push({...item,connection:documented.find(f=>f.id==='spirits-tower-connection'&&row.card.name==='Tower Princess')||null});
-    if(pair.beforeHits!==pair.afterHits)outcomes.push(item);
+    if(pair.beforeHits!==pair.afterHits)outcomes.push(item);else if(kind==='damage'&&row.layer)unchangedLayers.push({...item,contextOnly:true});
    }
+   for(const item of unchangedLayers)if(outcomes.some(o=>o.other.layer&&sameBody(o.other,item.other)))outcomes.push(item);
+   sortOutcomes(outcomes);
    const rank=rankSummary(change,source,rows,affectedFormIds);
    result.push({...variant,change:original,values:{before:change.before,after:change.after},kind,outcomes,towers,facts:variant.groupSize===1?documented:[],rank,excluded,affectedFormIds});
   }
@@ -170,8 +177,12 @@ function reports(input,referenceRows,templates=referenceRows){
  return [...merged.values()];
 }
 const singular={Barbarians:'Barbarian',Goblins:'Goblin','Spear Goblins':'Spear Goblin',Minions:'Minion','Minion Horde':'Minion',Skeletons:'Skeleton',Archers:'Archer','Elite Barbarians':'Elite Barbarian',Bats:'Bat',Guards:'Guard','Royal Recruits':'Royal Recruit','Royal Hogs':'Royal Hog','Skeleton Dragons':'Skeleton Dragon',Zappies:'Zappy','Wall Breakers':'Wall Breaker'};
+const statLabel=(name,label)=>name==='Void'?label.replace(/\b(?:Single Target|1 Target)\b/gi,'1-target'):label;
 const formPrefix=row=>row.form.formType==='evolution'?'Evo ':row.form.formType==='hero'?'Hero ':'';
 function unitName(row,{label,groupSize=1}={}){
+ if(row.healthTransition)return 'Cannon Cart (full HP)';
+ if(row.card.name==='Tower Princess')return 'Princess Tower';
+ if(row.card.name==='Spirit Empress')return (row.panelKind==='deployment_variant_stats'?'Ground':'Air')+' Spirit Empress';
  const prefix=formPrefix(row);if(row.context==='Cart stages')return row.layer==='combined'?'Cannon Cart (both stages)':row.layer==='shield'?'Cannon Cart’s moving cannon':'Cannon Cart’s stationary cannon';if(row.card.name==='Goblinstein'&&row.panelKind==='main')return 'Goblinstein’s Doctor';if(row.layer==='shield')return prefix+row.card.name+'’s shield';if(row.layer==='combined')return prefix+row.card.name+' (HP + shield)';if(row.layer==='body')return 'Unshielded '+prefix+(singular[row.card.name]||row.card.name);if(groupSize>1)return groupSize+' '+prefix+(label||row.card.name)+' together';if(label)return prefix+label;
  if(row.panelKind!=='main'&&row.context!=='Card'){
   if(row.card.name==='Little Prince'&&row.context==='Royal Rescue')return prefix+'Guardienne';const named={'Lava Pups':'Lava Pup',Skeletroopers:'Skeletrooper',Souldiers:'Souldier','Reborn Phoenix':'Reborn Phoenix',"Lumberjack's Ghost":'Lumberjack’s Ghost','Bush Goblin':'Bush Goblin'};if(named[row.context])return prefix+named[row.context];
@@ -188,8 +199,8 @@ function attackName(row,options){
 }
 function description(report,item){
  const ownOptions={label:report.troopLabel,groupSize:report.groupSize},otherOptions={label:item.other.troopLabel,groupSize:item.other.groupSize||1},attacker=report.kind==='hp'?attackName(item.other,otherOptions):attackName(report.source,ownOptions),target=report.kind==='hp'?unitName(report.source,ownOptions):unitName(item.other,otherOptions),plural=(report.kind==='hp'?item.other.groupSize:report.groupSize)>1||attacker==='Arrows'||(report.source?.strikeCount||0)>1,verb=(report.kind==='hp'?report.source:item.other).layer==='shield'?(plural?'break':'breaks'):(plural?'defeat':'defeats'),n=item.afterHits,unit=item.window.unit;
- if(n===null||n>3||(Number.isFinite(item.beforeHits)&&n>item.beforeHits)){const count=n===null?item.window.max:Math.min(3,n-1);return target+' now survives '+count+' '+unit+(count===1?'':'s')+' from '+attacker+'.';}
- return attacker+' now '+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
+ if(n===null||n>3||(Number.isFinite(item.beforeHits)&&n>item.beforeHits)){const count=n===null?item.window.max:Math.min(3,n-1);return target+(item.contextOnly?' survives ':' now survives ')+count+' '+unit+(count===1?'':'s')+' from '+attacker+'.';}
+ return attacker+(item.contextOnly?' ':' now ')+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
 }
-root.HistoryCombat={referenceTemplates,layeredRows,clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
+root.HistoryCombat={referenceTemplates,layeredRows,statLabel,sortOutcomes,clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
 })(globalThis);
