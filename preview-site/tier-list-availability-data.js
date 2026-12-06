@@ -194,4 +194,8 @@ export const CLASSIC_AVAILABILITY = {
   '228a1c6b-0fac-4d3f-b163-3ff9e03462aa': { availableBy: '2016-01-04', notBefore: '2016-01-04', basis: "Release date reported by both card chronologies", sourceUrls: [DECKAI, ALVIRAN] }, // Zap (base)
   'd0c8a22d-63e6-41ad-b8cc-77b6581d45fd': { availableBy: '2024-03-11', notBefore: '2024-03-11', basis: "Evolution launch documented by Liquipedia", sourceUrls: ["https://liquipedia.net/clashroyale/Zap_Evolution"] }, // Zap (evolution)
   '41e30cb9-80a4-42de-9baa-f89698343f9a': { availableBy: '2017-12-12', notBefore: '2017-12-12', basis: "Release date reported by both card chronologies", sourceUrls: [DECKAI, ALVIRAN] }, // Zappies (base)
+  "b1437464-160c-5740-a0ed-b9331ccf3a49": {"availableBy": "2026-11-02", "notBefore": "2026-11-02", "basis": "Published introduction date; stats are a separate source preview.", "sourceUrls": ["https://royaleapi.com/blog/giant-evolution-november-2026"]},
+  "5e41f066-a33b-5484-a4af-e142cefd9a4c": {"availableBy": "2026-11-02", "notBefore": "2026-11-02", "basis": "Published introduction date; stats are a separate source preview.", "sourceUrls": ["https://royaleapi.com/blog/mirror-evolution-november-2026"]},
+  "139d588f-8037-5038-a1b4-3ec44aadf310": {"availableBy": "2026-12-07", "notBefore": "2026-12-07", "basis": "Published scheduled introduction date; stats are a separate source preview.", "sourceUrls": ["https://royaleapi.com/blog/archer-queen-evolution-december-2026"]},
+  "d47bf82d-280f-5030-9b2d-d6703e025cdf": {"availableBy": "2026-12-07", "notBefore": "2026-12-07", "basis": "Published scheduled introduction date; stats are a separate source preview.", "sourceUrls": ["https://royaleapi.com/blog/barbarian-king-december-2026"]},
 };

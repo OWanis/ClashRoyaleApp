@@ -92,7 +92,7 @@ function build(cards){
    if(!values.length){excluded.push({card:c.name,form:f.formType,field,raw,reason:'No unambiguous numeric hit value'});continue;}
    for(const part of values){
     const id=JSON.stringify([f.id,p.key,p.context,field,String(raw),part.suffix]);if(seen.has(id))continue;seen.add(id);
-    rows.push({id,card:c,form:f,observation:o,context:p.context,panelKind:p.key,field,raw:String(raw),value:part.value,kind,label:field+(part.suffix?' · '+part.suffix:'')+(kind==='damage'&&c.cardType==='spell'?(/crown tower/i.test(field)?' · Crown Towers':(['Barbarian Barrel','Royal Delivery'].includes(c.name)&&p.key==='main'?' · Troops only':p.key!=='main'?' · Spawned troop damage':' · Troops & buildings')):''),sourceImageHash:p.source,scope:part.scope||'single',aggregate:!!part.aggregate,unverified:!!part.unverified,formula:part.formula||null,mechanicNote:part.mechanicNote||null,
+    rows.push({id,card:c,form:f,observation:o,context:p.context,panelKind:p.key,field,raw:String(raw),value:part.value,kind,label:field+(part.suffix?' · '+part.suffix:'')+(kind==='damage'&&c.cardType==='spell'?(/crown tower/i.test(field)?' · Crown Towers':(['Barbarian Barrel','Royal Delivery'].includes(c.name)&&p.key==='main'?' · Troops only':p.key!=='main'?' · Spawned troop damage':' · Troops & buildings')):''),sourceImageHash:p.source,scope:part.scope||'single',aggregate:!!part.aggregate,unverified:!!part.unverified||!!o.sourcePreview,preview:!!o.sourcePreview,formula:part.formula||null,mechanicNote:part.mechanicNote||null,
      fields:p.fields,targets:p.fields.Targets||(p.key==='main'?o.fieldsDisplayed.Targets:null),
      shield:kind==='hp'&&/shield/i.test(field),
      protected:kind==='hp'&&field==='Hitpoints'&&Object.keys(p.fields).some(k=>/shield hitpoints|damage reduction/i.test(k)),
@@ -111,6 +111,7 @@ function filter(rows,{kind='both',query='',numbering='original',cardId=''}={}){
  const q=query.trim().toLowerCase();return rows.filter(r=>(!cardId||r.card.forms.some(f=>f.formType==='base'&&f.id===cardId)||r.sharedMembers?.some(m=>m.card.forms.some(f=>f.formType==='base'&&f.id===cardId)))&&(kind==='both'||r.kind===kind)&&[r.card.name,r.form.formType,r.context,r.label,...(r.sharedHosts||[])].join(' ').toLowerCase().includes(q)).map((r,i)=>({...r,displayRank:numbering==='filtered'?i+1:r.rank}));
 }
 function targetEligibility(d,h){
+ if(d.card?.name==='Battle Ram'&&d.field==='Charge Damage'&&!h.towerHP&&!(h.card?.cardType==='building'&&h.panelKind==='main'))return 'Battle Ram charge targets buildings and Crown Towers.';
  if(d.form?.id==='8e3a2deb-0427-4da5-8525-1a37d3218cad'&&d.field==='Sniper Damage'&&h.towerHP)return 'Musketeer Snipe cannot target Crown Towers.';
  if(d.form?.id==='46bb3a07-0991-4d01-93df-ac6d4ba3a31b'&&d.field==='Charge Damage'&&!h.towerHP&&!(h.card?.cardType==='building'&&h.panelKind==='main'))return 'Ram Rider charge targets buildings and Crown Towers.';
  if(d.card?.cardType==='spell'&&d.panelKind==='main'&&['Barbarian Barrel','Royal Delivery'].includes(d.card.name)&&(h.towerHP||h.card?.cardType==='building'))return 'This spell hit damages troops only.';
@@ -127,6 +128,7 @@ function compare(d,h){
  if(d.kind!=='damage'||h.kind!=='hp')throw Error('Compare damage against HP');
  const ineligible=targetEligibility(d,h);if(ineligible)return {group:'inapplicable',reason:ineligible};
  const enough=d.value>=h.value,remaining=Math.max(0,h.value-d.value);
+ if(d.preview||h.preview)return {group:'mechanic',reason:'Published developer-preview stats; current in-game values are not independently verified.',enough,remaining};
  if(d.unverified)return {group:'mechanic',reason:'Potential total only: same-target projectile overlap is unverified.',enough,remaining};
  if(h.protected)return {group:'mechanic',reason:(enough?'Damage reaches body HP':'Damage is below body HP')+'; shield or damage reduction must be resolved separately.'+(d.aggregate?' Multiple-hit shield interactions are not inferred from the total.':''),enough,remaining};
  return {group:enough?'yes':'no',enough,remaining,reason:enough?(h.shield?'Enough to break this shield layer; not a whole-unit kill.':(d.aggregate?'Listed attack/cast total reaches this HP threshold if all required hits connect.':'Damage reaches this HP threshold if the hit connects.')):`${remaining.toLocaleString('en-US')} HP remains after ${d.aggregate?'all listed hits':'this hit'}.`,conditional:d.conditional||h.conditional};

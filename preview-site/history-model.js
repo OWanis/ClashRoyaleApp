@@ -367,7 +367,8 @@ function changePresentation(update,change){
  if(change.timingEvidence){percent=change.before>0?(change.after>change.before?'+':'')+Number(((change.after/change.before-1)*100).toFixed(1))+'%':null;rate=null;note=null;}
  if(change.absoluteEvidence){percent=change.before>0?(change.after>change.before?'+':'')+Number(((change.after/change.before-1)*100).toFixed(1))+'%':null;rate=null;note=change.absoluteEvidence.bonusText||null;}
  if(change.separateFormCard&&change.formType==='base'&&change.exactFormScope){rate=null;note=null;}
- return {symbolic,label:(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(change.stat==='Bola Snare'?'Bola Snare · Slow Effect':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
+ if(Object.hasOwn(change,'displayNote'))note=change.displayNote;if(Object.hasOwn(change,'displayPercent'))percent=change.displayPercent;if(change.noTiming)rate=null;
+ return {symbolic,label:change.displayLabel||(update.id===MAY_2024&&change.stat==='Bonus First Hit Speed'?'First Hit Time':null)||(change.stat==='Bola Snare'?'Bola Snare · Slow Effect':null)||(evolutionBonus?change.stat.replace(' Multiplier','').replace(/^(Damage|Hitpoint)$/, '$1 Bonus'):null)||(change.cardName==='Phoenix'&&change.stat==='Egg Hit Points'?'Egg Hitpoints':null)||season40Label||(timing&&/^(Hit Speed|Hit Time)/.test(change.stat)?change.quote.match(/^(?:First )?Hit Time/)[0]:change.stat.replace(/\s+[+-](?:\s+\d+(?:\.\d+)?\s*sec)?$/, '')),rate,single,before:format(change.before),after:signed?signed[1].replace(/\s/g,'')+'%':format(change.after),note,percent:single&&change.unit==='percent'?null:percent};
 }
 function elixirStages(update,changes){
  if(update.id!=='f9672f7f-6950-58dc-ab65-0d896a696675'||!changes.every(c=>c.cardName==='Elixir Golem'))return [];
@@ -432,6 +433,7 @@ function gameplayRules(update,releaseUpdates=[]){
 function editorialNotices(update){const covered=new Set(gameplayRules(update).flatMap(r=>r.noticeIndexes||[]));return (updatePresentation(update).notices||[]).filter((_,i)=>!covered.has(i));}
 
 function changeCategory(update,change){
+ if(change.displayCategory)return change.displayCategory;
  if(change.sourceCorrection?.audit==='seasons67-88'&&change.classification)return change.classification;
  if(update.id===JUNE_2024){
   if(change.unit==='hits per second')return change.after>change.before?'buff':'nerf';

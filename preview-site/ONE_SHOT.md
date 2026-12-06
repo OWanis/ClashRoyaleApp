@@ -56,4 +56,6 @@ History outcomes now restrict single-use effects to one cast/charge/impact, exce
 
 ## Shared troops
 
+The December 6 catalog refresh adds four explicitly labeled published-preview forms. Their numerical entries remain mechanic checks rather than confirmed kills. See [CATALOG_REFRESH.md](CATALOG_REFRESH.md) for availability and evidence. Historical comparisons consolidate Void into one bounded three-strike report per target tier, as documented in the latest [history follow-up](HISTORY.md#s81s88-follow-up--december-6).
+
 The ranking and matchup UI groups equal shared troop observations through the explicit canonical bindings in shared-units-data.js. A Fire Spirit spawned by Furnace is one Fire Spirit entry; the Furnace body and its own attack remain separate. Both stat endpoints, level and scope must agree; different units/states stay distinct. Shared members remain searchable by their host and appear once when that host is isolated. All raw screenshot rows remain intact for provenance and historical mapping. Original positions now refer to the grouped population for the selected version. The interface defaults to 125% page scale, with responsive dialogs and layouts.

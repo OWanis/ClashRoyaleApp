@@ -7,3 +7,5 @@ The One-shot explorer tab ranks displayed Level 11 HP and damage per hit with or
 Balance history now includes the officially sourced October 19, 2026 update (12 changes). Its before/after comparison uses a fixed screenshot HP reference, explicitly not a complete historical snapshot. See HISTORY.md for source and coverage.
 
 Tier List is available at /tier-list. Classic reuses the card catalog and C.H.A.O.S. ranks sourced modifiers by rarity. Drafts and dated ranking snapshots are saved in browser storage.
+
+December 6 catalog refresh: four published-preview forms are merged at runtime with four integrity-checked original icons. The public catalog now has 128 parents / 192 forms / 206 observations; the original screenshot catalog is preserved. December 7 additions are marked Scheduled. See CATALOG_REFRESH.md for sources and preview boundaries.

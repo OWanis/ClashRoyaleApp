@@ -1,3 +1,4 @@
+import '../catalog-expansion.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -66,7 +67,7 @@ test('saved rankings keep only unique recognized card IDs and valid tiers', () =
 
 test('both modes reuse explorer artwork and classic form categories are exclusive', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  const { cards } = CatalogExpansion.apply(JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]));
   const slugs = new Map([
     ['P.E.K.K.A', 'pekka'], ['Knight', 'knight'], ['Archer Queen', 'archer-queen'], ['Tower Princess', 'tower-princess'],
   ]);
@@ -88,7 +89,7 @@ test('both modes reuse explorer artwork and classic form categories are exclusiv
     assert.equal(classic.find(card => card.id === form.id).image, form.image);
   }
   assert.deepEqual(classic.filter(card => card.cardSlug === 'knight').map(card => card.category).sort(), ['base', 'evolution', 'hero']);
-  assert.deepEqual(classic.filter(card => card.cardSlug === 'archer-queen').map(card => card.category), ['champion']);
+  assert.deepEqual(classic.filter(card => card.cardSlug === 'archer-queen').map(card => card.category), ['champion', 'evolution']);
   assert.deepEqual(classic.filter(card => card.cardSlug === 'tower-princess').map(card => card.category), ['tower_troop']);
   assert.deepEqual(chaos.map(card => card.category).sort(), ['common', 'epic', 'rare']);
   assert.ok(chaos.every(card => card.image === pekkaBase.image));
@@ -145,7 +146,7 @@ test('legacy tier descriptions carry forward into Classic and each rarity while 
 
 test('Skeleton Army Evolution uses the verified General Gerry artwork in the catalog', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  const { cards } = CatalogExpansion.apply(JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]));
   const card = cards.find(entry => entry.name === 'Skeleton Army');
   const evolution = card.forms.find(form => form.formType === 'evolution');
   const artwork = card.assets.find(asset => asset.cardFormId === evolution.id);
@@ -175,7 +176,7 @@ test('historical cuts include the release day and separate unresolved timing fro
 
 test('availability covers the catalog forms and seasons have an inclusive end before the next start', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const { cards } = JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]);
+  const { cards } = CatalogExpansion.apply(JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]));
   assert.deepEqual(Object.keys(CLASSIC_AVAILABILITY).sort(), cards.flatMap(card => card.forms.map(form => form.id)).sort());
   for (const entry of Object.values(CLASSIC_AVAILABILITY)) {
     assert.ok(normalizeAvailability({ cutoff: entry.availableBy }));

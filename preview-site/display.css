@@ -8,3 +8,4 @@ html{zoom:1.25}
 @media(max-width:450px){.metric{padding:12px}.rank-row{grid-template-columns:28px 30px minmax(0,1fr);gap:6px}.rank-row>.rank-amount{grid-column:3;justify-content:flex-start}.rank-row>img{grid-row:1/span 2}.rank-name,.rank-description{overflow-wrap:anywhere}}
 dialog{max-width:calc(100% - 16px)}
 @media(max-width:450px){.identity{gap:12px;align-items:flex-start}.identity img{width:72px;height:108px;flex-shrink:0}.identity>div,.breakpoint-head>div{min-width:0}.identity h2{font-size:24px;overflow-wrap:anywhere}.detailbody .statgrid{grid-template-columns:minmax(0,1fr)}.stat dt{overflow-wrap:anywhere}.detailtop{padding:14px 16px;gap:10px}.breakpoint-head img{width:60px;height:90px}.breakpoint-head h2{overflow-wrap:anywhere}}
+.catalog-source-status{display:block;margin:8px 0;font-size:10px;line-height:1.4;color:#c9b7ee}

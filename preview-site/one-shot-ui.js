@@ -2,7 +2,7 @@
 'use strict';
 const rawModel=OneShot.build(DATA.cards),model={...rawModel,rows:SharedUnits.collapse(rawModel.rows)},dialog=$('breakpoint-detail');let kind='both',matchupView='icons';
 function universe(){return OneShot.ranked(model.rows,$('bp-version').value)}
-function label(r){return (r.sharedHosts?.length&&r.form.formType==='base'?'Shared troop':title(r.form.formType))+' · '+(r.context==='Card'?'':r.context+' · ')+r.label}
+function label(r){return (r.preview?'Published preview · ':'')+(r.sharedHosts?.length&&r.form.formType==='base'?'Shared troop':title(r.form.formType))+' · '+(r.context==='Card'?'':r.context+' · ')+r.label}
 function rowButton(r,{rank=true,note=''}={}){const b=el('button','rank-row '+r.kind);b.type='button';b.dataset.entry=r.id;if(r.sharedHosts?.length)b.title='Also in '+r.sharedHosts.join(', ');
  if(rank)b.append(el('span','rank-number','#'+r.displayRank));
  const image=el('img');image.src=r.image;image.alt='';image.loading='lazy';const text=el('span');text.append(el('span','rank-name',r.card.name),el('span','rank-description',label(r)));if(note)text.append(el('span','rank-description',note));const amount=el('span','rank-amount');amount.append(statIcon(r.kind==='hp'?'Hitpoints':'Damage'),document.createTextNode(r.value.toLocaleString('en-US')));b.append(image,text,amount);b.setAttribute('aria-label',r.card.name+', '+label(r)+', '+r.value+', '+(r.kind==='hp'?'HP':'damage'));b.addEventListener('click',()=>openEntry(r));return b;}
@@ -19,7 +19,7 @@ function openEntry(r){const body=$('bp-detail-body');body.replaceChildren();cons
  body.append(el('p','notice','HP threshold comparison against one full-health unit or the selected layer. Individual hits and labeled attack/cast totals are separate. Totals require every listed hit to connect; shields, targeting, healing and timing can change the result.'));
  if(r.conditional)body.append(el('p','breakpoint-hint','Conditional entry: '+r.label+'. The required charge, range, ability, deployment or component state must apply.'));
  if(r.shield)body.append(el('p','breakpoint-hint','This is shield HP only. Breaking it does not mean the underlying unit is defeated.'));
- const source=el('p','breakpoint-evidence','Level '+r.observation.displayedLevel+' · Screenshot value: '+r.field+' = '+r.raw+' · '+(r.observation.capturedOn?'Captured '+r.observation.capturedOn:'Drive batch · capture date unknown'));body.append(source);
+ const source=el('p','breakpoint-evidence','Level '+r.observation.displayedLevel+(r.preview?' · Published preview: ':' · Screenshot value: ')+r.field+' = '+r.raw+' · '+(r.preview?'Published '+r.observation.sourcePublishedDate:r.observation.capturedOn?'Captured '+r.observation.capturedOn:'Drive batch · capture date unknown'));body.append(source);
  const statsButton=el('button','chip','View full card stats');statsButton.addEventListener('click',()=>{dialog.close();openCard(r.card,r.form.id)});body.append(statsButton);
  const versions=el('div','matchup-versions');versions.setAttribute('role','group');versions.setAttribute('aria-label','Compare this stat across versions');
  const related=model.rows.filter(x=>x.card===r.card&&x.panelKind===r.panelKind&&x.context===r.context&&x.label===r.label).sort((a,b)=>({base:0,evolution:1,hero:2})[a.form.formType]-({base:0,evolution:1,hero:2})[b.form.formType]);

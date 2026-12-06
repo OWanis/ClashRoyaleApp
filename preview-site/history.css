@@ -187,3 +187,11 @@
 .crossing-report .matchup-icon .history-tower-icon svg{width:50px;height:64px}
 
 .crossing-direction.effect-unchanged{color:#b1c0d4}
+
+.history-rule-card.history-rule-full{grid-column:1/-1}
+.history-return-source{position:relative;display:grid;place-items:center;flex:none;border:1px solid transparent;border-radius:10px;background:transparent;padding:4px;cursor:pointer}
+.history-return-source:hover,.history-return-source:focus-visible{background:#294661;border-color:#98cbf5;outline:2px solid #98cbf5;outline-offset:3px}
+.history-return-arrow{position:absolute;right:-1px;bottom:-3px;background:#233c55;color:#d4edff;border:1px solid #6e9abc;border-radius:50%;width:19px;height:19px;font-size:13px;display:grid;place-items:center}
+#history-auto{scroll-margin-top:100px}#history-auto-results[hidden]{display:none}
+#history-jump-effects{font-size:24px;flex:none}
+@media(max-width:750px){.history-nav{gap:5px;padding:6px}.history-nav-button{width:30px;height:36px;flex:none;font-size:24px}.history-nav-date{min-width:0;font-size:11px}.history-return-source{padding:2px}}

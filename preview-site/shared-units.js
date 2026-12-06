@@ -1,7 +1,7 @@
 /* Shared physical troops: compare one unit, retain every source observation. */
 (function(root){
 'use strict';
-function relation(row,date){return (root.SHARED_UNITS_DATA?.relations||[]).find(r=>r.hostFormId===row.form.id&&r.panelKind===row.panelKind&&r.context===row.context&&r.fields[row.field]&&(!r.until||date&&date<r.until));}
+function relation(row,date){return [...(root.SHARED_UNITS_DATA?.relations||[]),...(root.HISTORY_COMBAT_REVIEW_DATA?.sharedRelations||[])].find(r=>r.hostFormId===row.form.id&&r.panelKind===row.panelKind&&r.context===row.context&&r.fields[row.field]&&(!r.until||date&&date<r.until));}
 const before=row=>row.beforeValue??row.value;
 function same(a,b){return a.kind===b.kind&&a.scope===b.scope&&!!a.aggregate===!!b.aggregate&&!!a.shield===!!b.shield&&a.value===b.value&&before(a)===before(b)&&a.observation.displayedLevel===b.observation.displayedLevel;}
 function members(row){return row.sharedMembers||[row];}

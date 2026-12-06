@@ -1,5 +1,6 @@
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import './catalog-expansion.js';
 const assets=JSON.parse(await readFile(new URL('./assets.json',import.meta.url),'utf8'));
 const historicalArt=JSON.parse(await readFile(new URL('./historical-art.json',import.meta.url),'utf8'));
 
@@ -18,8 +19,8 @@ function tierListCatalog(html) {
  const catalog = html.match(/<script id="catalog-data" type="application\/json">([\s\S]*?)<\/script>/);
  if (!catalog) throw new Error('Missing card explorer catalog for tier list');
 
- const { cards } = JSON.parse(catalog[1]);
- const assetPaths = new Set(assets.map(asset => 'assets/' + asset.filename));
+ const { cards } = CatalogExpansion.apply(JSON.parse(catalog[1]));
+ const assetPaths = new Set([...assets.map(asset => 'assets/' + asset.filename),...CATALOG_EXPANSION.assets.map(asset=>'catalog-refresh-art/'+asset.filename)]);
  const slugs = new Set();
  const formIds = new Set();
 
@@ -47,6 +48,9 @@ const catalogHtml = await readFile('index.html', 'utf8');
 const catalog = tierListCatalog(catalogHtml);
 await writeFile('public/index.html', catalogHtml);
 await writeFile('public/tier-list-catalog.json', JSON.stringify(catalog));
+await copyFile('catalog-expansion.js','public/catalog-expansion.js');
+await mkdir('public/catalog-refresh-art',{recursive:true});
+for(const asset of CATALOG_EXPANSION.assets){const bytes=await readFile('catalog-refresh-art/'+asset.filename);if(createHash('sha256').update(bytes).digest('hex')!==asset.sha256||bytes.length!==asset.bytes)throw Error('Catalog addition artwork integrity failed');await copyFile('catalog-refresh-art/'+asset.filename,'public/catalog-refresh-art/'+asset.filename);}
 for (const file of tierListFiles) await copyFile(file, 'public/' + file);
 await writeFile('public/robots.txt','User-agent: *\nDisallow: /\n');
 let next=0,completed=0;
