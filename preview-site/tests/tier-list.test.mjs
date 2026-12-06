@@ -17,6 +17,29 @@ const common = comparisonCards.find(card => card.cardSlug === 'pekka' && card.ca
 const rare = comparisonCards.find(card => card.cardSlug === 'pekka' && card.category === 'rare');
 const epic = comparisonCards.find(card => card.cardSlug === 'pekka' && card.category === 'epic');
 
+test('the 86-card C.H.A.O.S. roster has one modifier per rarity and base art for every card', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { cards } = CatalogExpansion.apply(JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]));
+  const cardsWithBaseArt = new Set(cards.filter(card => {
+    const base = card.forms.find(form => form.formType === 'base');
+    return base && card.assets.some(asset => asset.cardFormId === base.id && asset.data);
+  }).map(card => card.slug ?? card.name.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-')));
+
+  assert.equal(CHAOS_MODIFIERS.length, 258);
+  assert.equal(new Set(CHAOS_MODIFIERS.map(modifier => modifier.id)).size, 258);
+  const roster = new Set(CHAOS_MODIFIERS.map(modifier => modifier.cardSlug));
+  assert.equal(roster.size, 86);
+  for (const rarity of ['common', 'rare', 'epic']) {
+    const modifiers = CHAOS_MODIFIERS.filter(modifier => modifier.rarity === rarity);
+    assert.equal(modifiers.length, 86, rarity);
+    assert.deepEqual(new Set(modifiers.map(modifier => modifier.cardSlug)), roster, rarity);
+  }
+  for (const modifier of CHAOS_MODIFIERS) {
+    assert.ok(cardsWithBaseArt.has(modifier.cardSlug), modifier.id);
+    assert.ok(modifier.name.trim() && modifier.description.trim(), modifier.id);
+  }
+});
+
 test('two sibling modifiers ranked in the same tier both produce indicators', () => {
   const rankings = { ...emptyRankings(), A: [common.id, rare.id], S: [epic.id] };
 

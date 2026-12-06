@@ -1,4 +1,4 @@
-import { CHAOS_MODIFIERS, CHAOS_SOURCE, CHAOS_CATALOG_SOURCE } from './tier-list-data.js';
+import { CHAOS_MODIFIERS, CHAOS_SOURCE, CHAOS_CATALOG_SOURCE, CHAOS_NAMU_SOURCE, CHAOS_SEASON_3_SOURCE } from './tier-list-data.js';
 import { CLASSIC_AVAILABILITY } from './tier-list-availability-data.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
@@ -885,7 +885,12 @@ function start(catalog) {
     if (item) $('tier-hero-art').append(cardArt(item, true));
   }
   const sourceNote = $('tier-source-note');
-  for (const [label, url] of [['RoyaleAPI modifier stats', CHAOS_SOURCE], ['modifier catalog', CHAOS_CATALOG_SOURCE]]) {
+  for (const [label, url] of [
+    ['RoyaleAPI modifier stats', CHAOS_SOURCE],
+    ['modifier catalog', CHAOS_CATALOG_SOURCE],
+    ['Namu Wiki modifier list', CHAOS_NAMU_SOURCE + '#s-4'],
+    ['October roster', CHAOS_SEASON_3_SOURCE],
+  ]) {
     const link = el('a', '', label);
     link.href = url;
     link.target = '_blank';
