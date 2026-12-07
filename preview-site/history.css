@@ -195,3 +195,10 @@
 #history-auto{scroll-margin-top:100px}#history-auto-results[hidden]{display:none}
 #history-jump-effects{font-size:24px;flex:none}
 @media(max-width:750px){.history-nav{gap:5px;padding:6px}.history-nav-button{width:30px;height:36px;flex:none;font-size:24px}.history-nav-date{min-width:0;font-size:11px}.history-return-source{padding:2px}}
+
+.history-calculated-dps{margin-top:12px;display:grid;gap:8px;font-family:Inter,Arial,sans-serif}
+.history-dps-row{display:grid;gap:4px;font-size:13px;line-height:1.45}
+.history-dps-label{font-size:11px;font-weight:700;color:#a9bfd1;text-transform:uppercase;letter-spacing:.3px}
+.history-dps-values{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;color:#aab7c9}
+.history-dps-values strong{font-size:14px;color:#e1e9f3}.history-dps-values small{font-size:10px;color:#a9bfd1}
+.history-dps-row[data-direction=buff] .history-percent{color:#96c6ab}.history-dps-row[data-direction=nerf] .history-percent{color:#d89b9d}

@@ -9,3 +9,5 @@ Balance history now includes the officially sourced October 19, 2026 update (12 
 Tier List is available at /tier-list. Classic reuses the card catalog and C.H.A.O.S. ranks sourced modifiers by rarity. Drafts and dated ranking snapshots are saved in browser storage.
 
 December 6 catalog refresh: four published-preview forms are merged at runtime with four integrity-checked original icons. The public catalog now has 128 parents / 192 forms / 206 observations; the original screenshot catalog is preserved. December 7 additions are marked Scheduled. See CATALOG_REFRESH.md for sources and preview boundaries.
+
+December 7: the final S90 balance report is added as a source-retaining live supplement. The timeline records the owner's confirmed live-by day separately from publication. Damage/recurring attack-time changes now include calculated DPS, with dated evidence, relative/unknown fallbacks and no recurring DPS for one-use impacts. BALANCE_RULES.md is the maintained rule reference and is copied to the built site.

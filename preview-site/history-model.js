@@ -304,7 +304,7 @@ function updatePresentation(update){if(update.id===NOVEMBER_2024)return {...upda
 function formulaDps(change){return /DPS$/i.test(change.stat)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/i.test(change.before)&&/^DMG\s*\/\s*\d+(?:\.\d+)?(?:\s+(?:dmg\/sec|sec\s*-1))?$/i.test(change.after);}
 function changePresentation(update,change){
  const single=change.unit==='relative'||change.before==null||['','—','-'].includes(change.before);
- const unit=(update.id===OCTOBER_2024||change.sourceCorrection?.audit==='seasons67-88')&&change.unit==='dps'?' HP/sec':change.unit==='value'&&/\n[\d.]+ tiles\n[\d.]+ tiles?$/.test(change.quote||'')?' tiles':change.unit==='seconds'?' s':change.unit==='hits per second'?' hits/sec':change.unit==='healing per second'?' HP/sec':change.unit==='tiles'?' tiles':change.unit==='square tiles'?' tiles²':change.unit==='percent'?'%':change.unit==='multiplier'?'×':change.unit==='elixir'?' elixir':'';
+ const unit=change.unit==='dps'?' HP/sec':change.unit==='value'&&/\n[\d.]+ tiles\n[\d.]+ tiles?$/.test(change.quote||'')?' tiles':change.unit==='seconds'?' s':change.unit==='hits per second'?' hits/sec':change.unit==='healing per second'?' HP/sec':change.unit==='tiles'?' tiles':change.unit==='square tiles'?' tiles²':change.unit==='percent'?'%':change.unit==='multiplier'?'×':change.unit==='elixir'?' elixir':'';
  const sourceLines=(change.quote||'').split('\n').map(s=>s.trim());
  const evolutionBonus=change.formType==='evolution'&&/^(?:.*Bonus|Damage|Hitpoint) Multiplier$/.test(change.stat);
  const format=value=>{if(evolutionBonus&&typeof value==='number'){const bonus=Number(((value-1)*100).toFixed(2));return (bonus>0?'+':'')+bonus+'%';}const signedValue=typeof value==='number'&&value>=0&&sourceLines.slice(1).some(line=>line==='+'+value+(change.unit==='percent'?'%':''));return typeof value==='number'?(signedValue?'+':'')+String(value)+unit:String(value??'').replace(/HP\/sec/g,/Hit Speed/.test(change.stat)?'hits/sec':'HP/sec').replace(/^([+-])\s+(?=\d)/,'$1').replace(/\bhits per sec\b/g,'hits/sec').replace(/\bsec\s+(?:\^\s*)?-1\b/g,'sec⁻¹').replace(/\btiles?\s+(?:\^\s*)?2\b/g,'tiles²');};
@@ -660,7 +660,7 @@ function invalidatesRow(change,row,source){
  return true;
 }
 // A dated balance observation can anchor a recorded stat. No current value is a fallback.
-function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.updates||[]),...(root.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[])]){
+function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.updates||[]),...(root.HISTORY_SEASON_REVIEWS?.supplementalUpdates||[]),...(root.HISTORY_LIVE_DATA?.updates||[])]){
  if(update.effectiveDateKnown===false)return [];
  const states=new Map();
  const patches=[...history.map(verifiedUpdate),...snapshotPatches(update,templates)].filter(u=>inScope(u)&&u.effectiveDate<=update.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)||Number(!!a.referenceSnapshot)-Number(!!b.referenceSnapshot)||a.id.localeCompare(b.id));

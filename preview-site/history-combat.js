@@ -11,11 +11,11 @@ function statement(update,change){
 function timingPair(update,change){
  const p=root.HistoryModel.changePresentation(update,change),a=Number(change.before),b=Number(change.after);
  if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||change.before===null||change.after===null)return null;
- const interval=change.unit==='seconds',frequency=change.unit==='hits per second',production=interval&&/production (?:speed|time|interval)/i.test(p.label),spawn=/spawn.*(?:speed|time|interval)/i.test(p.label),strike=/strike interval/i.test(p.label);
- if((!interval&&!frequency)||(!production&&!spawn&&!strike&&!/(?:hit|attack)\s*(?:time|speed|frequency|interval)/i.test(p.label)))return null;
- const timeLabel=production?p.label:spawn?p.label.replace(/Spawn Speed/i,'Spawn Time'):strike?'Strike Interval':p.label.replace(/Hit Speed|Hit Frequency|Attack Speed|Attack Interval|Attack Time/ig,'Hit Time'),speedLabel=production?'Production Rate':spawn?'Spawn Rate':strike?'Hit Speed':timeLabel.replace(/Hit Time/ig,'Hit Speed'),rateUnit=production?'elixir/sec':spawn?'spawns/sec':'hits/sec';
+ const interval=change.unit==='seconds',frequency=change.unit==='hits per second',cooking=interval&&/attack cook time/i.test(p.label),production=interval&&/production (?:speed|time|interval)/i.test(p.label),spawn=/spawn.*(?:speed|time|interval)/i.test(p.label),strike=/strike interval/i.test(p.label);
+ if((!interval&&!frequency)||(!cooking&&!production&&!spawn&&!strike&&!/(?:hit|attack)\s*(?:time|speed|frequency|interval)/i.test(p.label)))return null;
+ const timeLabel=cooking?p.label:production?p.label:spawn?p.label.replace(/Spawn Speed/i,'Spawn Time'):strike?'Strike Interval':p.label.replace(/Hit Speed|Hit Frequency|Attack Speed|Attack Interval|Attack Time/ig,'Hit Time'),speedLabel=cooking?'Attack Cook Rate':production?'Production Rate':spawn?'Spawn Rate':strike?'Hit Speed':timeLabel.replace(/Hit Time/ig,'Hit Speed'),rateUnit=cooking?'pancakes/sec':production?'elixir/sec':spawn?'spawns/sec':'hits/sec';
  const ta=interval?a:a?1/a:null,tb=interval?b:b?1/b:null,fa=frequency?a:a?1/a:null,fb=frequency?b:b?1/b:null;
- return {kind:production?'production':spawn?'spawn':strike?'strike':'attack',time:{label:timeLabel,before:ta===null?'Never':rounded(ta)+' s',after:tb===null?'Never':rounded(tb)+' s',percent:interval?p.percent:percent(ta,tb)},speed:{label:production?'Production Rate':spawn?'Spawn Rate':p.rate?.unit==='hits/sec'?p.rate.label:speedLabel,before:fa===null?'Instant':rounded(fa)+' '+rateUnit,after:fb===null?'Instant':rounded(fb)+' '+rateUnit,percent:interval&&p.rate?.unit===rateUnit?p.rate.percent:percent(fa,fb)}};
+ return {kind:cooking?'cooking':production?'production':spawn?'spawn':strike?'strike':'attack',time:{label:timeLabel,before:ta===null?'Never':rounded(ta)+' s',after:tb===null?'Never':rounded(tb)+' s',percent:interval?p.percent:percent(ta,tb)},speed:{label:cooking?'Attack Cook Rate':production?'Production Rate':spawn?'Spawn Rate':p.rate?.unit==='hits/sec'?p.rate.label:speedLabel,before:fa===null?'Instant':rounded(fa)+' '+rateUnit,after:fb===null?'Instant':rounded(fb)+' '+rateUnit,percent:interval&&p.rate?.unit===rateUnit?p.rate.percent:percent(fa,fb)}};
 }
 const isFirstHit=change=>/first.*(?:hit|attack)/i.test(change.stat);
 function timing(update,change){return change.noTiming||/conservation/i.test(change.stat)||isFirstHit(change)||/first.*spawn|initial.*spawn|death.*spawn|spawn.*death/i.test(change.stat)?null:timingPair(update,change);}
@@ -31,7 +31,7 @@ function referenceTemplates(rows,cards){
  if(poison)for(const form of poison.forms){const observation=poison.observations.find(o=>o.cardFormId===form.id&&o.displayedLevel===11);if(!observation)continue;const fields=observation.fieldsDisplayed,duration=parseFloat(fields.Duration);if(!Number.isFinite(duration)||duration<=0)continue;
   for(const [rawField,field,towerDamage] of [['Damage/Sec','Full Cast Damage',false],['Crown Tower Damage/Sec','Full Cast Crown Tower Damage',true]]){const damage=Number(fields[rawField]);if(!(damage>0))continue;result.push({id:form.id+':'+field,card:poison,form,observation,context:'Card',panelKind:'main',field,label:field,raw:String(damage*duration),value:damage*duration,kind:'damage',scope:'cast',aggregate:true,spellTicks:duration,fields,targets:'Air & Ground',towerDamage,conditional:true,mechanicNote:'Full Poison duration on the same target.',formula:damage+' × '+duration,sourceImageHash:null,image:poison.assets.find(a=>a.cardFormId===form.id)?.data});}
  }
- for(const profile of root.HISTORY_COMBAT_REVIEW_DATA?.profiles||[]){const card=cards.find(c=>c.name===profile.cardName),form=card?.forms.find(f=>f.id===profile.formId),observation=card?.observations.find(o=>o.cardFormId===form?.id&&o.displayedLevel===11);if(!observation||result.some(r=>r.form.id===form.id&&r.panelKind===profile.panelKind&&r.context===profile.context&&r.field===profile.field))continue;result.push({...profile,id:form.id+':historical:'+profile.context+':'+profile.field,card,form,observation,value:0,raw:'',label:profile.field,scope:profile.scope||'single',aggregate:!!profile.aggregate,historicalOnly:true,conditional:true,fields:{Targets:profile.targets},image:card.assets.find(a=>a.cardFormId===form.id)?.data});}
+ for(const profile of [...(root.HISTORY_COMBAT_REVIEW_DATA?.profiles||[]),...(root.HISTORY_LIVE_DATA?.profiles||[])]){const card=cards.find(c=>c.name===profile.cardName),form=card?.forms.find(f=>f.id===profile.formId),observation=card?.observations.find(o=>o.cardFormId===form?.id&&o.displayedLevel===11);if(!observation||result.some(r=>r.form.id===form.id&&r.panelKind===profile.panelKind&&r.context===profile.context&&r.field===profile.field))continue;result.push({...profile,id:form.id+':historical:'+profile.context+':'+profile.field,card,form,observation,value:0,raw:'',label:profile.field,scope:profile.scope||'single',aggregate:!!profile.aggregate,historicalOnly:true,conditional:true,fields:{Targets:profile.targets},image:card.assets.find(a=>a.cardFormId===form.id)?.data});}
  return result.filter(r=>!(r.card.name==='Void'&&r.aggregate)).map(r=>r.card.name==='Spirit Empress'&&r.panelKind==='deployment_variant_stats'?{...r,image:'historical-art/spirit-empress-ground.png'}:r.card.name==='Lightning'?{...r,mechanicNote:'One strike per target per cast. A shield and its troop are the same target; another bolt cannot hit the exposed body.'}:r);
 }
 const sameBody=(a,b)=>a.form.id===b.form.id&&a.panelKind===b.panelKind&&a.context===b.context;
@@ -109,6 +109,7 @@ function eligibility(d,h){
  return null;
 }
 function attackWindow(row){
+ if(row.card.name==='Bowler'&&row.form.formType==='hero'&&row.context==='Stone Swish')return {max:3,unit:'shot',context:'one ability'};
  if(row.followup)return {max:3,unit:'swipe',context:'after Warp'};
  if(row.card.name==='Ice Golem'&&row.form.formType==='hero'&&row.field==='Damage per Blast')return {max:3,unit:'blast',context:'one ability'};
  if(row.groupSize>1&&/death|spawn|landing|explosion|jump|dash|warp|barrage|Spear Attack/i.test(row.field+' '+row.context))return {max:1,unit:'combined burst'};
@@ -190,6 +191,7 @@ const singular={Barbarians:'Barbarian',Goblins:'Goblin','Spear Goblins':'Spear G
 const statLabel=(name,label)=>name==='Void'?label.replace(/\b(?:Single Target|1 Target)\b/gi,'1-target'):label;
 const formPrefix=row=>row.form.formType==='evolution'?'Evo ':row.form.formType==='hero'?'Hero ':'';
 function unitName(row,{label,groupSize=1}={}){
+ if(row.card.name==='Ice Wizard'&&row.field==='Snowman Hitpoints')return 'Hero Ice Wizard’s Snowman';
  if(row.healthTransition)return 'Cannon Cart (full HP)';
  if(row.card.name==='Tower Princess')return 'Princess Tower';
  if(row.card.name==='Spirit Empress')return (row.panelKind==='deployment_variant_stats'?'Ground':'Air')+' Spirit Empress';
@@ -213,5 +215,5 @@ function description(report,item){
  if(n===null||n>3||(Number.isFinite(item.beforeHits)&&n>item.beforeHits)){const count=n===null?item.window.max:Math.min(3,n-1);return target+(item.contextOnly?' survives ':' now survives ')+count+' '+unit+(count===1?'':'s')+' from '+attacker+'.';}
  return attacker+(item.contextOnly?' ':' now ')+verb+' '+target+' in '+n+' '+unit+(n===1?'':'s')+(item.window.context?' / cast':'')+'.';
 }
-root.HistoryCombat={referenceTemplates,layeredRows,statLabel,sortOutcomes,clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
+root.HistoryCombat={sourceForChange:sourceFor,referenceTemplates,layeredRows,statLabel,sortOutcomes,clean,statement,timing,firstHit,attackWindow,squadSize,expandRows,hitPair,rankSummary,reports,eligibility,description};
 })(globalThis);
