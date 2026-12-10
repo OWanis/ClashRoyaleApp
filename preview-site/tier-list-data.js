@@ -7,7 +7,7 @@ export const CHAOS_CATALOG_SOURCE = 'https://royaleapi.com/blog/chaos-mode-new-m
 export const CHAOS_NAMU_SOURCE = 'https://en.namu.wiki/w/%ED%81%B4%EB%9E%98%EC%8B%9C%20%EB%A1%9C%EC%96%84/%EC%B9%B4%EC%98%A4%EC%8A%A4%20%EB%AA%A8%EB%93%9C';
 export const CHAOS_SEASON_3_SOURCE = 'https://note.com/kabutom/n/n831c2f5a29b8?hl=en';
 
-export const CHAOS_MODIFIERS = [
+export const CHAOS_SEASON_3_MODIFIERS = [
   { id: "archers-3", cardSlug: "archers", cardName: "Archers", rarity: "common", name: "Catastrophic Downfall", description: "Attacks reduce the target’s level by 1.", source: "namu", sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.46" },
   { id: "archers-2", cardSlug: "archers", cardName: "Archers", rarity: "rare", name: "New Allegiance", description: "2 Evo Firecrackers", source: "catalog" },
   { id: "archers-1", cardSlug: "archers", cardName: "Archers", rarity: "epic", name: "Pink & Packin'", description: "Super Archers", source: "catalog" },
@@ -88,7 +88,7 @@ export const CHAOS_MODIFIERS = [
   { id: "firecracker-1", cardSlug: "firecracker", cardName: "Firecracker", rarity: "epic", name: "A Pack of the Clones", description: "Each attack clones Firecracker", source: "stats", sourceId: "Firecracker1" },
   { id: "fisherman-3", cardSlug: "fisherman", cardName: "Fisherman", rarity: "common", name: "Tough as Scales", description: "+100% hitpoints", source: "stats", sourceId: "Fisherman3" },
   { id: "fisherman-2", cardSlug: "fisherman", cardName: "Fisherman", rarity: "rare", name: "Down to Earth", description: "Hook air troops", source: "stats", sourceId: "Fisherman2" },
-  { id: "fisherman-1", cardSlug: "fisherman", cardName: "Fisherman", rarity: "epic", name: "Hook Me Baby One More Time", description: "Infinite hook range", source: "catalog" },
+  { id: "fisherman-1", cardSlug: "fisherman", cardName: "Fisherman", rarity: "epic", name: "Catch and Keep", description: "Hooks a target and traps it in a water tank.", source: "season3", sourceUrl: CHAOS_SEASON_3_SOURCE + "#de883d7b-3bcc-4eca-9433-ff473209ea16" },
   { id: "flying-machine-3", cardSlug: "flying-machine", cardName: "Flying Machine", rarity: "common", name: "Bada Bing, Bada Boom!", description: "+100% hit speed", source: "stats", sourceId: "DartBarrell3" },
   { id: "flying-machine-2", cardSlug: "flying-machine", cardName: "Flying Machine", rarity: "rare", name: "Paragob Pursuit", description: "Spawn Goblins", source: "stats", sourceId: "DartBarrell2" },
   { id: "flying-machine-1", cardSlug: "flying-machine", cardName: "Flying Machine", rarity: "epic", name: "Beam Me Up, Barb", description: "Inferno beam attack", source: "stats", sourceId: "DartBarrell1" },
@@ -267,3 +267,5 @@ export const CHAOS_MODIFIERS = [
   { id: "zappies-2", cardSlug: "zappies", cardName: "Zappies", rarity: "rare", name: "Zap Zep Zip Zop & Zup", description: "+2 Zappies", source: "stats", sourceId: "MiniSparkys2" },
   { id: "zappies-1", cardSlug: "zappies", cardName: "Zappies", rarity: "epic", name: "The Sparky Sparkles!", description: "Spawn Mini Sparkies", source: "stats", sourceId: "MiniSparkys1" },
 ];
+
+export const CHAOS_MODIFIERS = CHAOS_SEASON_3_MODIFIERS;

@@ -1,0 +1,191 @@
+#detail .tabs button[data-card-view="chaos"][aria-selected="true"] {
+  border-color: #b38ce4;
+  color: #f4deff;
+  background: #44305b;
+}
+
+.chaos-card-view {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.chaos-card-heading,
+.chaos-card-baseline-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.chaos-card-snapshot-title {
+  margin: 0;
+  color: #e8eef8;
+  font: 600 clamp(20px, 2.6vw, 27px)/1.1 BalanceDisplay, Inter, sans-serif;
+}
+
+.chaos-card-select {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  color: #bed0e7;
+  font-size: 12px;
+}
+
+.chaos-card-select select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #4b6281;
+  border-radius: 6px;
+  color: #ecf4ff;
+  background: #182a42;
+  font-size: 13px;
+}
+
+.chaos-card-modifiers,
+.chaos-card-changes {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chaos-card-modifier {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 11px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--chaos-rarity-color) 42%, #3c4e69);
+  border-left: 3px solid var(--chaos-rarity-color);
+  border-radius: 8px;
+  background: linear-gradient(116deg, color-mix(in srgb, var(--chaos-rarity-color) 12%, #152339), #152236 72%);
+}
+
+.chaos-card-rarity {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  min-height: 23px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--chaos-rarity-color) 67%, #4a5b73);
+  border-radius: 5px;
+  color: color-mix(in srgb, var(--chaos-rarity-color) 38%, white);
+  background: color-mix(in srgb, var(--chaos-rarity-color) 23%, #1c2840);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.chaos-card-modifier-copy { min-width: 0; }
+.chaos-card-modifier-name {
+  margin: 0;
+  color: #eef4ff;
+  font: 600 clamp(18px, 2vw, 22px)/1.08 BalanceDisplay, Inter, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.chaos-card-effect,
+.chaos-card-empty {
+  margin: 3px 0 0;
+  color: #d3dfef;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.chaos-card-source {
+  align-self: start;
+  margin-block-start: 4px;
+  color: #a5d5f3;
+  font-size: 11px;
+  line-height: 1.25;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.chaos-card-history {
+  min-width: 0;
+  border: 1px solid #344963;
+  border-radius: 8px;
+  color: #c2d2e8;
+  background: #121f32;
+}
+
+.chaos-card-history summary {
+  padding: 9px 11px;
+  color: #d1e2f5;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chaos-card-history summary:focus-visible,
+.chaos-card-source:focus-visible {
+  outline: 2px solid #77d6ef;
+  outline-offset: 2px;
+}
+
+.chaos-card-history-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+
+.chaos-card-change {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 8px 9px;
+  border: 1px solid #3a4f69;
+  border-radius: 6px;
+  background: #16263d;
+}
+
+.chaos-card-change-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.chaos-card-change-date { color: #c4d7ed; font-size: 12px; }
+.chaos-card-change-top .chaos-card-source { align-self: center; margin: 0 0 0 auto; }
+.chaos-card-change-top .chaos-card-rarity { min-height: 20px; font-size: 11px; }
+.chaos-card-change-values {
+  display: grid;
+  gap: 4px 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  margin: 0;
+}
+
+.chaos-card-change-value {
+  min-width: 0;
+  padding: 6px 7px;
+  border-radius: 5px;
+  background: #101d31;
+}
+.chaos-card-change-value dt { margin-bottom: 3px; color: #afc6e1; font-size: 11px; font-weight: 700; }
+.chaos-card-change-value dd { margin: 0; color: #e1eaf7; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+
+.chaos-card-baseline-heading { justify-content: flex-start; font-size: 12px; }
+.chaos-card-baseline-heading strong { color: #e2edf8; overflow-wrap: anywhere; }
+
+@media (max-width: 500px) {
+  .chaos-card-modifier { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 7px 8px; }
+  .chaos-card-modifier-copy { grid-column: 1 / -1; grid-row: 2; }
+  .chaos-card-modifier .chaos-card-source { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
+  .chaos-card-effect { font-size: 13px; }
+}
