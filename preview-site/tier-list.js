@@ -4,6 +4,8 @@ import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
 import { TIERS, RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
+import { createTierOfficial } from './tier-list-official.js';
+import { DEFAULT_OFFICIAL_SEASON, OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
 import { createTierConfig } from './tier-list-config.js';
 import { createTierDatePicker } from './tier-list-date-picker.js';
 import { createTierThemes } from './tier-list-themes.js';
@@ -15,6 +17,7 @@ const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
   cards: '<rect x="8" y="4" width="12" height="16" rx="2"/><path d="M5 17 3 7a2 2 0 0 1 2-2m9 3 3 4-3 4-3-4 3-4Z"/>',
   archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8m-9 5h4"/>',
+  crown: '<path d="m3 7 5 4 4-6 4 6 5-4-2 11H5L3 7Zm2 13h14"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
   save: '<path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3m0 18v-7H7v7"/>',
   undo: '<path d="M8 5 3 10l5 5M20 19v-2a7 7 0 0 0-7-7H3"/>',
@@ -172,8 +175,9 @@ function start(catalog) {
       past: [], future: [],
     }];
   }));
+  const savedRarity = persisted.chaos?.rarity;
   const filters = {
-    chaos: { ...DEFAULT_FILTER, category: 'epic' },
+    chaos: { ...DEFAULT_FILTER, category: savedRarity === 'all' || RARITIES.some(rarity => rarity.id === savedRarity) ? savedRarity : 'epic' },
     classic: { ...DEFAULT_FILTER, category: 'all' },
   };
   let classicAvailability = normalizeAvailability(persisted.classic?.availability);
@@ -182,7 +186,11 @@ function start(catalog) {
     history: persisted.history === true,
     cross: persisted.cross === true,
     monochrome: persisted.monochrome === true,
+    seasonHistory: persisted.seasonHistory !== false,
   };
+  let rankingSeason = Number.isSafeInteger(persisted.chaos?.rankingSeason) && persisted.chaos.rankingSeason > 0
+    ? persisted.chaos.rankingSeason : DEFAULT_OFFICIAL_SEASON;
+  let officialRankings = [];
   let mode = persisted.mode === 'classic' ? 'classic' : 'chaos';
   let picked = null;
   let gesture = null;
@@ -201,6 +209,9 @@ function start(catalog) {
   const picker = $('tier-picker');
   const pickerLabel = el('span', 'tier-picker-card');
   const pickerGrades = el('div', 'tier-picker-grades');
+  const pickerReferences = el('div', 'tier-rank-references');
+  pickerReferences.setAttribute('role', 'status');
+  pickerReferences.hidden = true;
   const returnButton = el('button', 'tier-link', 'Return to pool');
   returnButton.type = 'button';
   returnButton.hidden = true;
@@ -211,7 +222,7 @@ function start(catalog) {
     workspace.querySelector('[data-card="' + CSS.escape(picked) + '"]')?.focus({ preventScroll: true });
     setPicked(null);
   });
-  picker.append(pickerLabel, pickerGrades, returnButton, cancelPick);
+  picker.append(pickerLabel, pickerGrades, returnButton, cancelPick, pickerReferences);
 
   const status = (message, urgent = false) => {
     const box = $('tier-status');
@@ -224,7 +235,7 @@ function start(catalog) {
   function persist() {
     const drafts = Object.fromEntries(Object.entries(edits).map(([key, edit]) => [key, {
       rankings: edit.rankings, title: edit.title, tiers: edit.tiers,
-      ...(key === 'classic' ? { availability: classicAvailability } : {}),
+      ...(key === 'classic' ? { availability: classicAvailability } : { rankingSeason, rarity: filters.chaos.category }),
     }]));
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...flags, ...drafts, mode }));
@@ -250,6 +261,7 @@ function start(catalog) {
       mode, title: edits[mode].title, rankings: visibleRankings(mode), tiers: edits[mode].tiers, items: items[mode],
       availability: mode === 'classic' ? classicAvailability : null,
     }),
+    onSaveOfficial: () => official.openSave(),
     onSave: snapshot => {
       edits[mode].title = snapshot.title;
       updateSummary();
@@ -265,6 +277,32 @@ function start(catalog) {
       render();
       persist();
       status('Loaded ' + snapshot.title);
+    },
+    onStatus: status,
+  });
+
+  const official = createTierOfficial({
+    root: $('tier-official-root'),
+    getState: () => ({
+      season: rankingSeason, rarity: filters.chaos.category, rankings: edits.chaos.rankings,
+      tiers: edits.chaos.tiers, items: items.chaos,
+    }),
+    onSave: snapshot => {
+      rankingSeason = snapshot.officialSeason;
+      refreshOfficialRankings();
+      persist();
+    },
+    onLoad: snapshot => {
+      setPicked(null);
+      const tiers = validateTiers(snapshot.tiers);
+      const rankings = validateRankings(snapshot.rankings, validIds.chaos, tiers);
+      const label = `Loaded S${snapshot.officialSeason} · ${RARITIES.find(rarity => rarity.id === snapshot.rarity).label} official ranking`;
+      record(rankings, { label }, {
+        title: snapshot.title, tiers, chaosScope: { season: snapshot.officialSeason, rarity: snapshot.rarity },
+      });
+      render();
+      persist();
+      status(`${label}. Undo restores your previous draft.`);
     },
     onStatus: status,
   });
@@ -298,18 +336,26 @@ function start(catalog) {
     return true;
   }
 
-  function record(rankings, move, { title = edits[mode].title, tiers = edits[mode].tiers, availability } = {}) {
+  function record(rankings, move, { title = edits[mode].title, tiers = edits[mode].tiers, availability, chaosScope } = {}) {
     const edit = edits[mode];
     const entry = { rankings: edit.rankings, title: edit.title, tiers: edit.tiers, move };
     if (availability !== undefined) {
       entry.availability = classicAvailability;
       classicAvailability = availability;
     }
+    if (chaosScope) entry.chaosScope = swapChaosScope(chaosScope);
     edit.past.push(entry);
     edit.rankings = rankings;
     edit.title = title;
     edit.tiers = tiers;
     edit.future = [];
+  }
+
+  function swapChaosScope(scope) {
+    const previous = { season: rankingSeason, rarity: filters.chaos.category };
+    rankingSeason = scope.season;
+    filters.chaos.category = scope.rarity;
+    return previous;
   }
 
   function stepHistory(direction) {
@@ -323,12 +369,14 @@ function start(catalog) {
       previous.availability = classicAvailability;
       classicAvailability = entry.availability;
     }
+    if (entry.chaosScope) previous.chaosScope = swapChaosScope(entry.chaosScope);
     target.push(previous);
     edit.rankings = entry.rankings;
     edit.title = entry.title;
     edit.tiers = entry.tiers;
     setPicked(null);
-    renderRankings();
+    if (entry.chaosScope) render();
+    else renderRankings();
     persist();
     const item = index[mode].get(entry.move.id);
     const change = item?.name ?? entry.move.label;
@@ -366,6 +414,65 @@ function start(catalog) {
         }
       }
     }
+    updateOfficialReferences(mode === 'chaos' ? item : null);
+  }
+
+  function updateOfficialReferences(item) {
+    const references = gesture?.active ? gesture.ghost.querySelector('.tier-rank-references') : pickerReferences;
+    if (!references) return;
+    pickerReferences.hidden = gesture?.active || !item;
+    references.replaceChildren();
+    if (item && flags.seasonHistory) {
+      const previous = previousOfficialRank(officialRankings, rankingSeason, item.category, item.id);
+      if (previous) references.append(officialRankChip(previous.snapshot, previous, item, 'Previous'));
+    }
+    if (item && flags.cross) {
+      for (const snapshot of officialRankings) {
+        if (snapshot.officialSeason !== rankingSeason || snapshot.rarity === item.category) continue;
+        const sibling = items.chaos.find(card => card.cardSlug === item.cardSlug && card.category === snapshot.rarity);
+        const rank = sibling && officialRank(snapshot, sibling.id);
+        if (rank) references.append(officialRankChip(snapshot, rank, sibling, 'Official'));
+      }
+    }
+    references.hidden = !references.childElementCount;
+  }
+
+  function officialRankChip(snapshot, rank, item, label) {
+    const tag = el('span', 'tier-rank-reference', `${label} · S${snapshot.officialSeason} ${item.label} · ${rank.tier} (${rank.position}/${rank.total})`);
+    tag.style.setProperty('--reference-accent', item.color);
+    tag.title = `${formatOfficialSeason(snapshot.officialSeason)} · ${rank.tier} · row ${rank.position} of ${rank.total}`;
+    if (rank.modifier?.description && rank.modifier.description !== item.description) {
+      tag.title += ` · Saved effect: ${rank.modifier.description}`;
+      tag.append(el('span', 'tier-rank-reference-detail', 'Saved effect differs'));
+    }
+    return tag;
+  }
+
+  function renderRankingSeason() {
+    const select = $('tier-ranking-season');
+    const seasons = new Set([DEFAULT_OFFICIAL_SEASON, ...officialRankings.map(snapshot => snapshot.officialSeason)]);
+    const next = Math.max(...seasons) + 1;
+    if (Number.isSafeInteger(next)) seasons.add(next);
+    seasons.add(rankingSeason);
+    select.replaceChildren(...[...seasons].sort((first, second) => first - second).map(season => {
+      const option = el('option', '', `Season ${season}`);
+      option.value = String(season);
+      return option;
+    }));
+    select.value = String(rankingSeason);
+    const catalogNote = $('tier-season-catalog');
+    catalogNote.hidden = rankingSeason === DEFAULT_OFFICIAL_SEASON;
+    catalogNote.textContent = `Modifier data · ${formatOfficialSeason(DEFAULT_OFFICIAL_SEASON)}`;
+  }
+
+  function refreshOfficialRankings() {
+    try {
+      officialRankings = readOfficialRankings();
+    } catch {
+      officialRankings = [];
+    }
+    renderRankingSeason();
+    updateCrossMarks();
   }
 
   function setPicked(id) {
@@ -577,6 +684,7 @@ function start(catalog) {
     setPressed($('tier-names'), flags.names);
     setPressed($('tier-history-toggle'), flags.history);
     setPressed($('tier-cross'), flags.cross);
+    setPressed($('tier-previous-season'), flags.seasonHistory);
     const grayscale = $('tier-monochrome');
     setPressed(grayscale, flags.monochrome);
     grayscale.title = flags.monochrome ? 'Switch tiers to color' : 'Switch tiers to grayscale';
@@ -599,6 +707,9 @@ function start(catalog) {
     $('tier-board-title').textContent = chaos ? 'Modifier tiers' : 'Card tiers';
     $('tier-pool-heading').textContent = chaos ? 'Modifier pool' : 'Card pool';
     $('tier-rarity-bar').hidden = !chaos;
+    $('tier-season-controls').hidden = !chaos;
+    $('tier-official').hidden = !chaos;
+    if (chaos) renderRankingSeason();
     $('tier-cross').hidden = !chaos;
     $('tier-card-groups').hidden = chaos;
     $('tier-search-label').textContent = chaos ? 'Search modifiers' : 'Search cards';
@@ -617,6 +728,7 @@ function start(catalog) {
     setPicked(null);
     filters[mode].category = category;
     render();
+    if (mode === 'chaos') persist();
   }
 
   filterButtons($('tier-rarities'), [...RARITIES, { id: 'all', label: 'All rarities' }], changeCategory);
@@ -657,6 +769,13 @@ function start(catalog) {
   $('tier-edit').addEventListener('click', () => tierConfig.open(edits[mode].tiers, edits[mode].rankings, filters[mode].category, mode));
   $('tier-themes').addEventListener('click', () => themes.open());
   $('tier-cross').addEventListener('click', () => toggle('cross'));
+  $('tier-previous-season').addEventListener('click', () => toggle('seasonHistory'));
+  $('tier-ranking-season').addEventListener('change', event => {
+    rankingSeason = Number(event.target.value);
+    renderRankingSeason();
+    updateCrossMarks();
+    persist();
+  });
   $('tier-history-toggle').addEventListener('click', () => toggle('history'));
   $('tier-names').addEventListener('click', () => toggle('names'));
   $('tier-undo').addEventListener('click', () => stepHistory('undo'));
@@ -670,6 +789,10 @@ function start(catalog) {
   });
   $('tier-save').addEventListener('click', () => archive.openSave());
   $('tier-archive').addEventListener('click', () => archive.openArchive());
+  $('tier-official').addEventListener('click', () => official.openArchive());
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key.startsWith(OFFICIAL_RANKINGS_PREFIX)) refreshOfficialRankings();
+  });
   returnButton.addEventListener('click', event => {
     if (picked) place(picked, null, null, event.detail === 0);
   });
@@ -859,7 +982,9 @@ function start(catalog) {
     const item = index[mode].get(gesture.card);
     gesture.ghost = el('div', 'tier-drag-ghost');
     gesture.ghost.dataset.mode = mode;
-    gesture.ghost.append(cardArt(item, true));
+    const references = el('div', 'tier-rank-references');
+    references.hidden = true;
+    gesture.ghost.append(cardArt(item, true), references);
     gesture.ghost.style.setProperty('--card-accent', item.color);
     gesture.ghost.setAttribute('aria-hidden', 'true');
     document.body.append(gesture.ghost);
@@ -900,6 +1025,7 @@ function start(catalog) {
 
   $('tier-load-message').hidden = true;
   workspace.hidden = false;
+  refreshOfficialRankings();
   render();
 }
 

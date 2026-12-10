@@ -1,0 +1,180 @@
+.tier-official-dialog[data-view="profile"] {
+  width: min(480px, calc(100% - 32px));
+}
+
+#tier-official-title:focus {
+  outline: 0;
+}
+
+.tier-official-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid #374b6b;
+  border-radius: 11px;
+  background: linear-gradient(130deg, #243451, #18243c 75%);
+}
+
+.tier-official-avatar {
+  display: grid;
+  flex: 0 0 43px;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  overflow: hidden;
+  border: 1px solid #92734b;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 18%, #554d55, #2b2b42 76%);
+  color: #f9df9a;
+  font: 800 19px/1 var(--tier-display);
+}
+
+.tier-official-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tier-official-profile-name {
+  flex: 1 1 85px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #f2f6ff;
+  font-size: .96rem;
+}
+
+.tier-official-dialog[data-view="save"] .tier-official-profile {
+  margin-bottom: 14px;
+}
+
+.tier-official-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 9px;
+  margin: 16px 0 8px;
+}
+
+.tier-official-tools .tier-archive-field {
+  flex: 1 1 220px;
+}
+
+.tier-official-tools .tier-archive-button {
+  min-height: 40px;
+}
+
+.tier-official-help {
+  margin: 0;
+  color: #b3c3dd;
+  font-size: .84rem;
+  line-height: 1.45;
+}
+
+.tier-official-slots {
+  display: grid;
+  gap: 8px;
+  margin: 13px 0 0;
+}
+
+.tier-official-slot {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--official-rarity) 25%, #31415c);
+  border-left: 3px solid var(--official-rarity);
+  border-radius: 9px;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--official-rarity) 12%, #19243b), #19243b 60%);
+}
+
+.tier-official-rarity {
+  margin: 0;
+  color: color-mix(in srgb, var(--official-rarity) 58%, #eef4ff);
+  font: 800 21px/1.06 var(--tier-display);
+}
+
+.tier-official-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.tier-official-entry-copy {
+  display: grid;
+  flex: 1 1 120px;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #afc2df;
+  font-size: .8rem;
+}
+
+.tier-official-entry-copy time {
+  color: #f0f4ff;
+  font-weight: 650;
+}
+
+.tier-official-revisions {
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid #394a67;
+  color: #c2d3ed;
+  font-size: .82rem;
+}
+
+.tier-official-revisions summary {
+  cursor: pointer;
+}
+
+.tier-official-revisions .tier-official-entry {
+  margin-top: 9px;
+  padding: 7px 0;
+}
+
+.tier-official-confirm {
+  display: grid;
+  gap: 7px;
+  padding: 11px;
+  border: 1px solid #8e6645;
+  border-radius: 10px;
+  background: #332735;
+}
+
+.tier-official-confirm .tier-official-help {
+  color: #f1d5bc;
+}
+
+.tier-official-dialog .tier-archive-button:disabled {
+  cursor: default;
+  opacity: .45;
+  box-shadow: none;
+}
+
+.tier-official-dialog input[type="file"]::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 6px 9px;
+  border: 1px solid #526992;
+  border-radius: 6px;
+  background: #263b5e;
+  color: #edf4ff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tier-official-comparison {
+  margin-top: 15px;
+}
+
+@media (max-width: 420px) {
+  .tier-official-tools .tier-archive-button {
+    width: 100%;
+  }
+
+  .tier-official-profile .tier-archive-button {
+    margin-left: auto;
+  }
+}

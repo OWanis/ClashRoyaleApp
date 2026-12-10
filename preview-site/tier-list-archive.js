@@ -225,7 +225,7 @@ function rankingTable(series, relative) {
   return details;
 }
 
-export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad, onSave, onStatus }) {
+export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad, onSave, onSaveOfficial, onStatus }) {
   const dialog = element('dialog', 'tier-archive-dialog');
   dialog.setAttribute('aria-labelledby', 'tier-archive-title');
   const heading = element('h2', '', 'Tier lists');
@@ -296,7 +296,16 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     cancel.addEventListener('click', () => dialog.close());
     const submit = button('Save snapshot', 'tier-archive-button tier-archive-primary');
     submit.type = 'submit';
-    actions.append(cancel, submit);
+    actions.append(cancel);
+    if (mode === 'chaos' && onSaveOfficial) {
+      const official = button('Save as official');
+      official.addEventListener('click', () => {
+        dialog.close();
+        onSaveOfficial();
+      });
+      actions.append(official);
+    }
+    actions.append(submit);
     const dateFields = element('div', 'tier-archive-date-fields');
     dateFields.append(field('Ranking date', date), field('Season', season));
     form.append(field('List name', name), field('Creator', creator), dateFields, error, actions);

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="tier-list-config.css">
   <link rel="stylesheet" href="tier-list-date-picker.css">
   <link rel="stylesheet" href="tier-list-themes.css">
+  <link rel="stylesheet" href="tier-list-official.css">
+  <link rel="stylesheet" href="tier-list-official-compare.css">
   <script type="module" src="tier-list.js"></script>
 </head>
 <body>
@@ -44,6 +46,7 @@
         <div class="tier-actions">
           <button class="tier-button tier-button-plain" type="button" id="tier-new" disabled><span data-icon="new"></span> New list</button>
           <button class="tier-button tier-button-plain" type="button" id="tier-archive"><span data-icon="archive"></span> Saved lists</button>
+          <button class="tier-button tier-button-plain" type="button" id="tier-official" aria-haspopup="dialog" hidden><span data-icon="crown"></span> Official rankings</button>
           <button class="tier-button" type="button" id="tier-export"><span data-icon="download"></span> Export PNG</button>
           <button class="tier-button tier-button-primary" type="button" id="tier-save"><span data-icon="save"></span> Save list</button>
         </div>
@@ -73,6 +76,11 @@
             <p id="tier-modifier-tip">Double-click a modifier for its details.</p>
             <button class="tier-button tier-toggle" type="button" id="tier-monochrome" aria-pressed="false"><span data-icon="monochrome"></span> Grayscale</button>
           </div>
+        </div>
+        <div class="tier-season-controls" id="tier-season-controls" hidden>
+          <label class="tier-ranking-season"><span>Ranking season</span> <select id="tier-ranking-season"></select></label>
+          <button class="tier-button tier-toggle" type="button" id="tier-previous-season" aria-pressed="true" title="Show the last earlier official rank when selecting or dragging a modifier"><span data-icon="history"></span> Previous rank</button>
+          <span class="tier-season-catalog" id="tier-season-catalog" hidden></span>
         </div>
         <div id="tier-availability-bar" hidden></div>
         <div id="tier-move-history" class="tier-move-history" inert>
@@ -127,6 +135,7 @@
     </div>
     <div class="tier-status" id="tier-status" role="status" aria-live="polite"></div>
     <div id="tier-archive-root"></div>
+    <div id="tier-official-root"></div>
     <div id="tier-config-root"></div>
     <div id="tier-themes-root"></div>
     <div id="tier-picker" class="tier-picker" role="group" aria-label="Rank selected card" inert></div>

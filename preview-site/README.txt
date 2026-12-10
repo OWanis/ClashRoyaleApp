@@ -8,6 +8,8 @@ Balance history now includes the officially sourced October 19, 2026 update (12 
 
 Tier List is available at /tier-list. Classic reuses the card catalog and C.H.A.O.S. ranks sourced modifiers by rarity. Drafts and dated ranking snapshots are saved in browser storage.
 
+C.H.A.O.S. Official rankings uses a local creator profile, initially Not Enough Elixir. The active official ranking for each season and rarity is the most recently saved revision. Each revision captures ordered tiers, placements and the ranked modifier text. Load a slot or compare the saved tier label and row across seasons and rarities. The ranking season labels the ranking and selects earlier comparisons. The available modifier pool comes from the catalog.
+
 Card details show a C.H.A.O.S. tab for cards in the Season 3 November 2026 snapshot. It uses the Tier List's modifier names, effects and sources. Documented modifier updates appear in that card's Balance history, with announcement dates identified where the effective day is unknown.
 
 December 6 catalog refresh: four published-preview forms are merged at runtime with four integrity-checked original icons. The public catalog now has 128 parents / 192 forms / 206 observations; the original screenshot catalog is preserved. December 7 additions are marked Scheduled. See CATALOG_REFRESH.md for sources and preview boundaries.

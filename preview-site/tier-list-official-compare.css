@@ -1,0 +1,167 @@
+.tier-official-compare {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tier-official-compare-picker {
+  width: min(100%, 330px);
+}
+
+.tier-official-compare-table {
+  width: 100%;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: .83rem;
+}
+
+.tier-official-compare-table :is(th, td) {
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-bottom: 1px solid #344563;
+  background: #162239;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tier-official-compare-table thead th {
+  border-top: 1px solid #405473;
+  background: #1a2944;
+  font-weight: 700;
+}
+
+.tier-official-compare-table tr > :first-child {
+  width: 23%;
+  border-left: 1px solid #405473;
+  color: #d3e1f6;
+}
+
+.tier-official-compare-table tr > :last-child {
+  border-right: 1px solid #405473;
+}
+
+.tier-official-compare-table tr:nth-child(even) :is(th, td) {
+  background: #132036;
+}
+
+.tier-official-compare-table thead th:first-child { border-top-left-radius: 9px; }
+.tier-official-compare-table thead th:last-child { border-top-right-radius: 9px; }
+.tier-official-compare-table tbody tr:last-child th { border-bottom-left-radius: 9px; }
+.tier-official-compare-table tbody tr:last-child td:last-child { border-bottom-right-radius: 9px; }
+
+.tier-official-compare-table :is(th[data-rarity], .tier-official-compare-mobile-rarity) {
+  color: color-mix(in srgb, var(--official-rarity-color), #fff 54%);
+}
+
+.tier-official-compare-table .is-active-rarity {
+  box-shadow: inset 0 2px color-mix(in srgb, var(--official-rarity-color), transparent 48%);
+}
+
+.tier-official-compare-mobile-rarity {
+  display: none;
+}
+
+.tier-official-compare-result {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tier-official-compare-tier {
+  color: #edf4ff;
+  font-size: .9rem;
+  line-height: 1.25;
+}
+
+.tier-official-compare-position,
+.tier-official-compare-unavailable,
+.tier-official-compare-effect {
+  color: #aebfd9;
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.tier-official-compare-latest {
+  justify-self: start;
+  width: fit-content;
+  border: 1px solid #506385;
+  border-radius: 999px;
+  padding: 1px 6px;
+  color: #d0e4ff;
+  font-size: .67rem;
+  line-height: 1.3;
+}
+
+.tier-official-compare-effect summary {
+  cursor: pointer;
+  color: #c7dcfc;
+}
+
+.tier-official-compare-effect p {
+  margin: 3px 0 0;
+}
+
+@media (max-width: 560px) {
+  .tier-official-compare-table,
+  .tier-official-compare-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .tier-official-compare-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tier-official-compare-table tbody tr {
+    display: grid;
+    border: 1px solid #405473;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  .tier-official-compare-table tbody tr > :is(th, td) {
+    width: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .tier-official-compare-table tbody tr > :first-child {
+    width: auto;
+    border-left: 0;
+  }
+
+  .tier-official-compare-table tbody tr > :last-child {
+    border-right: 0;
+  }
+
+  .tier-official-compare-table tbody th {
+    border-bottom: 1px solid #405473;
+  }
+
+  .tier-official-compare-table td {
+    display: grid;
+    grid-template-columns: minmax(52px, 24%) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .tier-official-compare-table td + td {
+    border-top: 1px solid #293b57;
+  }
+
+  .tier-official-compare-mobile-rarity {
+    display: block;
+    font-weight: 700;
+  }
+
+  .tier-official-compare-table .is-active-rarity {
+    box-shadow: inset 2px 0 color-mix(in srgb, var(--official-rarity-color), transparent 48%);
+  }
+}

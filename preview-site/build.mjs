@@ -13,6 +13,7 @@ const tierListFiles = [
  'tier-list-export.js', 'tier-list-archive.js', 'tier-list-archive.css', 'tier-list-config.js', 'tier-list-config.css',
  'tier-list-availability.js', 'tier-list-availability-data.js', 'tier-list-seasons.js',
  'tier-list-date-picker.js', 'tier-list-date-picker.css', 'tier-list-themes.js', 'tier-list-themes.css', 'tier-list-theme-model.js',
+ 'tier-list-official.js', 'tier-list-official.css', 'tier-list-official-model.js', 'tier-list-official-compare.js', 'tier-list-official-compare.css',
 ];
 
 function tierListCatalog(html) {
