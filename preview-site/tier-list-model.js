@@ -142,5 +142,16 @@ export function buildItems(catalog, modifiers) {
       detail: modifier.name, description: modifier.description, cardSlug: modifier.cardSlug,
     };
   });
-  return { classic, chaos };
+  const modifierCardSlugs = new Set(modifiers.map(modifier => modifier.cardSlug));
+  const chaosCards = [...modifierCardSlugs].flatMap(cardSlug => {
+    const card = cards.get(cardSlug);
+    const base = card?.forms.find(form => form.type === 'base');
+    if (!base?.image) return [];
+    return [{
+      id: `chaos-card:${cardSlug}`, name: card.name, image: base.image, elixir: base.elixir,
+      type: card.type, category: 'cards', label: 'Card', color: FORM_GROUPS.base.color,
+      detail: '', cardSlug,
+    }];
+  });
+  return { classic, chaos, chaosCards };
 }

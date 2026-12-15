@@ -118,6 +118,37 @@ test('both modes reuse explorer artwork and classic form categories are exclusiv
   assert.ok(chaos.every(card => card.image === pekkaBase.image));
 });
 
+test('C.H.A.O.S. Cards reuses one base form per eligible card and compares all three modifiers', () => {
+  const base = { id: 'base-pekka', type: 'base', image: 'base-pekka.png', elixir: 7 };
+  const pekka = {
+    slug: 'pekka', name: 'P.E.K.K.A', type: 'troop', rarity: 'epic',
+    forms: [base, { id: 'evo-pekka', type: 'evolution', image: 'evo-pekka.png', elixir: 7 }],
+  };
+  const noModifiers = {
+    slug: 'knight', name: 'Knight', type: 'troop', rarity: 'common',
+    forms: [{ id: 'base-knight', type: 'base', image: 'knight.png', elixir: 3 }],
+  };
+  const noBaseArt = {
+    slug: 'archers', name: 'Archers', type: 'troop', rarity: 'common',
+    forms: [{ id: 'base-archers', type: 'base', image: null, elixir: 3 }],
+  };
+  const noCatalogCard = { id: 'giant-1', cardSlug: 'giant', rarity: 'epic', image: 'giant.png' };
+  const onlyModifierArt = { id: 'archers-3', cardSlug: 'archers', rarity: 'common', image: 'archers.png' };
+  const { chaos, chaosCards, classic } = buildItems({ cards: [pekka, noModifiers, noBaseArt] }, [
+    ...pekkaModifiers, noCatalogCard, onlyModifierArt,
+  ]);
+
+  assert.deepEqual(chaosCards, [{
+    id: 'chaos-card:pekka', name: 'P.E.K.K.A', image: base.image, elixir: 7,
+    type: 'troop', category: 'cards', label: 'Card', color: classic[0].color,
+    detail: '', cardSlug: 'pekka',
+  }]);
+  const rankings = { ...emptyRankings(), S: [epic.id], A: [common.id, rare.id] };
+  assert.deepEqual(relatedRanks(rankings, chaosCards[0], chaos).map(({ id, tier }) => [id, tier]), [
+    ['common', 'A'], ['rare', 'A'], ['epic', 'S'],
+  ]);
+});
+
 test('custom tiers keep their IDs through renaming and reordering, and removing a tier releases its cards', () => {
   const rankings = { ...emptyRankings(), A: [common.id], S: [rare.id] };
   const cards = new Set([common.id, rare.id, epic.id]);

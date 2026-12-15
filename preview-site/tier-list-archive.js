@@ -1,7 +1,9 @@
-import { MODES as modeLabels, validateTiers } from './tier-list-model.js';
+import { MODES, validateTiers } from './tier-list-model.js';
 import { normalizeAvailability } from './tier-list-availability.js';
 
 const storagePrefix = 'clash-meta-lab:tier-list-snapshot:v1:';
+const modeLabels = { ...MODES, chaosCards: 'C.H.A.O.S. Cards' };
+const trendLabels = { classic: 'Card or form', chaos: 'Modifier', chaosCards: 'Card' };
 const seriesColors = ['#73c8ff', '#ffc06f', '#c591ff', '#72e0b0', '#ff8ba3', '#ebe17b', '#89a7ff'];
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC' });
@@ -263,7 +265,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
   }
 
   function openSave() {
-    const { mode, rankings, tiers, title: draftTitle, availability } = getState();
+    const { mode, rankings, tiers, title: draftTitle, availability, season: draftSeason } = getState();
     const scope = availabilityScope(mode, availability);
     show('save', `Save ${modeLabels[mode]} tier list`);
     const previous = draftTitle && metadata[mode]?.title === draftTitle ? metadata[mode] : undefined;
@@ -280,7 +282,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     date.required = true;
     const season = element('input');
     season.name = 'season';
-    season.value = scope ? scope.season ?? '' : previous?.season ?? '';
+    season.value = scope ? scope.season ?? '' : previous?.season ?? draftSeason ?? '';
     season.placeholder = 'Optional';
     season.maxLength = 60;
     const creator = element('input');
@@ -406,14 +408,14 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
       }
       const choice = element('select');
       for (const item of options) {
-        const detail = item.detail || item.label || item.category;
+        const detail = mode === 'chaosCards' ? '' : item.detail || item.label || item.category;
         const option = element('option', '', detail ? `${item.name} · ${detail}` : item.name);
         option.value = item.id;
         choice.append(option);
       }
       if (options.some(item => item.id === selectedTrend[mode])) choice.value = selectedTrend[mode];
       const graph = element('div', 'tier-archive-graph');
-      panel.append(field(mode === 'chaos' ? 'Modifier' : 'Card or form', choice), graph);
+      panel.append(field(trendLabels[mode], choice), graph);
 
       function drawTrend() {
         resizeObserver?.disconnect();

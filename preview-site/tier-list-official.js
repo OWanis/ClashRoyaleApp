@@ -199,9 +199,12 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const tools = element('div', 'tier-official-tools');
     const compare = button('Compare ranks');
     compare.addEventListener('click', openComparison);
-    const save = button('Save current ranking', 'tier-archive-button tier-archive-primary');
-    save.addEventListener('click', openSave);
-    tools.append(field('C.H.A.O.S. season', season), compare, save);
+    tools.append(field('C.H.A.O.S. season', season), compare);
+    if (getState().canSave !== false) {
+      const save = button('Save current ranking', 'tier-archive-button tier-archive-primary');
+      save.addEventListener('click', openSave);
+      tools.append(save);
+    }
     const slots = element('div', 'tier-official-slots');
     const help = element('p', 'tier-official-help', 'Load replaces the working C.H.A.O.S. board with this rarity and saved layout. Undo restores your draft.');
     content.append(profileCard(profile, edit), tools, help, slots,
