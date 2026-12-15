@@ -80,6 +80,27 @@ function relative(c,kind,clock){
  if(c.unit==='multiplier'&&positive(c.before))return c.after/c.before;
  return null;
 }
+function metricLabel(change,source,multiple,count=1){
+ if(source.card.name==='Void'){const tier=multiple?root.HistoryCombat.statLabel('Void',source.field).replace(/^Damage:\s*/,'')+' ':'';return tier+'DPS during cast';}
+ if(change.cardName==='Ram Rider'&&source.context==='Rider')return 'Bola DPS';
+ if(source.panelKind!=='main'&&source.context!=='Card')return source.context+' DPS';
+ const state=change.stat.replace(/(?:Hit Time|Hit Speed|Hit Frequency|Damage)/ig,'').trim();
+ if(/^(?:Melee|Ram|Doctor|Monster)$/i.test(state))return state+' DPS';
+ if(count>1)return source.card.name==='Executioner'?'DPS (both passes)':source.card.name==='Electro Wizard'?'DPS (both bolts)':source.card.name==='Hunter'?'DPS (all pellets)':'DPS (full attack)';
+ return 'DPS';
+}
+// Relative estimates, unknown values and one-use placeholders remain audit data.
+// The product shows only established numeric endpoints.
+function visibleMetrics(metrics){
+ return (metrics||[]).flatMap(m=>{
+  if(m.status!=='absolute'||!m.before?.length||!m.after?.length||![...m.before,...m.after].every(n=>Number.isFinite(n)&&n>=0))return [];
+  if(m.attack?.cardName==='Little Prince'&&m.attack.panelKind==='main'){
+   if(m.states?.length!==3||m.before.length!==3||m.after.length!==3)return [];
+   return m.states.map((state,i)=>({...m,label:state+' DPS',before:[m.before[i]],after:[m.after[i]],percent:percentage(m.before[i],m.after[i])}));
+  }
+  return [m];
+ });
+}
 function build(input,templates,updates=history()){
  const selected=root.HistoryModel.verifiedUpdate(input),result=new Map();result.reportedIds=new Set();if(selected.eventType)return result;
  const visible=root.HistoryModel.displayChanges(selected.changes),refs=root.HistoryModel.historicalReferences(selected,templates,updates),rate=createResolver(templates,updates),claimed=new Set();
@@ -90,14 +111,14 @@ function build(input,templates,updates=history()){
   for(const originalSource of sources){
    const identity=key(originalSource);if(claimed.has(identity))continue;claimed.add(identity);
    const source=root.SharedUnits?root.SharedUnits.resolve(originalSource,refs,templates,{date:selected.effectiveDate}):originalSource;
-   const window=root.HistoryCombat.attackWindow(source),finite=window.max===1||source.card.cardType==='spell'&&source.card.name!=='Void',label='DPS'+(sources.length>1?' · '+root.HistoryCombat.statLabel(c.cardName,source.field.replace(/^Damage:\s*/,'')):''),basis=[];
-   if(finite){metrics.push({label,status:'single',note:'One '+window.unit+'; no recurring attack interval. Damage per second does not imply repeated casts, charges or impacts.'});continue;}
-   const supplied=reportedDps(source,selected);if(supplied){result.reportedIds.add(supplied.id);metrics.push({label,status:'absolute',before:[supplied.before],after:[supplied.after],percent:percentage(supplied.before,supplied.after),reportedChangeId:supplied.id,note:'Reported DPS for this attack; source rounding is retained.',basis:[{sourceUrl:supplied.sourceUrl||selected.sourceUrl,changeId:supplied.id}]});continue;}
-   const beforeRate=rate(source,selected,'before'),afterRate=rate(source,selected,'after'),a=kind==='damage'?c.before:referenceDamage(source,refs,'before',selected,updates,templates),b=kind==='damage'?c.after:referenceDamage(source,refs,'after',selected,updates,templates),count=parts(source,templates),mod=kind==='modifier'?modifierRatio(c):1;
+   const window=root.HistoryCombat.attackWindow(source),finite=window.max===1||source.card.cardType==='spell'&&source.card.name!=='Void',count=parts(source,templates),label=metricLabel(c,originalSource,sources.length>1,count),basis=[],attack={cardName:source.card.name,panelKind:source.panelKind,context:source.context,field:source.field};
+   if(finite){metrics.push({label,status:'single',attack,note:'One '+window.unit+'; no recurring attack interval. Damage per second does not imply repeated casts, charges or impacts.'});continue;}
+   const supplied=reportedDps(source,selected);if(supplied){result.reportedIds.add(supplied.id);metrics.push({label,status:'absolute',attack,before:[supplied.before],after:[supplied.after],percent:percentage(supplied.before,supplied.after),reportedChangeId:supplied.id,note:'Reported DPS for this attack; source rounding is retained.',basis:[{sourceUrl:supplied.sourceUrl||selected.sourceUrl,changeId:supplied.id}]});continue;}
+   const beforeRate=rate(source,selected,'before'),afterRate=rate(source,selected,'after'),a=kind==='damage'?c.before:referenceDamage(source,refs,'before',selected,updates,templates),b=kind==='damage'?c.after:referenceDamage(source,refs,'after',selected,updates,templates),mod=kind==='modifier'?modifierRatio(c):1;
    const secondsA=beforeRate?.seconds,secondsB=afterRate?.seconds,valid=Number.isFinite(a)&&a>=0&&Number.isFinite(b)&&b>=0&&secondsA?.every(positive)&&secondsB?.every(positive)&&selected.effectiveDateKnown!==false&&(kind!=='damage'||(c.levelReference??selected.level)===11)&&kind!=='modifier';
    if(valid){
     const before=secondsA.map(t=>a*count/t).sort((x,y)=>x-y),after=secondsB.map(t=>b*count/t).sort((x,y)=>x-y);basis.push(beforeRate.evidence,afterRate.evidence);
-    metrics.push({label,status:'absolute',before,after,percent:before.length===1&&after.length===1?percentage(before[0],after[0]):null,conditional:count>1||!!window.context,note:(count>1?'Full '+count+'-hit attack; every projectile must connect. ':'')+(window.context?'Within '+window.context+'. ':'')+'Calculated from the dated attack damage ÷ recurring interval. First-hit delays are excluded.',basis,formula:{damageBefore:a,damageAfter:b,parts:count,secondsBefore:secondsA,secondsAfter:secondsB}});
+    metrics.push({label,status:'absolute',attack,before,after,percent:before.length===1&&after.length===1?percentage(before[0],after[0]):null,conditional:count>1||!!window.context,note:(source.card.name==='Void'?'For the listed target-count tier while strikes land within one cast; target count must remain in that tier. ':'')+(count>1?'Full '+count+'-hit attack; every projectile must connect. ':'')+(window.context?'Within '+window.context+'. ':'')+'Calculated from the dated attack damage ÷ recurring interval. First-hit delays are excluded.',basis,formula:{damageBefore:a,damageAfter:b,parts:count,secondsBefore:secondsA,secondsAfter:secondsB}});
    }else{
     let ratio=relative(c,kind,clock);if(kind==='damage'&&secondsA?.length===1&&secondsB?.length===1&&positive(ratio))ratio*=secondsA[0]/secondsB[0];if(kind==='modifier')ratio=mod;
     metrics.push({label,status:positive(ratio)?'relative':'unknown',conditional:!!window.context,percent:positive(ratio)?percentage(1,ratio):null,note:(window.context?'Within '+window.context+'. ':'')+'Relative DPS change for this attack state; absolute historical damage or interval is not established. No current or future screenshot value is substituted.'});
@@ -107,5 +128,5 @@ function build(input,templates,updates=history()){
  }
  return result;
 }
-root.HistoryDps={build,targets,isClock,isDamage};
+root.HistoryDps={visibleMetrics,build,targets,isClock,isDamage};
 })(globalThis);

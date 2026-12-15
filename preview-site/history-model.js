@@ -388,6 +388,18 @@ function displayChanges(changes){
  });
 }
 function timelineVisible(update){return inScope(update)&&(!!update.eventType||displayChanges(update.changes).length>0||(updatePresentation(update).notices||[]).length>0);}
+// Coalesce complete, identical edits within one canonical parent. Partial shared
+// edits stay in their own form cards when another form also changes an ability.
+function formChangeGroups(update,changes,cards){
+ const parents=new Map(),order={base:0,evolution:1,hero:2};
+ for(const change of changes){const card=cards.find(c=>c.forms.some(f=>f.id===change.cardFormId));if(!card)continue;const parent=card.forms.find(f=>f.formType==='base').id;if(!parents.has(parent))parents.set(parent,{card,forms:new Map()});const forms=parents.get(parent).forms;if(!forms.has(change.cardFormId))forms.set(change.cardFormId,[]);forms.get(change.cardFormId).push(change);}
+ const effect=c=>{const p=changePresentation(update,c);return JSON.stringify([c.stat,c.before,c.after,c.unit,c.comparisonKey||c.stat,c.componentReference||null,c.attackReference||null,c.componentVariant||null,c.damageScope||null,!!c.noTiming,changeCategory(update,c),p.label,p.before,p.after,!!p.single,p.rate||null]);},result=[];
+ for(const {card,forms}of parents.values()){
+  const sets=new Map();for(const [id,rows]of [...forms].sort((a,b)=>order[card.forms.find(f=>f.id===a[0]).formType]-order[card.forms.find(f=>f.id===b[0]).formType])){const signature=JSON.stringify([cardCategory(update,rows),rows.map(effect).sort()]);if(!sets.has(signature))sets.set(signature,[]);sets.get(signature).push({id,rows});}
+  for(const members of sets.values()){const primary=members[0],formIds=members.map(m=>m.id),used=members.map(()=>new Set()),grouped=primary.rows.map(c=>{const fingerprint=effect(c),shared=[];for(const [i,m]of members.entries()){const index=m.rows.findIndex((row,index)=>!used[i].has(index)&&effect(row)===fingerprint);used[i].add(index);shared.push(m.rows[index]);}return {...c,sharedChanges:shared,sharedChangeIds:shared.map(c=>c.id)};});result.push({card,formIds,changes:grouped});}
+ }
+ return result;
+}
 function relatedCards(update,change){
  if(change.relatedCards)return change.relatedCards;
  if(update.id===JUNE_2024&&change.cardName==='Spear Goblins')return ['Spear Goblins','Goblin Gang','Goblin Giant','Goblin Hut'].map(name=>({name,component:(name==='Spear Goblins'?'':'Spawned Spear Goblin · ')+change.stat}));
@@ -692,5 +704,5 @@ function historicalReferences(update,templates,history=[...(root.HISTORY_DATA?.u
  return [...states.values()];
 }
 
-root.HistoryModel={timelineOrder,additionalCards,gameplayRules,editorialNotices,timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
+root.HistoryModel={formChangeGroups,timelineOrder,additionalCards,gameplayRules,editorialNotices,timelineVisible,changeSymbol,displayChanges,elixirStages,relatedCards,changePresentation,verifiedUpdate,HISTORY_START,inScope,level11Values,historicalReferences,timelineGroups,updatePresentation,changeCategory,cardCategory,damageChanges,compare,additionalStats,changeKind,referenceForChange,affectedForms,detectCrossings};
 })(globalThis);

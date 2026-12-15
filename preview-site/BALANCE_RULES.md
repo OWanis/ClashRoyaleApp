@@ -1,6 +1,6 @@
 # Balance history rules
 
-This is the maintained implementation and review reference for the owner's revision requests. Apply it to every season and every new patch. **The most recent instruction wins.** Keep source evidence and regression tests with exceptions; update this file whenever the owner changes a rule. Last revised December 7, 2026.
+This is the maintained implementation and review reference for the owner's revision requests. Apply it to every season and every new patch. **The most recent instruction wins.** Keep source evidence and regression tests with exceptions; update this file whenever the owner changes a rule. Includes the latest S90 form-grouping and absolute-DPS revision.
 
 ## Sources, dates and values
 
@@ -16,7 +16,7 @@ This is the maintained implementation and review reference for the owner's revis
 
 ## Cards, forms and components
 
-- A **BE edit** separates Base, Evolution and Hero cards when their changes/categories differ. Repeat an explicitly shared buff in the relevant form cards; include each form's own nerf/buff. Do not let a Base buff hide an Evolution nerf.
+- Identical complete change sets for Base, Evolution or Hero appear once with the other forms’ artwork under **Also applies to**, across all seasons. A **BE edit** separates Base, Evolution and Hero cards only when their changes/categories differ. Compare complete edit sets before applying search; a shared row alone does not justify merging forms with different ability/shield edits. Preserve every original form/change ID and independent combat report. Repeat an explicitly shared buff in the relevant form cards; include each form's own nerf/buff. Do not let a Base buff hide an Evolution nerf.
 - Classify each stat by its actual benefit, and preserve an explicit whole-card source classification when requested. Mixed form edits are Reworks. Lower recurring hit time is a buff; higher hit frequency is a buff. Longer Little Prince **Hit Speed Conservation** is a buff, not an attack interval.
 - Compare one physical troop once when it is genuinely identical: Furnace Fire Spirit, Ram Barbarians, Giant Spear Goblins, Drill Goblins and similar spawned troops. Use explicit identity/component bindings plus equal level/scope/both endpoints; equal numbers alone do not prove identity. Preserve differing variants and all contributing source/change IDs.
 - Shared troop buffs must appear on all explicitly affected host cards and versions, including Evolution hosts. Related-card captions must say Evo/Hero when appropriate.
@@ -33,8 +33,8 @@ This is the maintained implementation and review reference for the owner's revis
 - Show one DPS result per changed attack state in a card. When damage and its interval both change, calculate their combined result once. Reuse a matching source-reported numeric DPS pair rather than display it twice. Original symbolic `DMG / interval` rows remain raw evidence, not visible numeric substitutes.
 - Preserve distinct ramp states, volleys, tower damage and ability phases. DPS from a full volley requires its independent projectiles/passes to connect; label that condition. Do not turn coordinated troop groups into combined HP or silently multiply ordinary per-unit DPS by army count.
 - Prefer reliable dated damage and clocks for absolute DPS. Round **only the displayed calculated result**, normally to one decimal; retain full precision and evidence in the model. Preserve source rounding when reusing reported DPS.
-- If an absolute historic value is not established, show a valid **relative DPS change** or unavailable state; never fill it with a current/future screenshot. Derive inverse-time percentages correctly. A speed bonus changing from +200% to +180% means a 3×→2.8× multiplier, not −10% total DPS.
-- One-use spells, charges, death/spawn impacts and suiciding troops have **no recurring DPS**. Mark DPS N/A rather than imply repeated casts/charges. An explicitly recurring effect within one finite ability/cast may have conditional DPS during that window; do not extrapolate it beyond the window.
+- Visible DPS requires established **absolute before/after numbers**. Omit relative-only, unknown and unavailable rows entirely; never fill them with current/future screenshots. Retain estimates in audit data only. Name an attack when needed (for example **Bola DPS**, Rocket DPS); use plain DPS when unambiguous. Little Prince ordinary attack DPS must show all three established attack-speed states or be omitted; his Guardienne remains independent.
+- One-use spells, charges, death/spawn impacts and suiciding troops have **no recurring DPS**. Omit the entire DPS row, including N/A and “one impact” placeholders. An explicitly recurring effect within one finite ability/cast may show numeric DPS during that window; do not extrapolate beyond it. Void uses **DPS during cast** at its explicitly named target-count tier, with a tooltip explaining that the tier must remain constant during the cast (at most three strikes). Do not append a vague “conditional” label.
 - First-hit delays and hit-speed conservation do not change sustained DPS and do not acquire a fabricated recurring-rate/DPS row. HP, movement, radius and non-attack production changes do not acquire attack DPS.
 
 ## Combat arithmetic and targeting
