@@ -519,8 +519,11 @@ kbd {
 }
 .tier-card-elixir {
   position: absolute;
-  left: 2px;
-  top: 2px;
+  /* Center the badge on the artwork's inset corner. */
+  left: 19%;
+  top: 21%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
   display: grid;
   place-items: center;
   min-width: clamp(15px, 1.4vw, 20px);
