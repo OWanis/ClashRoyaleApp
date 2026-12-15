@@ -775,6 +775,18 @@ kbd {
 .tier-detail-rarity { margin-bottom: 4px; color: #bfcee2; font-size: 12px; }
 #tier-detail-name { margin-bottom: 8px; color: color-mix(in srgb, var(--detail-accent), white 48%); font: 800 clamp(25px, 5vw, 35px)/1 var(--tier-display); }
 #tier-detail-description { color: #e4eefb; font-size: 14px; line-height: 1.55; white-space: pre-line; }
+.tier-detail-change {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid #435978;
+  color: #bfcee2;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tier-detail-change h3 { margin: 0 0 6px; color: #e4eefb; font-size: 13px; }
+.tier-detail-change dl { margin: 0 0 6px; }
+.tier-detail-change dt { font-weight: 700; }
+.tier-detail-change dd { margin: 2px 0 0; }
 
 @keyframes tier-detail-in {
   from { opacity: 0; transform: translate(var(--detail-x), var(--detail-y)) scale(.79); }
@@ -914,6 +926,9 @@ kbd {
   transition-delay: 0s;
 }
 .tier-cross-short { display: none; }
+
+#tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(4 of .is-visible)) .tier-cross-label { display: none; }
+#tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(4 of .is-visible)) .tier-cross-short { display: inline; }
 #tier-editor[data-chaos-view="cards"] .tier-cross-mark.is-visible {
   margin-inline: 1px;
   padding-inline: .14em;
@@ -996,13 +1011,27 @@ kbd {
 }
 
 @media (max-width: 424px) {
-  #tier-editor[data-chaos-view="cards"] .tier-cross-marks { flex-wrap: nowrap; }
   #tier-editor[data-chaos-view="cards"] .tier-cross-mark.is-visible {
     inline-size: min(22px, calc((100% - 6px) / 3));
     padding-inline: 0;
   }
   #tier-editor[data-chaos-view="cards"] .tier-cross-label { display: none; }
   #tier-editor[data-chaos-view="cards"] .tier-cross-short { display: inline; }
+}
+
+@media (max-width: 1000px) {
+  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1px;
+  }
+  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)) .tier-cross-mark.is-visible {
+    width: min(20px, calc((100% - 1px) / 2));
+    margin: 0;
+    padding: 0;
+  }
+  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)) .tier-cross-label { display: none; }
+  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)) .tier-cross-short { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {

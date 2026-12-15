@@ -78,7 +78,7 @@
           </div>
         </div>
         <div class="tier-season-controls" id="tier-season-controls" hidden>
-          <label class="tier-ranking-season"><span>Ranking season</span> <select id="tier-ranking-season"></select></label>
+          <label class="tier-ranking-season"><span>C.H.A.O.S. season</span> <select id="tier-ranking-season"></select></label>
           <button class="tier-button tier-toggle" type="button" id="tier-previous-season" aria-pressed="true" title="Show the last earlier official rank when selecting or dragging a modifier"><span data-icon="history"></span> Previous rank</button>
           <span class="tier-season-catalog" id="tier-season-catalog" hidden></span>
         </div>
@@ -149,6 +149,14 @@
         <p id="tier-detail-rarity" class="tier-detail-rarity"></p>
         <h2 id="tier-detail-name"></h2>
         <p id="tier-detail-description"></p>
+        <section id="tier-detail-change" class="tier-detail-change" hidden>
+          <h3>December balance change</h3>
+          <dl id="tier-detail-change-before-row">
+            <dt>Before</dt>
+            <dd id="tier-detail-change-before"></dd>
+          </dl>
+          <a id="tier-detail-change-source" target="_blank" rel="noopener noreferrer">December balance notes</a>
+        </section>
       </div>
     </div>
   </dialog>

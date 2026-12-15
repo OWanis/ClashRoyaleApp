@@ -1,12 +1,13 @@
-import { RARITIES } from './tier-list-model.js';
+import { CHAOS_RARITIES } from './tier-list-model.js';
+import { CHAOS_CATALOG_SEASONS } from './chaos-card-history.js';
 import {
   DEFAULT_OFFICIAL_SEASON, RANKING_PROFILE_AVATAR_LIMIT, RANKING_PROFILE_NAME_LIMIT,
-  formatOfficialSeason, readOfficialRankings, readOfficialRevisions, readRankingProfile,
+  formatOfficialSeason, officialRaritiesForSeason, readOfficialRankings, readOfficialRevisions, readRankingProfile,
   saveOfficialRanking, saveRankingProfile,
 } from './tier-list-official-model.js';
 import { renderOfficialComparison } from './tier-list-official-compare.js';
 
-const rarityLabels = new Map(RARITIES.map(rarity => [rarity.id, rarity.label]));
+const rarityLabels = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity.label]));
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const avatarFileTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const avatarFileLimit = 8 * 1024 * 1024;
@@ -142,6 +143,9 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     time.dateTime = snapshot.date;
     const count = Object.values(snapshot.rankings).flat().length;
     description.append(time, element('span', '', `${snapshot.creator} · ${count} ranked`));
+    if (snapshot.catalogSeason !== snapshot.officialSeason) {
+      description.append(element('span', '', `Season ${snapshot.catalogSeason} modifiers`));
+    }
     const load = button('Load');
     const label = rarityLabels.get(snapshot.rarity);
     load.setAttribute('aria-label', `Load ${label} ${revision ? 'revision' : 'ranking'} for ${formatOfficialSeason(snapshot.officialSeason)}, ${dateText(snapshot.date)}`);
@@ -159,12 +163,12 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     back.addEventListener('click', openArchive);
     content.append(back);
     try {
-      const { items, rarity } = getState();
+      const { items, comparisonItems = items, rarity } = getState();
       const snapshots = readOfficialRankings();
       const comparison = element('div', 'tier-official-comparison');
       content.append(comparison);
       renderOfficialComparison(comparison, {
-        snapshots, items, rarity: rarityLabels.has(rarity) ? rarity : snapshots[0]?.rarity ?? RARITIES[0].id,
+        snapshots, items: comparisonItems, rarity: rarityLabels.has(rarity) ? rarity : snapshots[0]?.rarity ?? CHAOS_RARITIES[0].id,
       });
     } catch {
       content.append(element('p', 'tier-archive-error', 'Could not open official rankings in this browser.'));
@@ -185,7 +189,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const state = getState();
     const current = state.season;
     if (!validSeason(archiveSeason)) archiveSeason = validSeason(current) ? current : DEFAULT_OFFICIAL_SEASON;
-    const seasons = new Set([archiveSeason, ...active.map(snapshot => snapshot.officialSeason)]);
+    const seasons = new Set([...CHAOS_CATALOG_SEASONS, archiveSeason, ...active.map(snapshot => snapshot.officialSeason)]);
     if (validSeason(current)) seasons.add(current);
     const edit = button('Edit profile');
     edit.addEventListener('click', openProfile);
@@ -200,23 +204,23 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const compare = button('Compare ranks');
     compare.addEventListener('click', openComparison);
     tools.append(field('C.H.A.O.S. season', season), compare);
-    if (getState().canSave !== false) {
+    if (state.canSave !== false) {
       const save = button('Save current ranking', 'tier-archive-button tier-archive-primary');
       save.addEventListener('click', openSave);
       tools.append(save);
     }
     const slots = element('div', 'tier-official-slots');
-    const help = element('p', 'tier-official-help', 'Load replaces the working C.H.A.O.S. board with this rarity and saved layout. Undo restores your draft.');
+    const help = element('p', 'tier-official-help', 'Load opens the saved modifiers and layout in their catalog season. Undo restores that season’s draft.');
     content.append(profileCard(profile, edit), tools, help, slots,
       element('p', 'tier-archive-note', 'Official rankings and your profile are saved in this browser.'));
 
     function renderSlots() {
       archiveSeason = Number(season.value);
       slots.replaceChildren();
-      for (const { id, label, color } of RARITIES) {
+      for (const { id, label, color } of officialRaritiesForSeason(archiveSeason)) {
         const slot = element('section', 'tier-official-slot');
         slot.style.setProperty('--official-rarity', color);
-        slot.append(element('h3', 'tier-official-rarity', label));
+        slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label));
         const belongs = snapshot => snapshot.officialSeason === archiveSeason && snapshot.rarity === id;
         const snapshot = active.find(belongs);
         if (snapshot) slot.append(snapshotRow(snapshot));
@@ -248,10 +252,14 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     }
     const itemById = new Map(state.items.map(item => [item.id, item]));
     const ranked = Object.values(state.rankings).flat();
-    const counts = new Map(RARITIES.map(({ id }) => [id, ranked.filter(card => itemById.get(card)?.category === id).length]));
-    const available = RARITIES.filter(({ id }) => counts.get(id)).map(({ id }) => id);
+    const catalogSeason = validSeason(state.catalogSeason) ? state.catalogSeason : DEFAULT_OFFICIAL_SEASON;
+    const counts = new Map();
+    for (const card of ranked) {
+      const category = itemById.get(card)?.category;
+      if (rarityLabels.has(category)) counts.set(category, (counts.get(category) ?? 0) + 1);
+    }
     content.append(profileCard(profile));
-    if (!available.length) {
+    if (!counts.size) {
       content.append(element('p', 'tier-archive-empty', 'Rank at least one modifier before saving an official ranking.'));
       return;
     }
@@ -265,13 +273,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     season.required = true;
     season.value = String(validSeason(state.season) ? state.season : DEFAULT_OFFICIAL_SEASON);
     const rarity = element('select');
-    for (const { id, label } of RARITIES) {
-      const option = element('option', '', `${label} · ${counts.get(id)} ranked`);
-      option.value = id;
-      option.disabled = !counts.get(id);
-      rarity.append(option);
-    }
-    rarity.value = available.includes(state.rarity) ? state.rarity : available[0];
+    rarity.required = true;
     const date = element('input');
     date.type = 'date';
     date.required = true;
@@ -294,13 +296,30 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     submit.type = 'submit';
     actions.append(cancel, submit);
     form.append(field('Modifier rarity', rarity), fields, error, confirm, actions);
-    content.append(form, element('p', 'tier-archive-note', 'One active official ranking per season and rarity. Saved in this browser.'));
+    content.append(form, element('p', 'tier-archive-note', `Season ${catalogSeason} modifiers · Saved in this browser`));
+
+    function syncRarities(selected) {
+      const possible = officialRaritiesForSeason(Math.min(season.valueAsNumber, catalogSeason));
+      rarity.replaceChildren(...possible.map(({ id, label }) => {
+        const count = counts.get(id) ?? 0;
+        const option = element('option', '', `${label} · ${count} ranked`);
+        option.value = id;
+        option.disabled = !count;
+        return option;
+      }));
+      const available = possible.filter(({ id }) => counts.get(id)).map(({ id }) => id);
+      rarity.value = available.includes(selected) ? selected : available[0] ?? '';
+      submit.disabled = !rarity.value;
+      showError(error, !rarity.value && counts.has('legendary') ? 'Legendary combinations can be ranked from Season 4 onward.' : '');
+    }
+
+    syncRarities(state.rarity);
 
     let pending;
     function resetConfirmation() {
       pending = undefined;
       confirm.hidden = true;
-      submit.disabled = false;
+      submit.disabled = !rarity.value;
     }
 
     function save(values, confirmedId) {
@@ -318,7 +337,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
           return;
         }
         snapshot = saveOfficialRanking({
-          ...values, name: profile.name, items: state.items, rankings: state.rankings, tiers: state.tiers,
+          ...values, catalogSeason, name: profile.name, items: state.items, rankings: state.rankings, tiers: state.tiers,
         });
       } catch (failure) {
         showError(error, failure.message || 'Could not save the official ranking in this browser.');
@@ -331,6 +350,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
       onStatus?.(`Saved ${rarityLabels.get(snapshot.rarity)} official ranking for ${formatOfficialSeason(snapshot.officialSeason)}.`);
     }
 
+    season.addEventListener('input', () => syncRarities(rarity.value));
     form.addEventListener('input', resetConfirmation);
     form.addEventListener('change', resetConfirmation);
     form.addEventListener('submit', event => {

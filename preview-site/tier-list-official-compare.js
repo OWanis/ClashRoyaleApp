@@ -1,5 +1,5 @@
 import { RARITIES } from './tier-list-model.js';
-import { formatOfficialSeason, officialRank } from './tier-list-official-model.js';
+import { formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -64,6 +64,9 @@ function rankContent(snapshot, rank, latest) {
     element('span', 'tier-official-compare-position', `Row ${rank.position} of ${rank.total}`),
   );
   if (latest) content.append(element('span', 'tier-official-compare-latest', 'Latest rank'));
+  if (snapshot.catalogSeason !== snapshot.officialSeason) {
+    content.append(element('span', 'tier-official-compare-position', `Season ${snapshot.catalogSeason} modifiers`));
+  }
 
   const { name, description } = rank.modifier ?? {};
   if (description) {
@@ -81,6 +84,8 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
   view.setAttribute('aria-label', 'Official rank comparison');
   container.append(view);
   const seasons = groupSnapshots(snapshots);
+  const showLegendary = snapshots.some(snapshot => snapshot.rarity === 'legendary');
+  const groups = showLegendary ? officialRaritiesForSeason(seasons[0][0]) : RARITIES;
   const cards = rankedCards(seasons, items);
   if (!cards.length) {
     view.append(element('p', 'tier-archive-empty', snapshots.length
@@ -112,7 +117,7 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
   seasonColumn.scope = 'col';
   seasonColumn.setAttribute('role', 'columnheader');
   header.append(seasonColumn);
-  for (const group of RARITIES) {
+  for (const group of groups) {
     const column = rarityCell('th', group, rarity);
     column.scope = 'col';
     column.setAttribute('role', 'columnheader');
@@ -137,7 +142,8 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
       heading.scope = 'row';
       heading.setAttribute('role', 'rowheader');
       row.append(heading);
-      for (const group of RARITIES) {
+      const seasonRarities = officialRaritiesForSeason(season);
+      for (const group of groups) {
         const snapshot = byRarity.get(group.id);
         const rank = card.ranks.get(snapshot);
         const latest = Boolean(rank && !seenRarities.has(group.id));
@@ -146,7 +152,12 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
         cell.setAttribute('role', 'cell');
         const mobileHeading = element('span', 'tier-official-compare-mobile-rarity', group.label);
         mobileHeading.setAttribute('aria-hidden', 'true');
-        cell.append(mobileHeading, rankContent(snapshot, rank, latest));
+        if (!seasonRarities.includes(group)) {
+          cell.classList.add('tier-official-compare-inapplicable');
+          cell.append(element('span', 'tier-official-compare-unavailable', 'Introduced in Season 4'));
+        } else {
+          cell.append(mobileHeading, rankContent(snapshot, rank, latest));
+        }
         row.append(cell);
       }
       return row;

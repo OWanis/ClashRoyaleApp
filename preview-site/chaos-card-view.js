@@ -1,6 +1,6 @@
-import { RARITIES } from './tier-list-model.js';
+import { CHAOS_RARITIES } from './tier-list-model.js';
 
-const rarityById = new Map(RARITIES.map(rarity => [rarity.id, rarity]));
+const rarityById = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
 const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 
 function element(tag, className, text) {
@@ -33,7 +33,7 @@ function rarityBadge(rarity) {
 function modifierRows(modifiers) {
   const list = element('ul', 'chaos-card-modifiers');
   list.setAttribute('role', 'list');
-  for (const rarity of RARITIES) {
+  for (const rarity of CHAOS_RARITIES) {
     const modifier = modifiers.find(entry => entry.rarity === rarity.id);
     if (!modifier) continue;
     const row = element('li', 'chaos-card-modifier');
@@ -72,7 +72,7 @@ function historyChanges(snapshots) {
       }
     }
   }
-  return [...unique.values()].sort((first, second) => first.date.localeCompare(second.date));
+  return [...unique.values()].sort((first, second) => second.date.localeCompare(first.date));
 }
 
 function historyRow(change) {
@@ -146,7 +146,7 @@ export function renderChaosCardView(container, snapshots) {
     const label = element('label', 'chaos-card-select');
     const select = element('select');
     for (const [index, snapshot] of snapshots.entries()) {
-      const option = element('option', '', snapshot.label);
+      const option = element('option', '', snapshot.label.split(' · ')[0]);
       option.value = String(index);
       select.append(option);
     }

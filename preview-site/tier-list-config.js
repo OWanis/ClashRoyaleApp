@@ -1,6 +1,6 @@
-import { RARITIES, TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH, normalizeTierDescriptions } from './tier-list-model.js';
+import { CHAOS_RARITIES, RARITIES, TIER_DESCRIPTION_MAX_LENGTH, TIER_LABEL_MAX_LENGTH, normalizeTierDescriptions } from './tier-list-model.js';
 
-const rarityLabels = new Map(RARITIES.map(({ id, label }) => [id, label]));
+const rarityLabels = new Map(CHAOS_RARITIES.map(({ id, label }) => [id, label]));
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -60,7 +60,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   rarityGroup.setAttribute('aria-labelledby', scopeLabel.id);
   rarityGroup.setAttribute('aria-describedby', scopeHelp.id);
   const rarityInputs = new Map();
-  for (const { id, label, color } of RARITIES) {
+  for (const { id, label, color } of CHAOS_RARITIES) {
     const option = element('label', 'tier-config-rarity-option');
     option.style.setProperty('--config-rarity-accent', color);
     const control = element('input');
@@ -153,7 +153,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
 
       const description = element('input');
       description.placeholder = 'Optional';
-      description.value = tier.descriptions[descriptionScope];
+      description.value = tier.descriptions[descriptionScope] ?? '';
       description.maxLength = TIER_DESCRIPTION_MAX_LENGTH;
       const descriptionField = field('', description, 'tier-config-description');
 
@@ -178,7 +178,7 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
       }
 
       function refreshDescription() {
-        description.value = tier.descriptions[descriptionScope];
+        description.value = tier.descriptions[descriptionScope] ?? '';
         updateDescriptionLabel();
       }
 
@@ -254,9 +254,11 @@ export function createTierConfig({ root, onApply, onPreviewColor }) {
   });
 
   return {
-    open(tiers, rankings, activeRarity, mode = 'chaos') {
+    open(tiers, rankings, activeRarity, mode = 'chaos', catalogSeason = 3) {
       scope.hidden = mode === 'classic';
-      descriptionScope = scope.hidden ? 'classic' : rarityLabels.has(activeRarity) ? activeRarity : RARITIES[0].id;
+      rarityInputs.get('legendary').parentElement.hidden = catalogSeason < 4;
+      const available = catalogSeason >= 4 ? CHAOS_RARITIES : RARITIES;
+      descriptionScope = scope.hidden ? 'classic' : available.some(({ id }) => id === activeRarity) ? activeRarity : RARITIES[0].id;
       if (!scope.hidden) rarityInputs.get(descriptionScope).checked = true;
       draft = tiers.map(tier => ({ ...tier, label: tier.label ?? tier.id, descriptions: normalizeTierDescriptions(tier) }));
       rankedCounts = Object.fromEntries(tiers.map(({ id }) => [id, rankings[id]?.length ?? 0]));

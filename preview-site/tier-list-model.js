@@ -14,6 +14,8 @@ export const RARITIES = [
   { id: 'rare', label: 'Rare', color: '#ff7d13' },
   { id: 'epic', label: 'Epic', color: '#df00ff' },
 ];
+export const CHAOS_LEGENDARY_RARITY = { id: 'legendary', label: 'Legendary', color: '#48dfc2' };
+export const CHAOS_RARITIES = [...RARITIES, CHAOS_LEGENDARY_RARITY];
 
 export const MODES = { chaos: 'C.H.A.O.S.', classic: 'Classic' };
 
@@ -26,10 +28,12 @@ function cleanDescription(value) {
 
 export function normalizeTierDescriptions({ descriptions, description } = {}) {
   const shared = cleanDescription(description);
-  return Object.fromEntries(Object.keys(emptyDescriptions).map(scope => {
+  const result = Object.fromEntries(Object.keys(emptyDescriptions).map(scope => {
     const custom = descriptions?.[scope];
     return [scope, typeof custom === 'string' ? cleanDescription(custom) : shared];
   }));
+  if (typeof descriptions?.legendary === 'string') result.legendary = cleanDescription(descriptions.legendary);
+  return result;
 }
 
 export function normalizeTierColor(color) {
@@ -37,7 +41,7 @@ export function normalizeTierColor(color) {
 }
 
 export function tierDescription(tier, scope) {
-  return Object.hasOwn(emptyDescriptions, scope) ? tier.descriptions?.[scope] ?? '' : '';
+  return scope === 'legendary' || Object.hasOwn(emptyDescriptions, scope) ? tier.descriptions?.[scope] ?? '' : '';
 }
 
 export function validateTiers(raw) {
@@ -100,7 +104,7 @@ export function moveCard(rankings, cardId, to, before = null) {
 export function relatedRanks(rankings, held, modifiers) {
   if (!held) return [];
   const ranked = [];
-  for (const rarity of RARITIES) {
+  for (const rarity of CHAOS_RARITIES) {
     if (rarity.id === held.category) continue;
     const sibling = modifiers.find(card => card.cardSlug === held.cardSlug && card.category === rarity.id);
     const tier = sibling ? rankOf(rankings, sibling.id) : null;
@@ -134,7 +138,7 @@ export function buildItems(catalog, modifiers) {
   const chaos = modifiers.map(modifier => {
     const card = cards.get(modifier.cardSlug);
     const base = card?.forms.find(form => form.type === 'base');
-    const rarity = RARITIES.find(group => group.id === modifier.rarity);
+    const rarity = CHAOS_RARITIES.find(group => group.id === modifier.rarity);
     return {
       id: modifier.id, name: card?.name ?? modifier.cardName,
       image: base?.image ?? modifier.image, elixir: base?.elixir ?? null,

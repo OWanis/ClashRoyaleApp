@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildChaosCardSnapshots, chaosCardSnapshots } from '../chaos-card-history.js';
+import { CHAOS_SEASON_4_SOURCE, buildChaosCardSnapshots, chaosCardSnapshots, chaosModifiersForSeason } from '../chaos-card-history.js';
 import { CHAOS_CATALOG_SOURCE, CHAOS_SEASON_3_MODIFIERS, CHAOS_SOURCE } from '../tier-list-data.js';
 
 const baseCard = (name, slug) => ({ name, slug, forms: [{ formType: 'base' }] });
 
 test('the baseline card snapshot keeps canonical IDs, rarity order and row provenance', () => {
-  const [snapshot] = chaosCardSnapshots(baseCard('P.E.K.K.A'));
+  const history = chaosCardSnapshots(baseCard('P.E.K.K.A'));
+  const snapshot = history.find(season => season.id === 'season-3');
   const original = CHAOS_SEASON_3_MODIFIERS.filter(row => row.cardSlug === 'pekka');
   assert.equal(snapshot.id, 'season-3');
   assert.equal(snapshot.label, 'Season 3 · November 2026');
@@ -15,10 +16,10 @@ test('the baseline card snapshot keeps canonical IDs, rarity order and row prove
   assert.ok(snapshot.modifiers.every(row => row.sourceUrl === CHAOS_SOURCE));
   assert.deepEqual(snapshot.changes, []);
 
-  const [archers] = chaosCardSnapshots(baseCard('Archers'));
+  const archers = chaosCardSnapshots(baseCard('Archers')).find(season => season.id === 'season-3');
   assert.match(archers.modifiers[0].sourceUrl, /#s-4\.1\.46$/);
   assert.equal(archers.modifiers[1].sourceUrl, CHAOS_CATALOG_SOURCE);
-  assert.deepEqual(chaosCardSnapshots(baseCard('Another display name', 'pekka')), [snapshot]);
+  assert.deepEqual(chaosCardSnapshots(baseCard('Another display name', 'pekka')), history);
 });
 
 test('cards without a base form or CHAOS roster entry have no snapshots', () => {
@@ -27,7 +28,7 @@ test('cards without a base form or CHAOS roster entry have no snapshots', () => 
 });
 
 test('the reported Fisherman rework agrees with the current roster and keeps its announcement date', () => {
-  const [snapshot] = chaosCardSnapshots(baseCard('Fisherman'));
+  const snapshot = chaosCardSnapshots(baseCard('Fisherman')).find(season => season.id === 'season-3');
   const epic = snapshot.modifiers.find(row => row.rarity === 'epic');
   assert.equal(epic.id, 'fisherman-1');
   assert.equal(epic.name, 'Catch and Keep');
@@ -40,6 +41,29 @@ test('the reported Fisherman rework agrees with the current roster and keeps its
     sourceUrl: epic.sourceUrl,
   });
   assert.match(change.sourceUrl, /#de883d7b-3bcc-4eca-9433-ff473209ea16$/);
+});
+
+test('December projects all published changes, keeps S3 slots stable, and adds sourced Legendary previews', () => {
+  const s3 = chaosModifiersForSeason(3);
+  const s4 = chaosModifiersForSeason(4);
+  const slugs = new Set(s3.map(row => row.cardSlug));
+  const history = [...slugs].map(slug => chaosCardSnapshots(baseCard(slug, slug))[0]);
+  assert.deepEqual(s3, CHAOS_SEASON_3_MODIFIERS);
+  assert.deepEqual(s4.filter(row => row.rarity !== 'legendary').map(row => row.id), s3.map(row => row.id));
+  assert.equal(new Set(s4.map(row => row.id)).size, 344);
+  assert.equal(history.filter(snapshot => snapshot.changes.length).length, 80);
+  assert.equal(history.flatMap(snapshot => snapshot.changes).length, 131);
+
+  const [december, november] = chaosCardSnapshots(baseCard('Baby Dragon'));
+  assert.equal(december.label, 'Season 4 · December 2026');
+  assert.match(december.modifiers.find(row => row.rarity === 'rare').description, /3,000 HP/);
+  assert.match(december.modifiers.find(row => row.rarity === 'epic').description, /Fireballs/);
+  assert.match(november.modifiers.find(row => row.rarity === 'rare').description, /Fireball/i);
+  assert.ok(december.changes.every(change => change.sourceUrl === CHAOS_SEASON_4_SOURCE + '#Reworked-Modifiers'));
+  const combined = s4.find(row => row.cardSlug === 'baby-dragon' && row.rarity === 'legendary');
+  assert.match(combined.description, /Common.*\nRare.*3,000 HP.*\nEpic.*Fireballs/);
+  assert.match(combined.sourceUrl, /#Legendary-Modifiers$/);
+  assert.match(s4.find(row => row.id === 'mega-minion-1').description, /6 Mini Mega Minions/);
 });
 
 test('sparse sourced season revisions leave prior snapshots and unrelated modifiers intact', () => {

@@ -1,5 +1,6 @@
 import { MODES, validateTiers } from './tier-list-model.js';
 import { normalizeAvailability } from './tier-list-availability.js';
+import { formatChaosSeason } from './chaos-card-history.js';
 
 const storagePrefix = 'clash-meta-lab:tier-list-snapshot:v1:';
 const modeLabels = { ...MODES, chaosCards: 'C.H.A.O.S. Cards' };
@@ -37,6 +38,12 @@ function availabilityScope(mode, availability) {
   return mode === 'classic' ? normalizeAvailability(availability) ?? undefined : undefined;
 }
 
+function catalogScope(mode, season) {
+  if (mode === 'classic') return undefined;
+  // Existing snapshots without a catalog season used the Season 3 modifiers.
+  return Number.isSafeInteger(season) && season > 0 ? season : 3;
+}
+
 function readSnapshots(defaultTiers) {
   const snapshots = Object.keys(localStorage).filter(key => key.startsWith(storagePrefix))
     .map(key => JSON.parse(localStorage.getItem(key)));
@@ -52,6 +59,7 @@ function readSnapshots(defaultTiers) {
     ...snapshot,
     tiers: snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
     availability: availabilityScope(snapshot.mode, snapshot.availability),
+    catalogSeason: catalogScope(snapshot.mode, snapshot.catalogSeason),
   }));
 }
 
@@ -265,10 +273,12 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
   }
 
   function openSave() {
-    const { mode, rankings, tiers, title: draftTitle, availability, season: draftSeason } = getState();
+    const { mode, rankings, tiers, title: draftTitle, availability, season: draftSeason, catalogSeason } = getState();
     const scope = availabilityScope(mode, availability);
+    const catalog = catalogScope(mode, catalogSeason);
+    const archiveKey = catalog ? `${mode}:${catalog}` : mode;
     show('save', `Save ${modeLabels[mode]} tier list`);
-    const previous = draftTitle && metadata[mode]?.title === draftTitle ? metadata[mode] : undefined;
+    const previous = draftTitle && metadata[archiveKey]?.title === draftTitle ? metadata[archiveKey] : undefined;
     const form = element('form', 'tier-archive-save-form');
     const name = element('input');
     name.name = 'title';
@@ -282,7 +292,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     date.required = true;
     const season = element('input');
     season.name = 'season';
-    season.value = scope ? scope.season ?? '' : previous?.season ?? draftSeason ?? '';
+    season.value = scope ? scope.season ?? '' : previous?.season ?? draftSeason ?? (catalog ? formatChaosSeason(catalog) : '');
     season.placeholder = 'Optional';
     season.maxLength = 60;
     const creator = element('input');
@@ -326,6 +336,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
         date: date.value, savedAt: new Date().toISOString(),
       };
       if (scope) snapshot.availability = scope;
+      if (catalog) snapshot.catalogSeason = catalog;
       try {
         localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));
       } catch {
@@ -333,7 +344,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
         error.hidden = false;
         return;
       }
-      metadata[mode] = snapshot;
+      metadata[archiveKey] = snapshot;
       dialog.close();
       onSave?.(snapshot);
       onStatus?.(`Saved ${snapshot.title}.`);
@@ -344,11 +355,13 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
   }
 
   function openArchive() {
-    const { mode, items } = getState();
-    show('archive', `${modeLabels[mode]} ranking archive`);
+    const { mode, items, catalogSeason } = getState();
+    const catalog = catalogScope(mode, catalogSeason);
+    const archiveKey = catalog ? `${mode}:${catalog}` : mode;
+    show('archive', catalog ? `${modeLabels[mode]} rankings · ${formatChaosSeason(catalog)}` : `${modeLabels[mode]} ranking archive`);
     let snapshots;
     try {
-      snapshots = readSnapshots(defaultTiers).filter(snapshot => snapshot.mode === mode)
+      snapshots = readSnapshots(defaultTiers).filter(snapshot => snapshot.mode === mode && snapshot.catalogSeason === catalog)
         .sort((first, second) => byDate(second, first));
     } catch {
       const error = element('p', 'tier-archive-error', 'Could not read tier lists from browser storage.');
@@ -382,13 +395,14 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
           const detail = element('div', 'tier-archive-entry-meta');
           const ranked = snapshot.tiers.reduce((total, { id }) => total + (snapshot.rankings[id]?.length ?? 0), 0);
           detail.append(dateElement(snapshot.date), element('span', '', creatorLabel(snapshot.creator)));
-          if (snapshot.season) detail.append(element('span', '', snapshot.season));
+          const seasonLabel = snapshot.season || (catalog ? formatChaosSeason(catalog) : '');
+          if (seasonLabel) detail.append(element('span', '', seasonLabel));
           detail.append(element('span', '', `${ranked} ranked`));
           description.append(element('strong', '', snapshot.title), detail);
           const load = button('Load');
           load.setAttribute('aria-label', `Load ${snapshot.title} from ${fullDate.format(timestamp(snapshot.date))}`);
           load.addEventListener('click', () => {
-            metadata[mode] = snapshot;
+            metadata[archiveKey] = snapshot;
             dialog.close();
             onLoad(snapshot);
           });
@@ -413,13 +427,13 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
         option.value = item.id;
         choice.append(option);
       }
-      if (options.some(item => item.id === selectedTrend[mode])) choice.value = selectedTrend[mode];
+      if (options.some(item => item.id === selectedTrend[archiveKey])) choice.value = selectedTrend[archiveKey];
       const graph = element('div', 'tier-archive-graph');
       panel.append(field(trendLabels[mode], choice), graph);
 
       function drawTrend() {
         resizeObserver?.disconnect();
-        selectedTrend[mode] = choice.value;
+        selectedTrend[archiveKey] = choice.value;
         const series = makeSeries(snapshots, choice.value);
         const axis = chartAxis(series);
         const canvas = element('canvas', 'tier-archive-chart');

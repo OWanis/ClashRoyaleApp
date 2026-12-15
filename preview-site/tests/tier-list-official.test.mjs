@@ -43,7 +43,7 @@ test('official snapshots retain the selected rarity, custom row order, and histo
 
   assert.equal(snapshot.officialSeason, DEFAULT_OFFICIAL_SEASON);
   assert.equal(snapshot.season, 'Season 3 · November 2026');
-  assert.equal(formatOfficialSeason(4), 'Season 4');
+  assert.equal(formatOfficialSeason(4), 'Season 4 · December 2026');
   assert.equal(snapshot.creator, 'Builder');
   assert.deepEqual(snapshot.rankings, { 'tier-best': [princess.id, pekka.id], 'tier-middle': [], 'tier-last': [] });
   assert.deepEqual(Object.keys(snapshot.modifiers), [princess.id, pekka.id]);
@@ -103,6 +103,35 @@ test('previous rank ignores newer, other-rarity and unranked seasons and accepts
   assert.equal(previous.total, 6);
   assert.equal(previous.modifier, undefined);
   assert.equal(previousOfficialRank(active, 2, 'rare', rare.id), null);
+});
+
+test('December official rankings keep their effects and can compare against unchanged legacy November records', () => {
+  const storage = memoryStorage();
+  const november = save(storage);
+  const legacy = { ...november };
+  delete legacy.catalogSeason;
+  const key = OFFICIAL_RANKINGS_PREFIX + legacy.id;
+  const raw = JSON.stringify(legacy);
+  storage.setItem(key, raw);
+
+  const updated = { ...pekka, description: 'Updated December effect' };
+  const december = save(storage, { season: 4, catalogSeason: 4, items: [updated], date: '2026-12-10' });
+  const active = readOfficialRankings(storage);
+  assert.deepEqual(active.map(row => [row.officialSeason, row.catalogSeason]), [[4, 4], [3, 3]]);
+  assert.equal(officialRank(december, pekka.id).modifier.description, updated.description);
+  assert.equal(previousOfficialRank(active, 4, 'common', pekka.id).modifier.description, pekka.description);
+  assert.equal(storage.getItem(key), raw);
+});
+
+test('Legendary official rankings require a Season 4 or later slot and modifier catalog', () => {
+  const storage = memoryStorage();
+  const legendary = { ...pekka, id: 'pekka-legendary', category: 'legendary', detail: 'Example combination' };
+  const overrides = { rarity: 'legendary', items: [legendary], rankings: { A: [legendary.id] } };
+  assert.throws(() => save(storage, overrides), /rarity/i);
+  assert.throws(() => save(storage, { ...overrides, season: 4 }), /rarity/i);
+  const snapshot = save(storage, { ...overrides, season: 4, catalogSeason: 4 });
+  assert.equal(officialRank(snapshot, legendary.id).tier, 'A');
+  assert.deepEqual(readOfficialRankings(storage), [snapshot]);
 });
 
 test('ranking profiles use browser storage and failed writes report an error', () => {

@@ -83,6 +83,9 @@ export function applyTheme(tiers, theme, { mode, fields = theme?.fields, rarity 
         for (const { id } of RARITIES) {
           descriptions[id] = row.descriptions[saved.mode === 'classic' ? 'classic' : id];
         }
+        if (saved.mode === 'chaos' && Object.hasOwn(row.descriptions, 'legendary')) {
+          descriptions.legendary = row.descriptions.legendary;
+        }
       }
       themed.descriptions = descriptions;
     }

@@ -1,4 +1,5 @@
-import { RARITIES, validateRankings, validateTiers } from './tier-list-model.js';
+import { CHAOS_RARITIES, RARITIES, validateRankings, validateTiers } from './tier-list-model.js';
+import { formatChaosSeason } from './chaos-card-history.js';
 
 export const DEFAULT_OFFICIAL_SEASON = 3;
 export const OFFICIAL_RANKINGS_PREFIX = 'clash-meta-lab:tier-list-official:v1:';
@@ -7,10 +8,12 @@ export const RANKING_PROFILE_NAME_LIMIT = 80;
 export const RANKING_PROFILE_AVATAR_LIMIT = 100_000;
 
 const defaultProfile = { name: 'Not Enough Elixir', avatar: '' };
-const rarityOrder = RARITIES.map(({ id }) => id);
+const rarityOrder = CHAOS_RARITIES.map(({ id }) => id);
 
-export function formatOfficialSeason(season) {
-  return season === DEFAULT_OFFICIAL_SEASON ? 'Season 3 · November 2026' : `Season ${season}`;
+export const formatOfficialSeason = formatChaosSeason;
+
+export function officialRaritiesForSeason(season) {
+  return season >= 4 ? CHAOS_RARITIES : RARITIES;
 }
 
 function validSeason(season) {
@@ -79,7 +82,7 @@ function rankedModifierDetails(rankings, lookup) {
 
 function normalizeSnapshot(snapshot, id) {
   if (!snapshot || snapshot.id !== id || snapshot.mode !== 'chaos' || !validSeason(snapshot.officialSeason) ||
-      !rarityOrder.includes(snapshot.rarity) || !validDate(snapshot.date) ||
+      !officialRaritiesForSeason(snapshot.officialSeason).some(({ id }) => id === snapshot.rarity) || !validDate(snapshot.date) ||
       ['title', 'creator', 'season', 'savedAt'].some(key => typeof snapshot[key] !== 'string' || !snapshot[key].trim()) ||
       !Number.isFinite(Date.parse(snapshot.savedAt)) || !snapshot.rankings ||
       Object.values(snapshot.rankings).some(ids => !Array.isArray(ids) || ids.some(item => typeof item !== 'string' || !item))) {
@@ -91,7 +94,8 @@ function normalizeSnapshot(snapshot, id) {
   const rankings = validateRankings(snapshot.rankings, new Set(storedIds), tiers);
   if (!storedIds.length || Object.values(rankings).flat().length !== storedIds.length) throw new Error('Invalid official placements');
   const modifiers = rankedModifierDetails(rankings, modifierId => snapshot.modifiers?.[modifierId]);
-  return { ...snapshot, tiers, rankings, modifiers };
+  const catalogSeason = validSeason(snapshot.catalogSeason) ? snapshot.catalogSeason : DEFAULT_OFFICIAL_SEASON;
+  return { ...snapshot, catalogSeason, tiers, rankings, modifiers };
 }
 
 function newestFirst(first, second) {
@@ -123,9 +127,12 @@ export function readOfficialRankings(storage = globalThis.localStorage) {
   return [...slots.values()].sort((a, b) => b.officialSeason - a.officialSeason || rarityOrder.indexOf(a.rarity) - rarityOrder.indexOf(b.rarity));
 }
 
-export function saveOfficialRanking({ season, rarity, rankings, tiers, items = [], name, date }, storage = globalThis.localStorage) {
+export function saveOfficialRanking({
+  season, catalogSeason = DEFAULT_OFFICIAL_SEASON, rarity, rankings, tiers, items = [], name, date,
+}, storage = globalThis.localStorage) {
   if (!validSeason(season)) throw new Error('Enter a positive whole season number.');
-  const rarityDefinition = RARITIES.find(entry => entry.id === rarity);
+  if (!validSeason(catalogSeason)) throw new Error('Choose a modifier catalog season.');
+  const rarityDefinition = officialRaritiesForSeason(Math.min(season, catalogSeason)).find(entry => entry.id === rarity);
   if (!rarityDefinition) throw new Error('Choose one modifier rarity.');
   if (!validDate(date)) throw new Error('Enter a valid ranking date.');
 
@@ -140,7 +147,7 @@ export function saveOfficialRanking({ season, rarity, rankings, tiers, items = [
   const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
   const snapshot = {
     id, mode: 'chaos', title: `${seasonLabel} · ${rarityDefinition.label}`, creator, season: seasonLabel, date,
-    savedAt: new Date().toISOString(), tiers: activeTiers, rankings: placements, officialSeason: season, rarity,
+    savedAt: new Date().toISOString(), tiers: activeTiers, rankings: placements, officialSeason: season, catalogSeason, rarity,
     modifiers: rankedModifierDetails(placements, modifierId => {
       const item = available.get(modifierId);
       return { cardSlug: item.cardSlug, cardName: item.cardName ?? item.name, name: item.detail ?? item.name, description: item.description };
