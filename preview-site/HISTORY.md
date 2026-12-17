@@ -568,3 +568,16 @@ The maintained rules reference is [BALANCE_RULES.md](BALANCE_RULES.md). It colle
 Identical complete edit sets now share one form card with “Also applies to” artwork across the archive, including S90 Furnace, P.E.K.K.A and Executioner. Different ability/shield edits retain independent BE cards. Grouping happens before search and preserves every contributing change ID and each form’s combat comparisons and return navigation.
 
 Visible calculated DPS contains absolute endpoints only; relative estimates, unknowns and one-impact placeholders remain audit data. Component labels identify Bola and other independent attacks. Void shows “DPS during cast,” scoped to the listed constant target-count tier and its finite three strikes. Little Prince ordinary DPS is omitted until all three attack-speed states are independently established; Guardienne is separate. The maintained rules are in `BALANCE_RULES.md`.
+
+
+## S90 December 16 emergency balance
+
+[Supercell’s December notes](https://supercell.com/en/games/clashroyale/blog/release-notes/december-2026-balance-changes/) contain a separately dated December16 section; the page retains its original December8 publication header. The [contemporary final report](https://royaleapi.com/blog/season-90-balance-mid-season-december-2026) is dated December16 and explicitly confirms that the changes are already live. This is a separate timeline entry from the existing final S90 report.
+
+Barbarian King: normal damage384→419, Hit Time1.5→1.4seconds, reported DPS256→299 (source rounding retained once for the simultaneous changes), and Gauntlet Grab **Crown Tower** damage563→419. Supercell’s overall classification is Buff; the ability’s tower-damage line remains individually a nerf. The Level11 identification is corroborated by the introduction’s explicitly Level11 panels and matching before values, not an explicit level label on the official balance page.
+
+Evolution Archer Queen: the **Sneaky Archers’** ability hit-speed multiplier changes2.8×→1×. The Queen’s own boost and the Sneaky Archers’ invisibility are not removed. This timing modifier does not create per-hit kill thresholds. Absolute DPS is omitted where the live component’s base clock/damage has not been independently established; no relative-only placeholder appears.
+
+The owner accepts the documented Sneaky Archer baseline without an invented pre-release delta. The retained source-preview observation is304HP,112damage and1.3seconds per hit. No independently itemized pre-release pair was located, so no fabricated live event or damage change is added. The original preview observations remain immutable and excluded from confirmed One-shot outcomes.
+
+Two scoped historical profiles bind the live King normal attack and Gauntlet Grab tower hit. Only dated balance endpoints anchor them; replacing a preview template imports none of its numeric values. Unrelated King HP, troop-ability damage and other preview stats remain unverified. The tower ability stays a single use; ground-only normal attacks, protective shields and outcome priority retain their existing rules. Raw approved catalog, release records and artwork are unchanged. Source HTML, extracts, source hashes and validation receipts are retained privately under `.local/evidence/s90-emergency-aq-king/`.
