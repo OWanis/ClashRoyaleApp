@@ -43,6 +43,7 @@ const season4Revisions = CHAOS_SEASON_4_PATCH.map(patch => {
       dateKind: 'announced',
       sourceUrl: season4PatchUrl,
       before: patch.before ?? previous.description,
+      beforeIsSnapshot: patch.before === undefined,
       after: patch.after ?? patch.description,
     },
   };
@@ -121,7 +122,10 @@ function projectChaosSeasons(baseline, seasonHistory) {
       if (change) {
         const modifier = active.get(modifierId) ?? previous;
         if (!modifier) throw new Error(`C.H.A.O.S. change refers to an unknown modifier: ${modifierId}`);
-        changes.push({ ...change, rarity: modifier.rarity, name: modifier.name });
+        changes.push({
+          ...change, modifierId, cardSlug: modifier.cardSlug, cardName: modifier.cardName,
+          rarity: modifier.rarity, name: modifier.name,
+        });
       }
     }
 
@@ -135,8 +139,26 @@ function projectChaosSeasons(baseline, seasonHistory) {
   return snapshots.reverse();
 }
 
-const seasonCatalogs = new Map(projectChaosSeasons(CHAOS_SEASON_3_MODIFIERS, seasons)
-  .map(snapshot => [snapshot.id, snapshot.modifiers]));
+const seasonSnapshots = projectChaosSeasons(CHAOS_SEASON_3_MODIFIERS, seasons);
+const seasonCatalogs = new Map(seasonSnapshots.map(snapshot => [snapshot.id, snapshot.modifiers]));
+
+export function chaosBalanceTimeline() {
+  const groups = new Map();
+  for (const { id, label, changes } of seasonSnapshots) {
+    const season = Number(id.slice('season-'.length));
+    for (const change of changes) {
+      const { date, dateKind, sourceUrl } = change;
+      const key = JSON.stringify([season, date, dateKind, sourceUrl]);
+      if (!groups.has(key)) groups.set(key, { season, label, date, dateKind, sourceUrl, changes: [] });
+      const before = change.beforeIsSnapshot ? undefined : change.before;
+      groups.get(key).changes.push({ ...change, before });
+    }
+  }
+  return [...groups.values()].sort((first, second) => second.date.localeCompare(first.date)).map(group => ({
+    ...group,
+    title: group.changes.length === 1 ? `${group.changes[0].cardName} modifier change` : 'Modifier balance changes',
+  }));
+}
 
 export function chaosModifiersForSeason(season) {
   return seasonCatalogs.get(`season-${season}`) ?? CHAOS_SEASON_3_MODIFIERS;

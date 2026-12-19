@@ -144,19 +144,36 @@
   <dialog class="tier-detail" id="tier-detail" aria-labelledby="tier-detail-name" aria-describedby="tier-detail-description">
     <div class="tier-detail-content">
       <button type="button" id="tier-detail-close" class="tier-button tier-icon-button" aria-label="Close modifier details" autofocus><span data-icon="close"></span></button>
-      <div id="tier-detail-art" class="tier-detail-art"></div>
-      <div class="tier-detail-copy">
-        <p id="tier-detail-rarity" class="tier-detail-rarity"></p>
-        <h2 id="tier-detail-name"></h2>
-        <p id="tier-detail-description"></p>
-        <section id="tier-detail-change" class="tier-detail-change" hidden>
-          <h3>December balance change</h3>
-          <dl id="tier-detail-change-before-row">
-            <dt>Before</dt>
-            <dd id="tier-detail-change-before"></dd>
-          </dl>
-          <a id="tier-detail-change-source" target="_blank" rel="noopener noreferrer">December balance notes</a>
+      <div class="tier-detail-states">
+        <section id="tier-detail-change" class="tier-detail-state tier-detail-state-before" aria-labelledby="tier-detail-before-label" hidden>
+          <p id="tier-detail-before-label" class="tier-detail-state-label">Before <span id="tier-detail-before-season"></span></p>
+          <div class="tier-detail-state-body">
+            <div id="tier-detail-before-art" class="tier-detail-art"></div>
+            <p id="tier-detail-change-before" class="tier-detail-effect"></p>
+          </div>
         </section>
+        <span id="tier-detail-change-arrow" class="tier-detail-change-arrow" aria-hidden="true" hidden>→</span>
+        <section class="tier-detail-state tier-detail-state-after" aria-labelledby="tier-detail-name">
+          <p id="tier-detail-after-label" class="tier-detail-state-label" hidden>After <span id="tier-detail-after-season"></span></p>
+          <div class="tier-detail-state-body">
+            <div id="tier-detail-art" class="tier-detail-art"></div>
+            <div class="tier-detail-copy">
+              <p id="tier-detail-rarity" class="tier-detail-rarity"></p>
+              <h2 id="tier-detail-name"></h2>
+              <p id="tier-detail-description" class="tier-detail-effect"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="tier-detail-actions" class="tier-detail-actions" hidden>
+        <button type="button" id="tier-detail-compare" class="tier-button tier-detail-compare" aria-expanded="false" aria-controls="tier-detail-change">
+          <span class="tier-detail-compare-icon" aria-hidden="true">↔</span>
+          <span id="tier-detail-compare-label">Compare change</span>
+        </button>
+        <div id="tier-detail-change-links" class="tier-detail-change-links" hidden>
+          <a id="tier-detail-change-source" target="_blank" rel="noopener noreferrer">Balance notes</a>
+          <a href="./#history-chaos">C.H.A.O.S. timeline</a>
+        </div>
       </div>
     </div>
   </dialog>

@@ -116,6 +116,75 @@
   white-space: nowrap;
 }
 
+.chaos-card-modifier-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+
+.chaos-card-modifier-actions .chaos-card-source { align-self: center; margin-block-start: 0; }
+
+.chaos-card-comparison-toggle {
+  display: grid;
+  width: 34px;
+  min-height: 32px;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid #557089;
+  border-radius: 6px;
+  color: #a5d5f3;
+  background: #192b41;
+  font: 700 18px/1 sans-serif;
+  cursor: pointer;
+}
+
+.chaos-card-comparison-toggle:hover,
+.chaos-card-comparison-toggle[aria-expanded="true"] {
+  border-color: #82bad7;
+  color: #e4f4ff;
+  background: #243e56;
+}
+
+.chaos-card-comparison {
+  grid-column: 2 / -1;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.chaos-card-comparison[hidden] { display: none; }
+
+.chaos-card-comparison-value {
+  min-width: 0;
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+
+.chaos-card-comparison-before { border-color: #89718e; background: #242434; }
+.chaos-card-comparison-after { border-color: #557f90; background: #192e3b; }
+.chaos-card-comparison-value dt { margin: 0 0 3px; color: #cbd9e9; font-size: 11px; font-weight: 700; }
+.chaos-card-comparison-value dd {
+  margin: 0;
+  color: #e1eaf7;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.chaos-card-comparison-arrow {
+  align-self: center;
+  justify-self: center;
+  color: #a5d5f3;
+  font: 700 17px/1 sans-serif;
+}
+
 .chaos-card-history {
   min-width: 0;
   border: 1px solid #344963;
@@ -133,7 +202,8 @@
 }
 
 .chaos-card-history summary:focus-visible,
-.chaos-card-source:focus-visible {
+.chaos-card-source:focus-visible,
+.chaos-card-comparison-toggle:focus-visible {
   outline: 2px solid #77d6ef;
   outline-offset: 2px;
 }
@@ -186,6 +256,8 @@
 @media (max-width: 500px) {
   .chaos-card-modifier { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 7px 8px; }
   .chaos-card-modifier-copy { grid-column: 1 / -1; grid-row: 2; }
-  .chaos-card-modifier .chaos-card-source { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
+  .chaos-card-modifier-actions { grid-column: 2; grid-row: 1; align-self: center; }
   .chaos-card-effect { font-size: 13px; }
+  .chaos-card-comparison { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .chaos-card-comparison-arrow { transform: rotate(90deg); }
 }

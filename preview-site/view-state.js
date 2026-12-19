@@ -8,6 +8,7 @@ const get=id=>document.getElementById(id);
 function click(name,value){if(typeof value!=='string')return;const button=[...document.querySelectorAll(buttons[name])].find(b=>b.dataset[attributes[name]]===value);button?.click();}
 function linkedPage(){
  const name=window.location.hash.slice(1);
+ if(name==='history-chaos')return 'history';
  return [...document.querySelectorAll(buttons.page)].find(button=>button.dataset.page===name)?.dataset.page;
 }
 function set(id,value){const input=get(id);if(!input||typeof value!=='string')return;if(input.tagName==='SELECT'&&![...input.options].some(o=>o.value===value&&!o.hidden))return;input.value=value;input.dispatchEvent(new Event(input.tagName==='SELECT'?'change':'input',{bubbles:true}));}

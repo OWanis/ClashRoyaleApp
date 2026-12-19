@@ -1,4 +1,5 @@
 import { CHAOS_RARITIES } from './tier-list-model.js';
+import { chaosModifierChange } from './chaos-card-history.js';
 
 const rarityById = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
 const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -30,20 +31,59 @@ function rarityBadge(rarity) {
   return element('span', 'chaos-card-rarity', rarity.label);
 }
 
-function modifierRows(modifiers) {
+function effectComparison(modifier, change, summary) {
+  const before = effectValue(change?.before);
+  const after = effectValue(change?.beforeIsSnapshot ? modifier.description : change?.after);
+  if (!before || !after || before === after) return null;
+
+  const values = element('div', 'chaos-card-comparison');
+  values.id = 'chaos-card-comparison-' + modifier.id;
+  values.hidden = true;
+  const previous = element('dl', 'chaos-card-comparison-value chaos-card-comparison-before');
+  previous.append(element('dt', '', 'Before'), element('dd', '', before));
+  const arrow = element('span', 'chaos-card-comparison-arrow', '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  const current = element('dl', 'chaos-card-comparison-value chaos-card-comparison-after');
+  current.append(element('dt', '', 'After'), element('dd', '', after));
+  values.append(previous, arrow, current);
+
+  const toggle = element('button', 'chaos-card-comparison-toggle', '↔');
+  toggle.type = 'button';
+  toggle.title = 'Compare previous and current effect';
+  toggle.setAttribute('aria-label', 'Compare previous and current effect for ' + modifier.name);
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', values.id);
+  toggle.addEventListener('click', () => {
+    values.hidden = !values.hidden;
+    toggle.setAttribute('aria-expanded', String(!values.hidden));
+    if (summary?.textContent === after) summary.hidden = !values.hidden;
+  });
+  return { toggle, values };
+}
+
+function modifierRows(snapshot) {
   const list = element('ul', 'chaos-card-modifiers');
   list.setAttribute('role', 'list');
+  const season = Number(snapshot.id.replace(/^season-/, ''));
   for (const rarity of CHAOS_RARITIES) {
-    const modifier = modifiers.find(entry => entry.rarity === rarity.id);
+    const modifier = snapshot.modifiers.find(entry => entry.rarity === rarity.id);
     if (!modifier) continue;
     const row = element('li', 'chaos-card-modifier');
     setRarity(row, rarity);
     const copy = element('div', 'chaos-card-modifier-copy');
     copy.append(element('h4', 'chaos-card-modifier-name', modifier.name));
-    if (modifier.description) copy.append(element('p', 'chaos-card-effect', modifier.description));
+    const summary = modifier.description ? element('p', 'chaos-card-effect', modifier.description) : null;
+    if (summary) copy.append(summary);
     row.append(rarityBadge(rarity), copy);
     const source = sourceLink(modifier.sourceUrl, modifier.name);
-    if (source) row.append(source);
+    const comparison = effectComparison(modifier, chaosModifierChange(season, modifier.id), summary);
+    if (source || comparison) {
+      const actions = element('div', 'chaos-card-modifier-actions');
+      if (source) actions.append(source);
+      if (comparison) actions.append(comparison.toggle);
+      row.append(actions);
+    }
+    if (comparison) row.append(comparison.values);
     list.append(row);
   }
   return list;
@@ -65,7 +105,7 @@ function historyChanges(snapshots) {
   for (const { changes } of snapshots) {
     for (const change of changes ?? []) {
       const dateLabel = formatDate(change.date);
-      const before = effectValue(change.before);
+      const before = change.beforeIsSnapshot ? '' : effectValue(change.before);
       const after = effectValue(change.after);
       if (!unique.has(change.id) && dateLabel && (before || after)) {
         unique.set(change.id, { ...change, dateLabel, before, after });
@@ -93,7 +133,7 @@ function historyRow(change) {
   row.append(title);
   if (change.name) row.append(element('h4', 'chaos-card-modifier-name', change.name));
   const values = element('dl', 'chaos-card-change-values');
-  for (const [label, value] of [['Before', change.before], ['After', change.after]]) {
+  for (const [label, value] of [['Before', change.before], [change.before ? 'After' : 'Change', change.after]]) {
     if (!value) continue;
     const valueRow = element('div', 'chaos-card-change-value');
     valueRow.append(element('dt', '', label), element('dd', '', value));
@@ -139,7 +179,7 @@ export function renderChaosCardView(container, snapshots) {
 
   function show(snapshot) {
     title.textContent = snapshot.label;
-    active.replaceChildren(modifierRows(snapshot.modifiers));
+    active.replaceChildren(modifierRows(snapshot));
   }
 
   if (snapshots.length > 1) {

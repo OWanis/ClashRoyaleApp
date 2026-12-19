@@ -93,6 +93,7 @@ for(const a of abilityIcons){
 console.log('Copied '+abilityIcons.length+' verified screenshot ability icons.');
 for(const file of ['one-shot-model.js','shared-units-data.js','shared-units.js','one-shot-ui.js','one-shot.css','display.css','chaos-card-history.js','chaos-season-4-data.js','chaos-card-view.js','chaos-card-view.css'])await copyFile(file,'public/'+file);
 for(const file of ['history-data.js','history-live-data.js','history-verifications.js','history-season-reviews.js','release-data.js','history-combat-data.js','history-evolution-data.js','history-combat-review-data.js','history-model.js','history-combat.js','history-dps-data.js','history-dps.js','history-ui.js','view-state.js','history.css'])await copyFile(file,'public/'+file);
+for (const file of ['chaos-timeline.js', 'chaos-timeline.css', 'explorer-polish.css']) await copyFile(file, 'public/' + file);
 
 await mkdir('public/historical-art',{recursive:true});
 for(const a of historicalArt){

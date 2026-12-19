@@ -987,6 +987,25 @@ function start(catalog) {
   });
 
   let detailTrigger;
+  let comparisonTimer;
+  const detailCompare = $('tier-detail-compare');
+  const comparisonParts = ['tier-detail-change', 'tier-detail-change-arrow', 'tier-detail-after-label', 'tier-detail-change-links'].map($);
+
+  function setDetailComparison(expanded, animate = false) {
+    clearTimeout(comparisonTimer);
+    detail.classList.remove('is-comparison-closing');
+    detailCompare.setAttribute('aria-expanded', String(expanded));
+    $('tier-detail-compare-label').textContent = expanded ? 'Hide comparison' : 'Compare change';
+    for (const part of comparisonParts) part.inert = !expanded;
+    if (!expanded && animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      detail.classList.add('is-comparison-closing');
+      comparisonTimer = setTimeout(() => setDetailComparison(false), 140);
+      return;
+    }
+    detail.classList.toggle('is-comparing', expanded);
+    for (const part of comparisonParts) part.hidden = !expanded;
+  }
+
   function openDetail(tile) {
     const item = index.chaos.get(tile.dataset.card);
     if (!item || detail.open) return;
@@ -1002,11 +1021,15 @@ function start(catalog) {
     $('tier-detail-rarity').textContent = item.name + ' · ' + item.label;
     $('tier-detail-name').textContent = item.detail;
     $('tier-detail-description').textContent = item.description;
+    setDetailComparison(false);
     const change = chaosModifierChange(chaosDraft.catalogSeason, item.id);
-    $('tier-detail-change').hidden = !change;
-    if (change) {
-      $('tier-detail-change-before-row').hidden = !change.before;
-      $('tier-detail-change-before').textContent = change.before ?? '';
+    $('tier-detail-actions').hidden = !change?.before;
+    if (change?.before) {
+      const previousSeason = CHAOS_CATALOG_SEASONS.findLast(season => season < chaosDraft.catalogSeason);
+      $('tier-detail-before-season').textContent = previousSeason ? formatChaosSeason(previousSeason) : '';
+      $('tier-detail-after-season').textContent = formatChaosSeason(chaosDraft.catalogSeason);
+      $('tier-detail-before-art').replaceChildren(cardArt(item, true));
+      $('tier-detail-change-before').textContent = change.before;
       const source = $('tier-detail-change-source');
       source.hidden = !change.sourceUrl;
       if (change.sourceUrl) source.href = change.sourceUrl;
@@ -1029,6 +1052,10 @@ function start(catalog) {
   workspace.addEventListener('dblclick', event => {
     const tile = event.target.closest('[data-card]');
     if (boardKey() === 'chaos' && tile && event.button === 0) openDetail(tile);
+  });
+  detailCompare.addEventListener('click', () => setDetailComparison(detailCompare.getAttribute('aria-expanded') !== 'true', true));
+  detail.addEventListener('close', () => {
+    if (!detail.open) setDetailComparison(false);
   });
   $('tier-detail-close').addEventListener('click', closeDetail);
   detail.addEventListener('click', event => {
