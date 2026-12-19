@@ -33,7 +33,7 @@ function rarityBadge(rarity) {
 
 function effectComparison(modifier, change, summary) {
   const before = effectValue(change?.before);
-  const after = effectValue(change?.beforeIsSnapshot ? modifier.description : change?.after);
+  const after = effectValue(change?.after);
   if (!before || !after || before === after) return null;
 
   const values = element('div', 'chaos-card-comparison');
@@ -105,7 +105,7 @@ function historyChanges(snapshots) {
   for (const { changes } of snapshots) {
     for (const change of changes ?? []) {
       const dateLabel = formatDate(change.date);
-      const before = change.beforeIsSnapshot ? '' : effectValue(change.before);
+      const before = effectValue(change.before);
       const after = effectValue(change.after);
       if (!unique.has(change.id) && dateLabel && (before || after)) {
         unique.set(change.id, { ...change, dateLabel, before, after });

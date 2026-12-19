@@ -3,8 +3,9 @@ import { CHAOS_CATALOG_SEASONS, LATEST_CHAOS_SEASON, chaosModifierChange, chaosM
 import { CLASSIC_AVAILABILITY } from './tier-list-availability-data.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
-import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankOf, matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
+import { readPreviousChaosCardRank } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
 import { OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
 import { createTierConfig } from './tier-list-config.js';
@@ -137,6 +138,12 @@ function buildTierRow(tier, rarities) {
     marker.dataset.rarity = rarity.id;
     marker.style.setProperty('--mark-accent', rarity.color);
     marker.setAttribute('aria-hidden', 'true');
+    markers.append(marker);
+  }
+  if (rarities) {
+    const marker = el('span', 'tier-cross-mark tier-previous-rank-mark');
+    marker.setAttribute('aria-hidden', 'true');
+    marker.append(el('span', 'tier-cross-label'), el('span', 'tier-cross-short'));
     markers.append(marker);
   }
   grade.append(markers);
@@ -506,8 +513,13 @@ function start(catalog) {
     const modifierTiers = edits.chaos.tiers;
     const cardView = boardKey() === CHAOS_CARDS;
     const marked = cardView ? related.filter(rank => modifierTiers.find(tier => tier.id === rank.tier)?.label === tierLabel(rank.tier)) : related;
+    const previous = mode === 'chaos' && item && flags.seasonHistory
+      ? cardView ? readPreviousChaosCardRank(chaosDraft.catalogSeason, item.cardSlug)
+        : previousOfficialRank(officialRankings, chaosDraft.rankingSeason, item.category, item.id)
+      : null;
+    const previousTier = matchingPreviousTier(edits[boardKey()].tiers, previous);
     for (const [tier, row] of rows) {
-      for (const marker of row.querySelectorAll('.tier-cross-mark')) {
+      for (const marker of row.querySelectorAll('.tier-cross-mark[data-rarity]')) {
         const rank = marked.find(other => other.tier === tier && other.id === marker.dataset.rarity);
         marker.classList.toggle('is-visible', Boolean(rank));
         marker.setAttribute('aria-hidden', String(!rank));
@@ -520,6 +532,28 @@ function start(catalog) {
           marker.removeAttribute('aria-label');
         }
       }
+      const marker = row.querySelector('.tier-previous-rank-mark');
+      if (!marker) continue;
+      const grade = row.firstElementChild;
+      const descriptions = [grade.querySelector('.tier-rank-description').textContent];
+      const showPrevious = previousTier === tier;
+      if (showPrevious) {
+        const season = previous.snapshot?.officialSeason ?? previous.season;
+        const label = `${item.label} (S${season})`;
+        const source = { saved: 'Saved list', draft: 'Draft' }[previous.source] ?? 'Official ranking';
+        const description = `${label} · ${source} · ${previous.tier} tier · row ${previous.position} of ${previous.total}`;
+        marker.querySelector('.tier-cross-label').textContent = label;
+        marker.querySelector('.tier-cross-short').textContent = `${item.label[0]} (S${season})`;
+        marker.style.setProperty('--mark-accent', item.color);
+        grade.title = description;
+        descriptions.push(description);
+      } else {
+        grade.removeAttribute('title');
+      }
+      marker.classList.toggle('is-visible', showPrevious);
+      const description = descriptions.filter(Boolean).join(' · ');
+      if (description) grade.setAttribute('aria-description', description);
+      else grade.removeAttribute('aria-description');
     }
     updateRankReferences(mode === 'chaos' ? item : null, cardView ? related : []);
   }
@@ -529,10 +563,6 @@ function start(catalog) {
     if (!references) return;
     pickerReferences.hidden = gesture?.active || !item;
     references.replaceChildren();
-    if (item && item.category !== 'cards' && flags.seasonHistory) {
-      const previous = previousOfficialRank(officialRankings, chaosDraft.rankingSeason, item.category, item.id);
-      if (previous) references.append(officialRankChip(previous.snapshot, previous, item, 'Previous'));
-    }
     if (item && flags.cross) {
       for (const rank of draftRanks) {
         const tier = edits.chaos.tiers.find(tier => tier.id === rank.tier);
@@ -836,7 +866,7 @@ function start(catalog) {
     }
     $('tier-cross').hidden = !chaos;
     $('tier-cross').title = modifiers ? 'Show other rarity ranks while holding a modifier' : 'Show all modifier ranks while holding a card';
-    $('tier-previous-season').hidden = !modifiers;
+    $('tier-previous-season').hidden = !chaos;
     $('tier-card-groups').hidden = chaos;
     $('tier-search-label').textContent = modifiers ? 'Search modifiers' : 'Search cards';
     $('tier-search').placeholder = modifiers ? 'Search by card or modifier…' : 'Search cards…';
@@ -969,7 +999,7 @@ function start(catalog) {
   });
 
   document.addEventListener('click', event => {
-    if (suppressClick || !(event.target instanceof Element) || picker.contains(event.target) || event.target.closest('#tier-cross')) return;
+    if (suppressClick || !(event.target instanceof Element) || picker.contains(event.target) || event.target.closest('#tier-cross, #tier-previous-season')) return;
     const tile = event.target.closest('[data-card]');
     if (tile && workspace.contains(tile)) {
       setPicked(picked === tile.dataset.card ? null : tile.dataset.card);

@@ -7,7 +7,24 @@ function historyArtwork(card,form,at){
  const old={'Furnace':['2025-08-04','furnace'],'Goblin Hut':['2025-05-05','goblin-hut']}[card.name];
  return old&&at.effectiveDate<old[0]?'historical-art/'+old[1]+'.png':null;
 }
-function historyImage(card,form,at=update,artwork){const img=imageFor(card,form),old=artwork?'historical-art/'+artwork+'.png':historyArtwork(card,form,at);if(old){img.src=old;img.alt=card.name+(old.endsWith('spirit-empress-ground.png')?' · Ground':form.formType==='base'?' · pre-rework artwork':' · Evolution');if(old.endsWith('spirit-empress-ground.png'))img.classList.add('history-ground-art');}return img;}
+const wideArtworkFormIds = new Set([
+ '139d588f-8037-5038-a1b4-3ec44aadf310', // Archer Queen Evolution
+ 'd47bf82d-280f-5030-9b2d-d6703e025cdf', // Barbarian King
+]);
+
+function historyImage(card,form,at=update,artwork){
+ const img=imageFor(card,form);
+ const old=artwork?'historical-art/'+artwork+'.png':historyArtwork(card,form,at);
+ if(old){
+  const ground=old.endsWith('spirit-empress-ground.png');
+  img.src=old;
+  img.alt=card.name+(ground?' · Ground':form.formType==='base'?' · pre-rework artwork':' · Evolution');
+  if(ground)img.classList.add('history-ground-art');
+ }else if(wideArtworkFormIds.has(form.id)){
+  img.classList.add('history-wide-art');
+ }
+ return img;
+}
 function date(s){return new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z'));}
 const picker=el('select');picker.id='history-update';picker.hidden=true;picker.setAttribute('aria-label','Balance update');
 for(const item of updates){const option=el('option','',item.title);option.value=item.id;picker.append(option);}

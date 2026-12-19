@@ -1,11 +1,10 @@
 import { chaosBalanceTimeline, chaosModifiersForSeason } from './chaos-card-history.js';
-import { readPreviousChaosRanks } from './chaos-timeline-ranks.js';
 import { CHAOS_RARITIES } from './tier-list-model.js';
 
 const rarities = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
 const dateLabels = { announced: 'Announced', effective: 'Effective' };
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
-const rankSources = { official: 'Official modifier ranking', saved: 'Saved card list', draft: 'Card draft' };
+const changeArrows = { buff: '↑', nerf: '↓', rework: '⟳' };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -31,7 +30,7 @@ function sourceLink(url, title) {
   if (!/^https?:\/\//i.test(url ?? '')) return null;
   const host = new URL(url).hostname.replace(/^www\./, '');
   const labels = { 'supercell.com': 'Supercell notes', 'royaleapi.com': 'RoyaleAPI notes', 'note.com': 'Kabutom’s notes' };
-  const link = element('a', 'chaos-timeline-source', labels[host] ?? 'Source notes');
+  const link = element('a', 'history-source chaos-timeline-source', labels[host] ?? 'Source notes');
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
@@ -47,17 +46,32 @@ function catalogSlug(card) {
   return card.slug ?? card.name.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-');
 }
 
-function rankBadge(rank, currentRarity) {
-  const rarity = rarities.get(rank.rarity);
-  const label = !currentRarity ? ' card' : rarity && rank.rarity !== currentRarity ? ` ${rarity.label}` : '';
-  const badge = element('span', 'chaos-timeline-rank', `S${rank.season}${label} · ${rank.tier}`);
-  badge.dataset.source = rank.source;
-  const catalog = rank.catalogSeason && rank.catalogSeason !== rank.season ? `Season ${rank.catalogSeason} modifiers` : '';
-  const context = [rankSources[rank.source], rank.creator, rarity?.label, `row ${rank.position} of ${rank.total}`, catalog]
-    .filter(Boolean).join(' · ');
-  badge.title = context;
-  badge.setAttribute('aria-label', `Season ${rank.season}, tier ${rank.tier}. ${context}`);
-  return badge;
+function comparisonValue(effect, label, text) {
+  const value = element('div', 'chaos-timeline-value');
+  value.dataset.effect = effect;
+  value.append(element('span', 'chaos-timeline-value-label', label), element(effect === 'after' ? 'strong' : 'span', '', text));
+  return value;
+}
+
+function comparisonRow({ label, before, after, direction }) {
+  const row = element('div', 'history-stat-change chaos-timeline-comparison');
+  const directional = Object.hasOwn(changeArrows, direction);
+  if (directional) row.classList.add(`balance-${direction}`);
+  if (label) {
+    const title = element('div', 'history-stat-name');
+    const icon = globalThis.statIcon?.(label);
+    if (icon) title.append(icon);
+    title.append(element('strong', '', label));
+    row.append(title);
+  }
+
+  const values = element('div', 'history-values chaos-timeline-values');
+  if (label) values.classList.add('chaos-timeline-stat-values');
+  const arrow = element('span', 'history-arrow', directional ? changeArrows[direction] : '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  values.append(comparisonValue('before', 'Before', before), arrow, comparisonValue('after', 'After', after));
+  row.append(values);
+  return row;
 }
 
 function changeRow(change, groupSourceUrl) {
@@ -68,36 +82,32 @@ function changeRow(change, groupSourceUrl) {
   if (rarity) row.style.setProperty('--chaos-timeline-rarity', rarity.color);
   const heading = element('div', 'chaos-timeline-change-heading');
   heading.append(element('h5', '', change.name));
-  const meta = element('div', 'chaos-timeline-change-meta');
-  if (rarity) meta.append(element('span', 'chaos-timeline-rarity', rarity.label));
-  heading.append(meta);
-  row.append(heading, element('p', 'chaos-timeline-scan', change.after));
+  if (rarity) heading.append(element('span', 'badge chaos-timeline-rarity', rarity.label));
+  const comparisons = change.statChanges?.length ? change.statChanges : [change];
+  row.append(heading, ...comparisons.map(comparisonRow));
+  if (change.comparisonNote) row.append(element('p', 'history-stat-note chaos-timeline-comparison-note', change.comparisonNote));
 
-  if (change.before) {
-    const details = element('details', 'chaos-timeline-details');
-    const summary = element('summary', '', 'Before and after');
-    const values = element('dl', 'chaos-timeline-values');
-    for (const [effect, label, value] of [['before', 'Before', change.before], ['after', 'After', change.after]]) {
-      const entry = element('div', 'chaos-timeline-value');
-      entry.dataset.effect = effect;
-      entry.append(element('dt', '', label), element('dd', '', value));
-      values.append(entry);
-    }
-    details.append(summary, values);
-    row.append(details);
-  }
-  if (change.sourceUrl !== groupSourceUrl) {
-    const link = sourceLink(change.sourceUrl, `${change.cardName} · ${change.name}`);
-    if (link) row.append(link);
+  const sources = [...new Set([change.sourceUrl, ...(change.comparisonSourceUrls ?? [])])]
+    .filter(url => url !== groupSourceUrl)
+    .map(url => sourceLink(url, `${change.cardName} · ${change.name}`))
+    .filter(Boolean);
+  if (sources.length) {
+    const links = element('div', 'chaos-timeline-change-sources');
+    links.append(...sources);
+    row.append(links);
   }
   return row;
 }
 
 function eventCard(changes, sourceUrl, catalog, openCard) {
   const [{ cardSlug, cardName }] = changes;
-  const card = element('article', 'chaos-timeline-card');
+  const card = element('article', 'history-change chaos-timeline-card');
   card.dataset.card = cardSlug;
-  const heading = element('div', 'chaos-timeline-card-heading');
+  if (changes.length === 1) {
+    const accent = rarities.get(changes[0].rarity)?.color;
+    if (accent) card.style.setProperty('--chaos-timeline-card-accent', accent);
+  }
+  const heading = element('div', 'history-card-heading');
   const record = catalog.get(cardSlug);
   const base = record?.forms.find(form => form.formType === 'base');
   const source = base && record.assets.find(asset => asset.cardFormId === base.id)?.data;
@@ -181,19 +191,10 @@ function renderView(panel, cards, openCard) {
   const filters = element('div', 'chaos-timeline-rarities');
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', 'Modifier rarity');
-  const previousRanks = button('chaos-timeline-rank-toggle', 'Previous season ranks');
-  previousRanks.setAttribute('aria-pressed', 'false');
-  const toolbar = element('div', 'chaos-timeline-toolbar');
-  toolbar.append(filters, previousRanks);
   const count = element('p', 'chaos-timeline-count');
   count.setAttribute('role', 'status');
-  const rankNote = element('p', 'chaos-timeline-rank-note');
-  rankNote.setAttribute('role', 'status');
-  rankNote.hidden = true;
   const results = element('div', 'chaos-timeline-results');
-  results.id = 'chaos-timeline-results';
-  previousRanks.setAttribute('aria-controls', results.id);
-  panel.append(element('h2', 'chaos-timeline-title', 'C.H.A.O.S. balance changes'), controls, toolbar, count, rankNote, results);
+  panel.append(element('h2', 'chaos-timeline-title', 'C.H.A.O.S. balance changes'), controls, filters, count, results);
 
   let rarity = 'all';
   const availableRarities = new Set(groups.flatMap(group => group.changes.map(change => change.rarity)));
@@ -210,34 +211,6 @@ function renderView(panel, cards, openCard) {
     filters.append(control);
   }
 
-  function updateRanks() {
-    for (const badge of results.querySelectorAll('.chaos-timeline-rank')) badge.remove();
-    rankNote.hidden = true;
-    if (previousRanks.getAttribute('aria-pressed') !== 'true') return;
-    const events = results.querySelectorAll('.chaos-timeline-event');
-    if (!events.length) return;
-
-    let found = false;
-    const ranks = readPreviousChaosRanks();
-    for (const event of events) {
-      const season = Number(event.dataset.season);
-      for (const card of event.querySelectorAll('.chaos-timeline-card')) {
-        const rank = ranks.cardRank(season, card.dataset.card);
-        if (rank) card.querySelector('.chaos-timeline-card-heading').append(rankBadge(rank));
-        found ||= Boolean(rank);
-      }
-      for (const row of event.querySelectorAll('.chaos-timeline-change')) {
-        const rank = ranks.modifierRank(season, row.dataset.modifierId);
-        if (rank) row.querySelector('.chaos-timeline-change-meta').append(rankBadge(rank, row.dataset.rarity));
-        found ||= Boolean(rank);
-      }
-    }
-    if (!found) {
-      rankNote.textContent = 'No previous season ranks for these results in this browser.';
-      rankNote.hidden = false;
-    }
-  }
-
   function update() {
     const terms = search.value.split(/\s+/).map(searchKey).filter(Boolean);
     const events = [];
@@ -248,7 +221,8 @@ function renderView(panel, cards, openCard) {
       const changes = group.changes.filter(change => {
         if (rarity !== 'all' && change.rarity !== rarity) return false;
         const current = effects.get(group.season)?.get(change.modifierId);
-        const text = searchKey([change.cardName, change.name, change.before, change.after, current].join(' '));
+        const stats = change.statChanges?.flatMap(({ label, before, after }) => [label, before, after]) ?? [];
+        const text = searchKey([change.cardName, change.name, change.before, change.after, change.comparisonNote, current, ...stats].join(' '));
         return terms.every(term => text.includes(term));
       });
       if (!changes.length) continue;
@@ -261,14 +235,8 @@ function renderView(panel, cards, openCard) {
     const cardLabel = visibleCards.size === 1 ? 'card' : 'cards';
     count.textContent = `${visibleChanges} modifier ${changeLabel} across ${visibleCards.size} ${cardLabel}`;
     results.replaceChildren(...(events.length ? events : [element('p', 'chaos-timeline-empty', 'No changes match these filters.')]));
-    updateRanks();
   }
 
-  previousRanks.addEventListener('click', () => {
-    previousRanks.setAttribute('aria-pressed', String(previousRanks.getAttribute('aria-pressed') !== 'true'));
-    updateRanks();
-  });
-  window.addEventListener('storage', updateRanks);
   season.addEventListener('change', update);
   search.addEventListener('input', update);
   update();

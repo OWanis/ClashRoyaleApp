@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHAOS_SEASON_4_SOURCE, buildChaosCardSnapshots, chaosBalanceTimeline, chaosCardSnapshots, chaosModifiersForSeason } from '../chaos-card-history.js';
+import { CHAOS_SEASON_4_SOURCE, buildChaosCardSnapshots, chaosBalanceTimeline, chaosCardSnapshots, chaosModifierChange, chaosModifiersForSeason } from '../chaos-card-history.js';
 import { CHAOS_CATALOG_SOURCE, CHAOS_SEASON_3_MODIFIERS, CHAOS_SOURCE } from '../tier-list-data.js';
 
 const baseCard = (name, slug) => ({ name, slug, forms: [{ formType: 'base' }] });
@@ -49,12 +49,26 @@ test('the balance timeline contains sourced changes grouped by announcement, wit
   assert.deepEqual([december.season, december.date, december.dateKind, december.changes.length], [4, '2026-12-01', 'announced', 131]);
   assert.equal(new Set(december.changes.map(change => change.cardSlug)).size, 80);
   assert.equal(december.sourceUrl, CHAOS_SEASON_4_SOURCE + '#Reworked-Modifiers');
+  for (const { modifierId, before, after } of december.changes) {
+    assert.ok(before?.trim() && after?.trim(), `Missing comparison for ${modifierId}`);
+    const canonical = chaosModifierChange(4, modifierId);
+    assert.deepEqual([before, after], [canonical.before, canonical.after]);
+  }
   const balloon = december.changes.find(change => change.modifierId === 'balloon-3');
   assert.match(balloon.before, /20%/);
   assert.match(balloon.after, /50%/);
   const babyDragon = december.changes.find(change => change.cardSlug === 'baby-dragon' && change.rarity === 'common');
-  assert.equal(babyDragon.before, undefined);
-  assert.match(babyDragon.after, /100% hit speed/);
+  assert.equal(babyDragon.before, '+200% movement speed');
+  assert.equal(babyDragon.after, 'Movement speed and hit speed increase by 100%.');
+  assert.deepEqual(babyDragon.statChanges, [
+    { label: 'Movement speed', before: '+200%', after: '+100%', direction: 'nerf' },
+    { label: 'Hit speed', before: '+0%', after: '+100%', direction: 'buff' },
+  ]);
+  assert.deepEqual(babyDragon.comparisonSourceUrls, [CHAOS_SOURCE]);
+  const egg = december.changes.find(change => change.cardSlug === 'baby-dragon' && change.rarity === 'rare');
+  assert.match(egg.before, /2,000 HP as the Epic modifier/);
+  assert.match(egg.after, /3,000 HP and moves from Epic to Rare/);
+  assert.match(egg.comparisonNote, /moves from Epic to Rare/);
   assert.equal(december.changes.filter(change => change.rarity === 'legendary').length, 0);
   assert.deepEqual([earlier.season, earlier.date, earlier.changes.length], [3, '2026-09-30', 1]);
   assert.equal(earlier.changes[0].name, 'Catch and Keep');

@@ -44,6 +44,8 @@
 .history-change.balance-rework,.history-change.balance-fix{--balance-color:#9ebbea;border-color:#3b4b66;border-top:4px solid #839fc8;background:linear-gradient(140deg,#243249,#1a2537 65%)}
 .history-change:not([class*='balance-']),.history-change.balance-unclassified{background:#1a2537;border-color:#394d65}
 .history-change .history-card-heading{gap:14px}.history-change .history-card-heading img{width:70px;height:90px;object-position:-3px center}.history-change h3{font-family:BalanceDisplay,sans-serif;font-size:24px;font-weight:600;color:#e0e8f2;line-height:1.25;margin:0}
+/* These launch icons have wide transparent margins around their printed borders. */
+.history-change .history-card-heading > .history-wide-art { flex: none; object-fit: cover; object-position: center; }
 .history-change .balance-category{font-size:11px;font-weight:500;border-radius:6px;padding:4px 8px;margin-top:12px;background:#14203170}.history-change .balance-category.buff{color:#8ac7a4}.history-change .balance-category.nerf{color:#e5a0a7}.history-change .balance-category.rework,.history-change .balance-category.fix{color:#9ebbea}
 .history-change .badge{background:#202e42;color:#b7c6da;border-color:#40516a}.history-change .badge.evolution{color:#c6afe1;background:#302a43}.history-change .badge.hero{color:#d9c28a;background:#3a3426}
 .history-change .history-stat-change{border-color:#3c4b6080;margin-top:14px;padding-top:14px}.history-change .history-stat-name{font-size:13px;color:#a9ccd5}.history-change .history-stat-name strong{font-family:BalanceDisplay,sans-serif;font-size:18px;font-weight:600;text-transform:uppercase;letter-spacing:.2px;line-height:1.35}

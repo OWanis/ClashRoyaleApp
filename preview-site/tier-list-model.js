@@ -71,6 +71,14 @@ export const emptyRankings = (tiers = TIERS) => Object.fromEntries(tiers.map(({ 
 export const rankOf = (rankings, id) => Object.keys(rankings).find(tier => rankings[tier].includes(id)) ?? null;
 export const chaosCardRankId = cardSlug => `chaos-card:${cardSlug}`;
 
+export function matchingPreviousTier(tiers, rank) {
+  if (!rank) return null;
+  const sameTier = tiers.find(tier => tier.id === rank.tierId);
+  if (sameTier) return sameTier.id;
+  const matchingLabels = tiers.filter(tier => tier.label === rank.tier);
+  return matchingLabels.length === 1 ? matchingLabels[0].id : null;
+}
+
 export function validateRankings(raw, validIds, tiers = TIERS) {
   const rankings = emptyRankings(tiers);
   const seen = new Set();

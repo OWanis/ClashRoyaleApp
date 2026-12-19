@@ -28,6 +28,12 @@ const season3Slots = new Map(CHAOS_SEASON_3_MODIFIERS.map(row => [`${row.cardSlu
 const season4Revisions = CHAOS_SEASON_4_PATCH.map(patch => {
   const previous = season3Slots.get(`${patch.cardSlug}:${patch.rarity}`);
   if (!previous) throw new Error(`Unrecognized Season 4 C.H.A.O.S. slot: ${patch.cardSlug} ${patch.rarity}`);
+  // Compare full effects when the announcement only describes the change.
+  const beforeIsSnapshot = patch.before === undefined;
+  const comparisonSourceUrls = new Set();
+  if (beforeIsSnapshot) comparisonSourceUrls.add(previous.sourceUrl ?? modifierSources[previous.source]);
+  for (const source of patch.comparisonSources ?? []) comparisonSourceUrls.add(modifierSources[source]);
+  comparisonSourceUrls.delete(undefined);
   return {
     cardSlug: patch.cardSlug,
     modifierId: previous.id,
@@ -43,8 +49,11 @@ const season4Revisions = CHAOS_SEASON_4_PATCH.map(patch => {
       dateKind: 'announced',
       sourceUrl: season4PatchUrl,
       before: patch.before ?? previous.description,
-      beforeIsSnapshot: patch.before === undefined,
-      after: patch.after ?? patch.description,
+      beforeIsSnapshot,
+      after: beforeIsSnapshot ? patch.description : patch.after ?? patch.description,
+      ...(patch.statChanges ? { statChanges: patch.statChanges } : {}),
+      ...(patch.comparisonNote ? { comparisonNote: patch.comparisonNote } : {}),
+      ...(comparisonSourceUrls.size ? { comparisonSourceUrls: [...comparisonSourceUrls] } : {}),
     },
   };
 });
@@ -150,8 +159,7 @@ export function chaosBalanceTimeline() {
       const { date, dateKind, sourceUrl } = change;
       const key = JSON.stringify([season, date, dateKind, sourceUrl]);
       if (!groups.has(key)) groups.set(key, { season, label, date, dateKind, sourceUrl, changes: [] });
-      const before = change.beforeIsSnapshot ? undefined : change.before;
-      groups.get(key).changes.push({ ...change, before });
+      groups.get(key).changes.push({ ...change });
     }
   }
   return [...groups.values()].sort((first, second) => second.date.localeCompare(first.date)).map(group => ({

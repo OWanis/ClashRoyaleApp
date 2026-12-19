@@ -174,11 +174,7 @@ export function officialRank(snapshot, modifierId) {
 }
 
 export function previousOfficialRank(activeSnapshots, season, rarity, modifierId) {
-  const candidates = activeSnapshots.filter(snapshot => snapshot.officialSeason < season && snapshot.rarity === rarity)
-    .sort((first, second) => second.officialSeason - first.officialSeason);
-  for (const snapshot of candidates) {
-    const rank = officialRank(snapshot, modifierId);
-    if (rank) return { ...rank, snapshot };
-  }
-  return null;
+  const snapshot = activeSnapshots.find(entry => entry.officialSeason === season - 1 && entry.rarity === rarity);
+  const rank = officialRank(snapshot, modifierId);
+  return rank ? { ...rank, snapshot } : null;
 }
