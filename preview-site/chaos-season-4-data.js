@@ -1,9 +1,11 @@
 // Supercell’s December 2026 C.H.A.O.S. change list, in source order.
+// Direction reflects the entire modifier change. Mixed effects and mechanical replacements are reworks.
 // Current RoyaleAPI tooltips corroborate the updated names and retained effect details where available.
 export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "arrows",
     rarity: "rare",
+    direction: "rework",
     description: "Fires Mini-Fireball Arrows. Each Mini-Fireball deals 50% of Fireball damage with a 23% Crown Tower damage multiplier. The three volley groups can deal up to 1.5× Fireball damage.",
     before: "Mini-Fireballs dealt 25% of Fireball damage and used a 75% Crown Tower damage multiplier.",
     after: "Mini-Fireballs deal 50% of Fireball damage and use a 23% Crown Tower damage multiplier.",
@@ -16,6 +18,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "baby-dragon",
     rarity: "common",
+    direction: "rework",
     description: "Movement speed and hit speed increase by 100%.",
     after: "Gains 100% hit speed.",
     statChanges: [
@@ -27,6 +30,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "baby-dragon",
     rarity: "rare",
+    direction: "rework",
     name: "Baby's Got a Baby!",
     description: "An egg with 3,000 HP hatches into an Evolution Baby Dragon.",
     before: "The egg had 2,000 HP as the Epic modifier.",
@@ -39,6 +43,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "baby-dragon",
     rarity: "epic",
+    direction: "rework",
     name: "Gargantuan Flameballs",
     description: "Attacks with Fireballs that deal 10% reduced damage.",
     before: "Fireball attacks were the Rare modifier.",
@@ -47,6 +52,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "balloon",
     rarity: "common",
+    direction: "buff",
     name: "Aeri-Dynamics",
     description: "Movement speed increases by 50%.",
     before: "Movement speed increased by 20%.",
@@ -57,12 +63,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "balloon",
     rarity: "epic",
+    direction: "buff",
     description: "Balloon Bomber drops death bombs with its attacks and can attack ground and air targets.",
     after: "Balloon Bomber can attack ground and air targets.",
   },
   {
     cardSlug: "bandit",
     rarity: "common",
+    direction: "buff",
     description: "Dash distance and dash damage increase by 200%.",
     after: "Gains bonus dash damage.",
     comparisonSources: ["stats"],
@@ -70,12 +78,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "bandit",
     rarity: "rare",
+    direction: "buff",
     description: "Can chain dashes after defeating an enemy and heals on each enemy defeated.",
     after: "Heals after defeating an enemy.",
   },
   {
     cardSlug: "barbarian-barrel",
     rarity: "epic",
+    direction: "nerf",
     description: "Sends 6 Barbarian Barrels across the Arena. Three of them release Barbarians.",
     before: "The barrels summoned 6 Barbarians.",
     after: "The barrels summon 3 Barbarians.",
@@ -87,6 +97,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "barbarian-hut",
     rarity: "rare",
+    direction: "nerf",
     description: "Spawns Elite Barbarians with a 10-second pause between spawns.",
     before: "The Elite Barbarian spawn pause was 7.5 seconds.",
     after: "The Elite Barbarian spawn pause is 10 seconds.",
@@ -97,12 +108,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "battle-healer",
     rarity: "common",
+    direction: "buff",
     description: "Healing radius increases by 100%. Adds 100% healing to deployment and attacks.",
     after: "Gains 100% healing on deployment and attack.",
   },
   {
     cardSlug: "battle-healer",
     rarity: "rare",
+    direction: "rework",
     description: "Healed troops gain 50% hit speed and movement speed for 3 seconds.",
     before: "Nearby troops gained 20% hit speed and movement speed.",
     statChanges: [
@@ -114,31 +127,40 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "berserker",
     rarity: "common",
+    direction: "rework",
     description: "Hit speed increases by 100% and damage increases by 50%.",
     after: "Gains 50% damage.",
+    statChanges: [
+      { label: "Hit speed", before: "+200%", after: "+100%", direction: "nerf" },
+      { label: "Damage bonus", before: "+0%", after: "+50%", direction: "buff" },
+    ],
     comparisonSources: ["stats"],
   },
   {
     cardSlug: "berserker",
     rarity: "epic",
+    direction: "buff",
     description: "Heals on attack and can overheal up to 150% of maximum health.",
     after: "Can overheal up to 150% of maximum health.",
   },
   {
     cardSlug: "bomb-tower",
     rarity: "rare",
+    direction: "buff",
     description: "Throws Evolution Bomber bombs from up to 7.5 tiles away.",
     after: "Range increases to 7.5 tiles.",
   },
   {
     cardSlug: "bowler",
     rarity: "rare",
+    direction: "nerf",
     description: "Its boulder ricochets once.",
     before: "Its boulder ricocheted in a chain.",
   },
   {
     cardSlug: "cannon",
     rarity: "common",
+    direction: "buff",
     name: "Reasonable Range",
     description: "Attack range increases by 50%.",
     before: "Attack range increased by 25%.",
@@ -149,24 +171,28 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "cannon",
     rarity: "rare",
+    direction: "buff",
     name: "Fearsome Fireshot",
     description: "Projectiles explode instantly and deal area damage.",
   },
   {
     cardSlug: "cannon",
     rarity: "epic",
+    direction: "rework",
     name: "Carted Cannon",
     description: "Spawns a Cannon Cart on defeat.",
   },
   {
     cardSlug: "cannon-cart",
     rarity: "rare",
+    direction: "rework",
     description: "Gains a shield equal to 50% of base HP. Transforms from Cart to Cannon at 50% HP.",
     before: "Slowed at 50% HP and became stationary at 25% HP.",
   },
   {
     cardSlug: "dark-prince",
     rarity: "common",
+    direction: "buff",
     description: "Charge time decreases by 80%.",
     before: "Charge time decreased by 50%.",
     statChanges: [
@@ -176,23 +202,27 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "dark-prince",
     rarity: "rare",
+    direction: "rework",
     description: "Its shield resets when charging.",
     before: "Its shield reset after defeating an enemy.",
   },
   {
     cardSlug: "dark-prince",
     rarity: "epic",
+    direction: "rework",
     description: "Spawns 3 Evolved Bats every second while charging.",
   },
   {
     cardSlug: "dart-goblin",
     rarity: "rare",
+    direction: "buff",
     description: "Fires piercing Magic Archer darts that deal 50% more damage.",
     after: "Gains 50% damage.",
   },
   {
     cardSlug: "earthquake",
     rarity: "rare",
+    direction: "rework",
     name: "YOU SHALL NOT PASS",
     description: "Each Earthquake tick deals extra damage and repeatedly knocks enemies back.",
     before: "Dealt 50% extra damage and blocked travel through the area for 8 seconds.",
@@ -201,12 +231,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "earthquake",
     rarity: "epic",
+    direction: "rework",
     description: "Earthquake spirals outward across a large area.",
     before: "Earthquake traveled toward the nearest enemy tower.",
   },
   {
     cardSlug: "electro-dragon",
     rarity: "rare",
+    direction: "buff",
     name: "Thunderclap",
     description: "Zaps a nearby enemy every 4 seconds.",
     before: "Zapped a nearby enemy every 6 seconds.",
@@ -217,6 +249,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "electro-dragon",
     rarity: "epic",
+    direction: "buff",
     description: "Every second attack creates a shockwave.",
     before: "Every third attack created a shockwave.",
     statChanges: [
@@ -226,6 +259,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "electro-giant",
     rarity: "common",
+    direction: "buff",
     description: "Shock radius increases by 100%.",
     before: "Shock radius increased by 30%.",
     statChanges: [
@@ -235,6 +269,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "electro-giant",
     rarity: "rare",
+    direction: "rework",
     name: "Static Buildup",
     description: "Passively spawns an Electro Spirit every 2 seconds.",
     before: "Attacks spawned an Electro Spirit.",
@@ -242,30 +277,35 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "electro-giant",
     rarity: "epic",
+    direction: "rework",
     description: "Ranged attackers are pulled into shock range when they hit from outside it.",
     before: "The shock radius pulled in enemies and dealt continuous damage.",
   },
   {
     cardSlug: "electro-spirit",
     rarity: "rare",
+    direction: "nerf",
     description: "Zaps every unit hit by its chain.",
     before: "Zapped all units.",
   },
   {
     cardSlug: "electro-wizard",
     rarity: "epic",
+    direction: "rework",
     description: "Attacks cast Zap.",
     before: "Attacks spawned Lightning.",
   },
   {
     cardSlug: "elite-barbarians",
     rarity: "rare",
+    direction: "buff",
     description: "When an enemy is defeated, both Elite Barbarians level up and gain Rage for 5 seconds.",
     after: "Both gain Rage for 5 seconds after defeating an enemy.",
   },
   {
     cardSlug: "elixir-collector",
     rarity: "common",
+    direction: "rework",
     name: "Quality Engineering",
     description: "Gains 50% HP and generates 2 Elixir at a time.",
     before: "The modifier granted a lifetime bonus.",
@@ -274,6 +314,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "elixir-collector",
     rarity: "rare",
+    direction: "rework",
     name: "The Pressure Is On",
     description: "Generates twice the Elixir and creates a massive explosion on defeat.",
     before: "Dealt damage and granted 2 Elixir on defeat.",
@@ -281,23 +322,27 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "elixir-collector",
     rarity: "epic",
+    direction: "rework",
     name: "The Golem Inside Me",
     description: "Spawns a Golem on defeat.",
   },
   {
     cardSlug: "elixir-golem",
     rarity: "common",
+    direction: "buff",
     description: "Spawns 2 extra Elixir Golemites that grant the opponent no Elixir.",
     after: "Spawned Elixir Golemites grant the opponent no Elixir.",
   },
   {
     cardSlug: "elixir-golem",
     rarity: "epic",
+    direction: "buff",
     description: "Its evolving blobs spawn and evolve faster.",
   },
   {
     cardSlug: "executioner",
     rarity: "epic",
+    direction: "buff",
     description: "Throws a Tornado axe that pulls enemies within 4 tiles.",
     before: "The Tornado axe pulled enemies within 3 tiles.",
     statChanges: [
@@ -307,6 +352,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "fisherman",
     rarity: "common",
+    direction: "buff",
     description: "Hitpoints increase by 150%.",
     before: "Hitpoints increased by 100%.",
     statChanges: [
@@ -316,6 +362,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "fisherman",
     rarity: "epic",
+    direction: "buff",
     description: "Hooks a target and traps it in a water tank that deals 215 damage per second.",
     before: "The fish tank dealt 143 damage per second.",
     after: "The fish tank deals 215 damage per second.",
@@ -326,6 +373,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "flying-machine",
     rarity: "rare",
+    direction: "buff",
     description: "Spawns Goblins every 2 seconds.",
     before: "Spawned Goblins every 3 seconds.",
     statChanges: [
@@ -335,6 +383,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "furnace",
     rarity: "rare",
+    direction: "nerf",
     description: "Spawns every type of Spirit, with one spawn every 8 seconds.",
     before: "Its Spirit spawn interval was 6 seconds.",
     after: "Its Spirit spawn interval is 8 seconds.",
@@ -345,12 +394,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "furnace",
     rarity: "epic",
+    direction: "buff",
     description: "Furnace stays in place and spawns Fire Spirits that move 50% faster.",
     after: "Spawned Fire Spirits move 50% faster.",
   },
   {
     cardSlug: "giant",
     rarity: "epic",
+    direction: "buff",
     description: "Rolls a Giant Barrel 7 tiles, dealing 725 damage.",
     before: "Giant Barrel dealt 580 damage.",
     after: "Giant Barrel deals 725 damage and rolls 7 tiles.",
@@ -362,6 +413,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "giant-snowball",
     rarity: "common",
+    direction: "buff",
     description: "Increases slow duration by 300% and doubles the slowdown.",
     after: "The slowdown is doubled.",
     comparisonSources: ["stats"],
@@ -369,6 +421,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "giant-snowball",
     rarity: "rare",
+    direction: "buff",
     description: "Knockback increases by 600%.",
     before: "Knockback increased by 300%.",
     statChanges: [
@@ -378,24 +431,28 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "giant-snowball",
     rarity: "epic",
+    direction: "rework",
     description: "Deploys 5 Evolved Snowballs in the same spot, one after another.",
     after: "Evolved Snowballs deploy one after another in the same spot.",
   },
   {
     cardSlug: "goblin-barrel",
     rarity: "rare",
+    direction: "buff",
     description: "Throws 2 barrels, each with twice the Goblins.",
     after: "Each barrel contains twice the Goblins.",
   },
   {
     cardSlug: "goblin-barrel",
     rarity: "epic",
+    direction: "rework",
     description: "Spawns 1 Goblin Brawler and 3 Goblins.",
     before: "Spawned 3 Goblin Brawlers.",
   },
   {
     cardSlug: "goblin-cage",
     rarity: "rare",
+    direction: "buff",
     description: "Spawns 3 Goblins and 3 Spear Goblins when the cage breaks.",
     before: "Spawned 2 Goblins and 2 Spear Goblins when the cage broke.",
     statChanges: [
@@ -407,6 +464,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "goblin-demolisher",
     rarity: "common",
+    direction: "nerf",
     description: "Attack range increases by 75%.",
     before: "Attack range increased by 150%.",
     statChanges: [
@@ -416,17 +474,20 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "goblin-demolisher",
     rarity: "epic",
+    direction: "rework",
     description: "Triggers explosions while running.",
     before: "Left a trail of bombs.",
   },
   {
     cardSlug: "goblin-drill",
     rarity: "common",
+    direction: "rework",
     description: "Spawns Dart Goblins on defeat.",
   },
   {
     cardSlug: "goblin-giant",
     rarity: "common",
+    direction: "buff",
     description: "Spear range increases by 200%.",
     before: "Spear range increased by 100%.",
     statChanges: [
@@ -436,6 +497,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "goblin-hut",
     rarity: "common",
+    direction: "rework",
     description: "Supercell announced a 50% spawn-range increase. RoyaleAPI lists 100% more spawn range and 50% faster spawning.",
     after: "Supercell announced a 50% spawn-range increase.",
     comparisonSources: ["stats"],
@@ -443,6 +505,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "goblin-machine",
     rarity: "common",
+    direction: "buff",
     name: "Goliath Online",
     description: "Rockets target air units, deal heavy area damage, and have a 1.5-second cooldown.",
     before: "The rocket cooldown was 2.5 seconds.",
@@ -454,6 +517,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "goblin-machine",
     rarity: "rare",
+    direction: "buff",
     description: "Fires 4 mini-rockets around the target. Each mini-rocket deals 75% of base rocket damage.",
     before: "Each mini-rocket dealt 50% of base rocket damage.",
     statChanges: [
@@ -464,18 +528,21 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "golem",
     rarity: "rare",
+    direction: "rework",
     description: "On defeat, spawns 2 Golems that do not split.",
     before: "Spawned a Double Golem when defeated.",
   },
   {
     cardSlug: "golem",
     rarity: "epic",
+    direction: "nerf",
     description: "Deflects 1 projectile every 3 seconds.",
     before: "Deflected projectiles.",
   },
   {
     cardSlug: "graveyard",
     rarity: "common",
+    direction: "buff",
     description: "Spawns additional Skeletons at 0.25-second intervals.",
     before: "Skeletons spawned every 0.35 seconds.",
     statChanges: [
@@ -485,12 +552,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "heal-spirit",
     rarity: "common",
+    direction: "buff",
     description: "Can be deployed anywhere with no deploy time.",
     after: "Deploy time is removed.",
   },
   {
     cardSlug: "heal-spirit",
     rarity: "rare",
+    direction: "buff",
     description: "Its healing area also damages enemies for 150 damage.",
     before: "The healing area dealt 75 damage.",
     statChanges: [
@@ -500,18 +569,21 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "hunter",
     rarity: "common",
+    direction: "rework",
     description: "Fires piercing shots.",
     before: "Shot range increased by 100%.",
   },
   {
     cardSlug: "hunter",
     rarity: "rare",
+    direction: "buff",
     description: "Stays invisible while not attacking. Its first attack from invisibility deals double damage.",
     after: "The first attack from invisibility deals 100% more damage.",
   },
   {
     cardSlug: "ice-spirit",
     rarity: "rare",
+    direction: "buff",
     description: "Freezes enemies for 8 seconds.",
     before: "Freeze lasted 5 seconds.",
     statChanges: [
@@ -521,6 +593,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "ice-wizard",
     rarity: "common",
+    direction: "rework",
     description: "Deploys three expanding rings that deal progressively more damage.",
     before: "+300% deploy damage",
     after: "Deploys 3 expanding rings of increasing damage",
@@ -528,6 +601,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "ice-wizard",
     rarity: "rare",
+    direction: "rework",
     description: "Attacks slow the target by 25%, then 50%, then 75%, and then freeze it permanently.",
     before: "Permanent slowdown",
     after: "Attacks stack 25%, 50%, 75% slowdown, then freeze permanently",
@@ -535,12 +609,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "inferno-dragon",
     rarity: "epic",
+    direction: "buff",
     description: "When charged, damages all units and towers.",
     after: "Added damage to towers when charged",
   },
   {
     cardSlug: "inferno-tower",
     rarity: "common",
+    direction: "buff",
     description: "Has no charge time and a 7.5-tile range.",
     before: "6-tile range",
     after: "Range increased to 7.5 tiles",
@@ -551,6 +627,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "inferno-tower",
     rarity: "rare",
+    direction: "buff",
     description: "Targets three enemies and charges three times as fast.",
     after: "Added faster charge",
     comparisonSources: ["stats"],
@@ -558,12 +635,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "inferno-tower",
     rarity: "epic",
+    direction: "buff",
     description: "Uses maximum beam damage and has increased range.",
     after: "Added increased range",
   },
   {
     cardSlug: "knight",
     rarity: "common",
+    direction: "nerf",
     description: "Gains 100% hitpoints and moves 50% slower.",
     before: "+200% hitpoints",
     after: "+100% hitpoints",
@@ -574,6 +653,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "lava-hound",
     rarity: "common",
+    direction: "buff",
     description: "Attacks 700% faster.",
     before: "+500% hit speed",
     after: "+700% hit speed",
@@ -584,6 +664,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "lava-hound",
     rarity: "rare",
+    direction: "rework",
     description: "Spawns a Fire Spirit every 2 seconds.",
     before: "Spawns 6 Fire Spirits on defeat",
     after: "Spawns a Fire Spirit every 2s",
@@ -591,6 +672,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "lava-hound",
     rarity: "epic",
+    direction: "rework",
     description: "Spawns a Lava Pup with each attack.",
     before: "Continuous Lava Pups",
     after: "Spawns a Lava Pup per attack",
@@ -598,6 +680,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "lightning",
     rarity: "common",
+    direction: "rework",
     name: "Aftershock",
     description: "Each Lightning strike also deals 50% damage in a Zap-sized area.",
     before: "Extra strike deals 50% damage to survivors",
@@ -606,6 +689,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "mega-knight",
     rarity: "common",
+    direction: "buff",
     description: "Jump attacks deal 200% more damage and knock enemies back.",
     before: "+100% jump attack damage",
     after: "+200% jump attack damage and added knockback",
@@ -617,6 +701,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "mega-minion",
     rarity: "rare",
+    direction: "buff",
     name: "Sticky Spit",
     description: "Hits reduce the target’s attack speed and movement speed by 85%.",
     before: "75% slowdown",
@@ -628,12 +713,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "miner",
     rarity: "common",
+    direction: "nerf",
     description: "Damage increases by 25% with each attack and the bonus resets when switching targets.",
     after: "Bonus damage now resets when switching targets",
   },
   {
     cardSlug: "miner",
     rarity: "rare",
+    direction: "buff",
     name: "Nerf Miner",
     description: "Deals five times the damage to other targets and heals enemy Crown Towers by 38 when attacking them.",
     before: "76 healing to Crown Towers",
@@ -645,6 +732,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "miner",
     rarity: "epic",
+    direction: "buff",
     name: "Burrower",
     description: "For 5 seconds, the tunnel path damages and knocks back enemies. The path’s Earthquake damage is increased by 50%.",
     after: "Earthquake path damage increased by 50%",
@@ -652,17 +740,19 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "mortar",
     rarity: "common",
+    direction: "rework",
     description: "Attacks 100% faster and deals 100% more damage.",
     before: "+200% hit speed",
     after: "+100% hit speed and +100% damage",
     statChanges: [
       { label: "Hit speed", before: "+200%", after: "+100%", direction: "nerf" },
+      { label: "Damage bonus", before: "+0%", after: "+100%", direction: "buff" },
     ],
-    comparisonNote: "Also gains +100% damage.",
   },
   {
     cardSlug: "mortar",
     rarity: "rare",
+    direction: "rework",
     description: "Deploys an invisible Evolved Mortar.",
     before: "Barbarian Launcher",
     after: "Invisible Mortar Evolution",
@@ -670,6 +760,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "mortar",
     rarity: "epic",
+    direction: "rework",
     description: "Launches Barbarians.",
     before: "Invisible Mortar",
     after: "Barbarian Launcher",
@@ -677,6 +768,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "mother-witch",
     rarity: "rare",
+    direction: "rework",
     description: "Applies a permanent Hog curse.",
     before: "Applies Hog curse on defeat",
     after: "Permanent Hog curse",
@@ -684,6 +776,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "musketeer",
     rarity: "rare",
+    direction: "nerf",
     description: "Gains 50% attack range.",
     before: "+100% range",
     after: "+50% range",
@@ -694,6 +787,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "musketeer",
     rarity: "epic",
+    direction: "buff",
     description: "Deploys three Elite Musketeers.",
     before: "2 Elite Musketeers",
     after: "3 Elite Musketeers",
@@ -704,6 +798,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "night-witch",
     rarity: "rare",
+    direction: "buff",
     description: "Spawns an Evolved Bat every 3.5 seconds.",
     before: "Evolved Bat spawns each 5s",
     after: "Evolved Bat spawns each 3.5s",
@@ -714,6 +809,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "phoenix",
     rarity: "epic",
+    direction: "buff",
     description: "Can revive repeatedly as long as its Egg survives.",
     before: "Drops Egg twice",
     after: "Can revive repeatedly as long as Egg survives",
@@ -721,24 +817,28 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "poison",
     rarity: "rare",
+    direction: "rework",
     description: "Poison’s radius and damage ramp up. The damage ramp-up is reduced by about 45%, while Crown Tower damage ramp-up is increased by 28%.",
     after: "Damage ramp up reduced by ~45% (Crown Tower damage ramp up increased by 28%)",
   },
   {
     cardSlug: "princess",
     rarity: "rare",
+    direction: "buff",
     description: "Gains 55% attack range and deals 55% more damage.",
     after: "Added +55% damage",
   },
   {
     cardSlug: "rage",
     rarity: "rare",
+    direction: "buff",
     description: "Applies the Super Rage buff and deals triple damage.",
     after: "Added 3x damage",
   },
   {
     cardSlug: "rage",
     rarity: "epic",
+    direction: "rework",
     description: "Creates a permanent Rage area.",
     before: "Troops permanently enraged",
     after: "Creates a permanent Rage area",
@@ -746,6 +846,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "ram-rider",
     rarity: "common",
+    direction: "rework",
     description: "The Rider deals 200% more damage while the Ram charges.",
     before: "+100% charge damage",
     after: "Rider deals +200% damage while the Ram charges",
@@ -753,6 +854,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "ram-rider",
     rarity: "rare",
+    direction: "rework",
     description: "Nets enemies, prioritizing targets that are not already netted.",
     before: "Hunter net attack",
     after: "Nets enemies, prioritizing targets that aren’t already netted",
@@ -760,6 +862,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "rocket",
     rarity: "rare",
+    direction: "buff",
     description: "Damages enemy buildings and transforms enemies into Goblins.",
     before: "Deals no damage & transforms enemies into Goblins",
     after: "Damages enemy buildings & transforms enemies into Goblins",
@@ -767,6 +870,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "rocket",
     rarity: "epic",
+    direction: "rework",
     description: "Launches Mini Rockets on impact.",
     before: "Many Rockets",
     after: "On impact, launches Mini Rockets",
@@ -774,6 +878,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "ronin",
     rarity: "rare",
+    direction: "rework",
     description: "Deflects projectiles for 5 seconds after parrying.",
     before: "Deflects projectiles when parry is ready",
     after: "Deflects projectiles for 5s after parrying",
@@ -781,6 +886,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "royal-delivery",
     rarity: "common",
+    direction: "rework",
     description: "Drops two deliveries with standard Royal Recruits.",
     before: "Evolved Recruit Delivery",
     after: "2 deliveries with normal Recruits",
@@ -788,12 +894,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "royal-delivery",
     rarity: "epic",
+    direction: "buff",
     description: "Spawns a random unit from an improved pool.",
     after: "Improved random unit pool",
   },
   {
     cardSlug: "royal-giant",
     rarity: "common",
+    direction: "buff",
     description: "Deploys an Evolved Royal Giant with splash damage and pushback on hit.",
     before: "Splash damage",
     after: "Evolved Royal Giant with splash damage & pushback on hit",
@@ -801,12 +909,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "royal-giant",
     rarity: "epic",
+    direction: "buff",
     description: "Launches a Royal Hog projectile that explodes.",
     after: "Added explosion to Royal Hog projectile",
   },
   {
     cardSlug: "royal-hogs",
     rarity: "common",
+    direction: "nerf",
     description: "On defeat, the Hogs explode for 100 damage.",
     before: "158 Explosion Damage",
     after: "100 Explosion Damage",
@@ -817,18 +927,21 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "royal-hogs",
     rarity: "rare",
+    direction: "nerf",
     description: "Archers dismount when their Hogs are defeated. They can take damage while mounted.",
     after: "Archers can now take damage while mounted",
   },
   {
     cardSlug: "rune-giant",
     rarity: "epic",
+    direction: "buff",
     description: "Its enchantments apply across the arena and persist after the Rune Giant is defeated.",
     after: "Everything buffed now persist after Rune Giant is defeated",
   },
   {
     cardSlug: "skeleton-army",
     rarity: "rare",
+    direction: "rework",
     description: "Fires a Skeleton Army from the King Tower.",
     before: "Skeletrooper",
     after: "Skeleton Army shot from King Tower",
@@ -836,12 +949,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "skeleton-barrel",
     rarity: "rare",
+    direction: "nerf",
     description: "Deploys a Giant Skeleton Balloon with 50% reduced movement speed.",
     after: "Giant Skeleton Balloon movement speed reduced by 50%",
   },
   {
     cardSlug: "sparky",
     rarity: "rare",
+    direction: "buff",
     name: "Conspicuous Capacitor",
     description: "Charges 300% faster after its first attack.",
     before: "Charges 100% faster after first attack",
@@ -853,6 +968,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "sparky",
     rarity: "epic",
+    direction: "buff",
     name: "Pierce the Valk",
     description: "Piercing shots travel through enemies. Attack range increases to 7 tiles.",
     after: "Increased range to 7 tiles",
@@ -860,6 +976,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "suspicious-bush",
     rarity: "epic",
+    direction: "nerf",
     description: "Spawns one Goblin Brawler.",
     before: "4 Goblin Brawlers",
     after: "1 Goblin Brawler",
@@ -870,6 +987,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "tesla",
     rarity: "rare",
+    direction: "buff",
     description: "Attacks stun and reduce the target’s level by 3.",
     before: "Attack stuns & reduces level by 1",
     after: "Attack stuns & reduces level by 3",
@@ -881,6 +999,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "tesla",
     rarity: "epic",
+    direction: "rework",
     description: "Spawns Dr. Goblinstein on deployment.",
     before: "Spawns Dr. Goblinstein on defeat",
     after: "Spawns Dr. Goblinstein on deploy",
@@ -888,18 +1007,21 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "the-log",
     rarity: "rare",
+    direction: "buff",
     description: "Rolls an extremely long distance and deals triple damage.",
     after: "Added 3x damage",
   },
   {
     cardSlug: "the-log",
     rarity: "epic",
+    direction: "rework",
     description: "Spawns a Lumberjack on the deploy tile.",
     after: "Now spawns a Lumberjack on the deploy tile",
   },
   {
     cardSlug: "three-musketeers",
     rarity: "rare",
+    direction: "rework",
     description: "Each defeated Musketeer grants the surviving Musketeers 3 levels.",
     before: "Defeat buffs surviving Musketeers",
     after: "Each defeat grants surviving Musketeers +3 levels",
@@ -907,6 +1029,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "tornado",
     rarity: "common",
+    direction: "buff",
     description: "Lasts 300% longer.",
     before: "+100% duration",
     after: "+300% duration",
@@ -917,6 +1040,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "tornado",
     rarity: "rare",
+    direction: "buff",
     description: "Gains 200% radius, duration, pull strength and damage.",
     before: "+100% radius, duration & pull strength",
     after: "+200% radius, duration & pull strength and +200% damage",
@@ -928,12 +1052,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "tornado",
     rarity: "epic",
+    direction: "rework",
     description: "Roams for 5 seconds, casting a Zap at its center every 2 seconds. Only affects enemies.",
     after: "Now only affects enemies",
   },
   {
     cardSlug: "valkyrie",
     rarity: "common",
+    direction: "rework",
     description: "Attacks permanently increase attack speed in steps of 33%, 66% and 100%.",
     before: "Consecutive attacks increase attack speed",
     after: "Attacks permanently increase attack speed, up to +100% (+33%, +66%, +100%)",
@@ -941,6 +1067,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "valkyrie",
     rarity: "epic",
+    direction: "buff",
     description: "Attacks trigger a whirlwind attack.",
     before: "Enemy defeat triggers a whirlwind attack",
     after: "Attacks trigger a whirlwind attack",
@@ -948,6 +1075,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "vines",
     rarity: "epic",
+    direction: "nerf",
     description: "Vines repeatedly return after 4 seconds.",
     before: "Vines return after 1.35s",
     after: "Vines return after 4s",
@@ -958,6 +1086,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "wall-breakers",
     rarity: "common",
+    direction: "rework",
     description: "Deploys three pairs of Wall Breakers, one pair per second.",
     before: "3 Wall Breakers",
     after: "3 pairs of Wall Breakers (1 pair per second)",
@@ -965,6 +1094,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "wall-breakers",
     rarity: "rare",
+    direction: "buff",
     description: "Moves 50% faster.",
     before: "+25% movement speed",
     after: "+50% movement speed",
@@ -975,6 +1105,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "wall-breakers",
     rarity: "epic",
+    direction: "buff",
     description: "Evolved Wall Breakers spawn runners every 2 seconds.",
     before: "Evo Wall Breakers spawn runners every 3s",
     after: "Evo Wall Breakers spawn runners every 2s",
@@ -985,12 +1116,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "witch",
     rarity: "epic",
+    direction: "buff",
     description: "Spawns Evolved Skeletons with no spawn limit.",
     after: "Removed Evolved Skeletons spawn limit",
   },
   {
     cardSlug: "wizard",
     rarity: "common",
+    direction: "rework",
     description: "Attacks leave a burning area for 3 seconds.",
     before: "Increased splash radius",
     after: "Attacks leave a burning area for 3s",
@@ -998,6 +1131,7 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "xbow",
     rarity: "rare",
+    direction: "buff",
     description: "Fires piercing projectiles that travel 15 tiles and has a shorter lifetime.",
     before: "12-tile projectile travel range",
     after: "15-tile projectile travel range",
@@ -1008,12 +1142,14 @@ export const CHAOS_SEASON_4_PATCH = [
   {
     cardSlug: "zap",
     rarity: "rare",
+    direction: "buff",
     description: "Casts Zap, strikes the highest-HP troop with Lightning, then casts a second Zap.",
     after: "Added 1 Zap after the Lightning strike",
   },
   {
     cardSlug: "zappies",
     rarity: "rare",
+    direction: "buff",
     description: "Deploys three extra Zappies.",
     before: "+2 Zappies",
     after: "+3 Zappies",

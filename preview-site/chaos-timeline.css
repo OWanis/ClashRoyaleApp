@@ -156,11 +156,11 @@
 }
 
 #history-chaos .chaos-timeline-card.history-change {
-  --chaos-timeline-card-accent: #9ab7e5;
+  --chaos-timeline-rarity: #9ab7e5;
   min-width: 0;
-  border-color: color-mix(in srgb, var(--chaos-timeline-card-accent) 37%, #2e415b);
-  border-top: 4px solid color-mix(in srgb, var(--chaos-timeline-card-accent) 72%, #d5e3f7);
-  background: radial-gradient(ellipse at 10% -20%, color-mix(in srgb, var(--chaos-timeline-card-accent) 16%, transparent), transparent 66%),
+  border-color: color-mix(in srgb, var(--chaos-timeline-rarity) 37%, #2e415b);
+  border-top: 4px solid color-mix(in srgb, var(--chaos-timeline-rarity) 72%, #d5e3f7);
+  background: radial-gradient(ellipse at 10% -20%, color-mix(in srgb, var(--chaos-timeline-rarity) 16%, transparent), transparent 66%),
     linear-gradient(145deg, #1b2b46, #152238 70%);
   container: chaos-card / inline-size;
 }
@@ -193,21 +193,9 @@
   text-underline-offset: 3px;
 }
 
-.chaos-timeline-changes {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
 .chaos-timeline-change {
-  --chaos-timeline-rarity: #8eb6f0;
+  margin-top: 14px;
   min-width: 0;
-}
-
-.chaos-timeline-change + .chaos-timeline-change {
-  margin-top: 19px;
-  padding-top: 17px;
-  border-top: 1px solid #435777;
 }
 
 .chaos-timeline-change-heading {
@@ -240,13 +228,15 @@
 
 .chaos-timeline-comparison .chaos-timeline-values {
   display: grid;
-  grid-template-columns: minmax(0,1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 9px 12px;
+  gap: 9px;
   padding-top: 2px;
   font-size: .95rem;
   line-height: 1.5;
 }
+
+.chaos-timeline-values > [data-effect="before"] { grid-column: 1 / -1; }
 
 .chaos-timeline-value {
   display: grid;
@@ -264,7 +254,7 @@
   text-transform: uppercase;
 }
 
-.chaos-timeline-comparison .history-arrow { display: none; }
+.chaos-timeline-comparison .history-arrow { font-size: 1.16em; line-height: 1.25; }
 
 .chaos-timeline-comparison .chaos-timeline-stat-values {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -274,7 +264,7 @@
   font-size: 1.16rem;
 }
 
-.chaos-timeline-stat-values .history-arrow { display: block; }
+.chaos-timeline-stat-values > [data-effect="before"] { grid-column: auto; }
 
 .chaos-timeline-card .chaos-timeline-comparison-note {
   margin: 10px 0 0;
@@ -294,7 +284,8 @@
   .chaos-timeline-comparison .chaos-timeline-values:not(.chaos-timeline-stat-values) {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
-  .chaos-timeline-values:not(.chaos-timeline-stat-values) .history-arrow { display: block; align-self: center; }
+  .chaos-timeline-values:not(.chaos-timeline-stat-values) > [data-effect="before"] { grid-column: auto; }
+  .chaos-timeline-values:not(.chaos-timeline-stat-values) .history-arrow { align-self: center; }
 }
 
 @media (max-width: 520px) {

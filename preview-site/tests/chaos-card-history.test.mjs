@@ -38,7 +38,7 @@ test('the reported Fisherman rework agrees with the current roster and keeps its
   assert.deepEqual(change, {
     id: 'fisherman-1-season-3-rework', date: '2026-09-30', dateKind: 'announced',
     modifierId: 'fisherman-1', cardSlug: 'fisherman', cardName: 'Fisherman',
-    rarity: 'epic', name: epic.name, before: 'Infinite hook range', after: epic.description,
+    rarity: 'epic', name: epic.name, direction: 'rework', before: 'Infinite hook range', after: epic.description,
     sourceUrl: epic.sourceUrl,
   });
   assert.match(change.sourceUrl, /#de883d7b-3bcc-4eca-9433-ff473209ea16$/);
@@ -49,10 +49,11 @@ test('the balance timeline contains sourced changes grouped by announcement, wit
   assert.deepEqual([december.season, december.date, december.dateKind, december.changes.length], [4, '2026-12-01', 'announced', 131]);
   assert.equal(new Set(december.changes.map(change => change.cardSlug)).size, 80);
   assert.equal(december.sourceUrl, CHAOS_SEASON_4_SOURCE + '#Reworked-Modifiers');
-  for (const { modifierId, before, after } of december.changes) {
+  for (const { modifierId, before, after, direction } of december.changes) {
     assert.ok(before?.trim() && after?.trim(), `Missing comparison for ${modifierId}`);
+    assert.ok(['buff', 'nerf', 'rework'].includes(direction), `Missing change direction for ${modifierId}`);
     const canonical = chaosModifierChange(4, modifierId);
-    assert.deepEqual([before, after], [canonical.before, canonical.after]);
+    assert.deepEqual([before, after, direction], [canonical.before, canonical.after, canonical.direction]);
   }
   const balloon = december.changes.find(change => change.modifierId === 'balloon-3');
   assert.match(balloon.before, /20%/);
@@ -60,6 +61,7 @@ test('the balance timeline contains sourced changes grouped by announcement, wit
   const babyDragon = december.changes.find(change => change.cardSlug === 'baby-dragon' && change.rarity === 'common');
   assert.equal(babyDragon.before, '+200% movement speed');
   assert.equal(babyDragon.after, 'Movement speed and hit speed increase by 100%.');
+  assert.equal(babyDragon.direction, 'rework');
   assert.deepEqual(babyDragon.statChanges, [
     { label: 'Movement speed', before: '+200%', after: '+100%', direction: 'nerf' },
     { label: 'Hit speed', before: '+0%', after: '+100%', direction: 'buff' },
@@ -72,6 +74,21 @@ test('the balance timeline contains sourced changes grouped by announcement, wit
   assert.equal(december.changes.filter(change => change.rarity === 'legendary').length, 0);
   assert.deepEqual([earlier.season, earlier.date, earlier.changes.length], [3, '2026-09-30', 1]);
   assert.equal(earlier.changes[0].name, 'Catch and Keep');
+});
+
+test('qualitative buffs and nerfs have directions and uncertain changes are reworks', () => {
+  const [december] = chaosBalanceTimeline();
+  const find = (slug, rarity) => december.changes.find(row => row.cardSlug === slug && row.rarity === rarity);
+  assert.equal(find('bandit', 'common').direction, 'buff');
+  assert.equal(find('bandit', 'rare').direction, 'buff');
+  assert.equal(find('royal-hogs', 'rare').direction, 'nerf');
+  assert.equal(find('poison', 'rare').direction, 'rework');
+  assert.equal(find('goblin-hut', 'common').direction, 'rework');
+  for (const cardSlug of ['berserker', 'mortar']) {
+    const change = find(cardSlug, 'common');
+    assert.equal(change.direction, 'rework');
+    assert.deepEqual(change.statChanges.map(stat => stat.direction), ['nerf', 'buff']);
+  }
 });
 
 test('December projects all published changes, keeps S3 slots stable, and adds sourced Legendary previews', () => {

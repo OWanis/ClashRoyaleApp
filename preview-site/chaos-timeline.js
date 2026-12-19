@@ -4,7 +4,11 @@ import { CHAOS_RARITIES } from './tier-list-model.js';
 const rarities = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
 const dateLabels = { announced: 'Announced', effective: 'Effective' };
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
-const changeArrows = { buff: '↑', nerf: '↓', rework: '⟳' };
+const changeArrows = {
+  buff: { symbol: '↑', label: 'Buff' },
+  nerf: { symbol: '↓', label: 'Nerf' },
+  rework: { symbol: '⟳', label: 'Rework' },
+};
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -55,8 +59,8 @@ function comparisonValue(effect, label, text) {
 
 function comparisonRow({ label, before, after, direction }) {
   const row = element('div', 'history-stat-change chaos-timeline-comparison');
-  const directional = Object.hasOwn(changeArrows, direction);
-  if (directional) row.classList.add(`balance-${direction}`);
+  const indicator = Object.hasOwn(changeArrows, direction) ? changeArrows[direction] : null;
+  if (indicator) row.classList.add(`balance-${direction}`);
   if (label) {
     const title = element('div', 'history-stat-name');
     const icon = globalThis.statIcon?.(label);
@@ -67,25 +71,26 @@ function comparisonRow({ label, before, after, direction }) {
 
   const values = element('div', 'history-values chaos-timeline-values');
   if (label) values.classList.add('chaos-timeline-stat-values');
-  const arrow = element('span', 'history-arrow', directional ? changeArrows[direction] : '→');
-  arrow.setAttribute('aria-hidden', 'true');
+  const arrow = element('span', 'history-arrow', indicator?.symbol ?? '→');
+  if (indicator) {
+    arrow.setAttribute('role', 'img');
+    arrow.setAttribute('aria-label', indicator.label);
+  } else {
+    arrow.setAttribute('aria-hidden', 'true');
+  }
   values.append(comparisonValue('before', 'Before', before), arrow, comparisonValue('after', 'After', after));
   row.append(values);
   return row;
 }
 
-function changeRow(change, groupSourceUrl) {
-  const row = element('li', 'chaos-timeline-change');
-  const rarity = rarities.get(change.rarity);
-  row.dataset.rarity = change.rarity;
-  row.dataset.modifierId = change.modifierId ?? change.id;
-  if (rarity) row.style.setProperty('--chaos-timeline-rarity', rarity.color);
+function changeDetails(change, rarity, groupSourceUrl) {
+  const details = element('div', 'chaos-timeline-change');
   const heading = element('div', 'chaos-timeline-change-heading');
   heading.append(element('h5', '', change.name));
   if (rarity) heading.append(element('span', 'badge chaos-timeline-rarity', rarity.label));
   const comparisons = change.statChanges?.length ? change.statChanges : [change];
-  row.append(heading, ...comparisons.map(comparisonRow));
-  if (change.comparisonNote) row.append(element('p', 'history-stat-note chaos-timeline-comparison-note', change.comparisonNote));
+  details.append(heading, ...comparisons.map(comparisonRow));
+  if (change.comparisonNote) details.append(element('p', 'history-stat-note chaos-timeline-comparison-note', change.comparisonNote));
 
   const sources = [...new Set([change.sourceUrl, ...(change.comparisonSourceUrls ?? [])])]
     .filter(url => url !== groupSourceUrl)
@@ -94,18 +99,21 @@ function changeRow(change, groupSourceUrl) {
   if (sources.length) {
     const links = element('div', 'chaos-timeline-change-sources');
     links.append(...sources);
-    row.append(links);
+    details.append(links);
   }
-  return row;
+  return details;
 }
 
-function eventCard(changes, sourceUrl, catalog, openCard) {
-  const [{ cardSlug, cardName }] = changes;
+function eventCard(change, sourceUrl, catalog, openCard) {
+  const { cardSlug, cardName } = change;
+  const rarity = rarities.get(change.rarity);
   const card = element('article', 'history-change chaos-timeline-card');
   card.dataset.card = cardSlug;
-  if (changes.length === 1) {
-    const accent = rarities.get(changes[0].rarity)?.color;
-    if (accent) card.style.setProperty('--chaos-timeline-card-accent', accent);
+  card.dataset.rarity = change.rarity;
+  card.dataset.modifierId = change.modifierId ?? change.id;
+  if (rarity) {
+    card.style.setProperty('--chaos-timeline-rarity', rarity.color);
+    card.setAttribute('aria-label', `${cardName} · ${rarity.label}`);
   }
   const heading = element('div', 'history-card-heading');
   const record = catalog.get(cardSlug);
@@ -127,10 +135,7 @@ function eventCard(changes, sourceUrl, catalog, openCard) {
     title.replaceChildren(open);
   }
   heading.append(title);
-  const list = element('ul', 'chaos-timeline-changes');
-  list.setAttribute('role', 'list');
-  list.append(...changes.map(change => changeRow(change, sourceUrl)));
-  card.append(heading, list);
+  card.append(heading, changeDetails(change, rarity, sourceUrl));
   return card;
 }
 
@@ -150,13 +155,8 @@ function timelineEvent(group, changes, catalog, openCard) {
   const link = sourceLink(group.sourceUrl, group.title);
   if (link) heading.append(link);
 
-  const byCard = new Map();
-  for (const change of changes) {
-    if (!byCard.has(change.cardSlug)) byCard.set(change.cardSlug, []);
-    byCard.get(change.cardSlug).push(change);
-  }
   const grid = element('div', 'chaos-timeline-grid');
-  grid.append(...[...byCard.values()].map(rows => eventCard(rows, group.sourceUrl, catalog, openCard)));
+  grid.append(...changes.map(change => eventCard(change, group.sourceUrl, catalog, openCard)));
   event.append(heading, grid);
   return event;
 }
