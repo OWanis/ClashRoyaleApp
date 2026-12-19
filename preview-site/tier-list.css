@@ -1087,7 +1087,7 @@ kbd {
 }
 
 @media (max-width: 1000px) {
-  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)) {
+  #tier-editor[data-mode="chaos"] .tier-cross-marks:has(> .tier-cross-mark:nth-child(3 of .is-visible)):not(:has(> .tier-previous-rank-mark.is-visible)) {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 1px;
