@@ -772,7 +772,7 @@ kbd {
 .tier-detail.is-closing::backdrop { animation: tier-backdrop-in 145ms ease-in reverse both; }
 .tier-detail-content { position: relative; min-height: 150px; padding: 24px 46px 24px 20px; }
 #tier-detail-close { position: absolute; z-index: 1; top: 8px; right: 8px; min-width: 33px; min-height: 33px; }
-.tier-detail-state-body { display: flex; align-items: center; gap: 19px; }
+.tier-detail-header { display: flex; align-items: center; gap: 19px; }
 .tier-detail-art { --tile-width: 100px; --tile-height: 122px; --card-accent: var(--detail-accent); flex: 0 0 auto; }
 .tier-detail-copy { min-width: 0; overflow-wrap: anywhere; }
 .tier-detail-rarity { margin-bottom: 4px; color: #bfcee2; font-size: 12px; }
@@ -786,7 +786,8 @@ kbd {
   gap: 8px 14px;
 }
 .tier-detail-actions { margin-top: 13px; }
-.tier-detail-change-links { font-size: 12px; }
+.tier-detail-change { margin-top: 12px; }
+.tier-detail-change-links { margin-top: 10px; font-size: 12px; }
 .tier-detail-compare {
   min-height: 36px;
   padding: 5px 10px;
@@ -797,19 +798,17 @@ kbd {
 .tier-detail-compare-icon { color: #a5d5f3; font-size: 17px; line-height: 1; }
 
 .tier-detail.is-comparing .tier-detail-content { padding-top: 42px; }
-.tier-detail.is-comparing .tier-detail-states {
+.tier-detail.is-comparing .tier-detail-art { --tile-width: 60px; --tile-height: 72px; }
+.tier-detail.is-comparing #tier-detail-name { margin-bottom: 0; font-size: clamp(22px, 3.5vw, 29px); }
+.tier-detail-states {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
   gap: 9px;
 }
-.tier-detail.is-comparing .tier-detail-state { padding: 12px; border: 1px solid; border-radius: 10px; }
-.tier-detail.is-comparing .tier-detail-state-before { border-color: #89718e; background: #242434; }
-.tier-detail.is-comparing .tier-detail-state-after { border-color: #557f90; background: #192e3b; }
-.tier-detail.is-comparing .tier-detail-state-body { align-items: flex-start; gap: 9px; }
-.tier-detail.is-comparing .tier-detail-art { --tile-width: 56px; --tile-height: 68px; }
-.tier-detail-state-before .tier-detail-art { --card-accent: #89718e; }
-.tier-detail.is-comparing #tier-detail-name { font-size: clamp(20px, 3.5vw, 27px); }
+.tier-detail-state { min-width: 0; padding: 12px; border: 1px solid; border-radius: 10px; }
+.tier-detail-state-before { border-color: #89718e; background: #242434; }
+.tier-detail-state-after { border-color: #557f90; background: #192e3b; }
 .tier-detail-state-label {
   display: flex;
   flex-wrap: wrap;
@@ -821,17 +820,19 @@ kbd {
 }
 .tier-detail-state-after .tier-detail-state-label { color: #bce8f4; }
 .tier-detail-state-label span { color: #c2cfdf; font: 600 11px/1.4 Inter, Arial, sans-serif; }
+.tier-detail-state-name { margin-bottom: 5px; color: #ebcbed; font: 800 22px/1.12 var(--tier-display); overflow-wrap: anywhere; }
+.tier-detail-state-after .tier-detail-state-name { color: color-mix(in srgb, var(--detail-accent), white 48%); }
 .tier-detail-change-arrow { align-self: center; color: #a5d5f3; font-size: 22px; line-height: 1; }
-.tier-detail.is-comparing :is(.tier-detail-state-before, .tier-detail-change-arrow, #tier-detail-after-label, .tier-detail-change-links) {
+.tier-detail.is-comparing .tier-detail-change {
   animation: tier-detail-comparison-in 195ms ease-out both;
 }
-.tier-detail.is-comparing.is-comparison-closing :is(.tier-detail-state-before, .tier-detail-change-arrow, #tier-detail-after-label, .tier-detail-change-links) {
+.tier-detail.is-comparing.is-comparison-closing .tier-detail-change {
   animation: tier-detail-comparison-in 140ms ease-in reverse both;
 }
 
 @media (max-width: 620px) {
   .tier-detail.is-comparing .tier-detail-content { padding-inline: 13px; }
-  .tier-detail.is-comparing .tier-detail-states { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .tier-detail-states { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .tier-detail-change-arrow { justify-self: center; transform: rotate(90deg); }
 }
 
@@ -896,7 +897,7 @@ kbd {
   .tier-picker-grade { min-width: 25px; }
   .tier-picker .tier-link { font-size: 10px; }
   .tier-detail-content { padding: 14px 40px 14px 13px; }
-  .tier-detail-state-body { gap: 12px; }
+  .tier-detail-header { gap: 12px; }
   .tier-detail-art { --tile-width: 70px; --tile-height: 86px; }
 }
 

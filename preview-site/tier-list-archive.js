@@ -44,9 +44,14 @@ function catalogScope(mode, season) {
   return Number.isSafeInteger(season) && season > 0 ? season : 3;
 }
 
-function readSnapshots(defaultTiers) {
-  const snapshots = Object.keys(localStorage).filter(key => key.startsWith(storagePrefix))
-    .map(key => JSON.parse(localStorage.getItem(key)));
+export function readTierListSnapshots(defaultTiers, storage = globalThis.localStorage) {
+  const snapshots = [];
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(storagePrefix)) continue;
+    const raw = storage.getItem(key);
+    if (raw !== null) snapshots.push(JSON.parse(raw));
+  }
   if (snapshots.some(snapshot => (
     !snapshot || !Object.hasOwn(modeLabels, snapshot.mode) ||
     ['id', 'title', 'creator', 'season', 'date', 'savedAt'].some(key => typeof snapshot[key] !== 'string') ||
@@ -361,7 +366,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     show('archive', catalog ? `${modeLabels[mode]} rankings · ${formatChaosSeason(catalog)}` : `${modeLabels[mode]} ranking archive`);
     let snapshots;
     try {
-      snapshots = readSnapshots(defaultTiers).filter(snapshot => snapshot.mode === mode && snapshot.catalogSeason === catalog)
+      snapshots = readTierListSnapshots(defaultTiers).filter(snapshot => snapshot.mode === mode && snapshot.catalogSeason === catalog)
         .sort((first, second) => byDate(second, first));
     } catch {
       const error = element('p', 'tier-archive-error', 'Could not read tier lists from browser storage.');

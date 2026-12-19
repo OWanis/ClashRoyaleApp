@@ -1,5 +1,7 @@
 const emptyDescriptions = Object.freeze({ classic: '', common: '', rare: '', epic: '' });
 
+export const TIER_LIST_DRAFT_KEY = 'clash-meta-lab:tier-list-drafts:v1';
+
 export const TIERS = [
   { id: 'S', label: 'S', color: '#f3c66a', descriptions: emptyDescriptions },
   { id: 'A', label: 'A', color: '#e89164', descriptions: emptyDescriptions },
@@ -67,6 +69,7 @@ export const tierColor = (tier, index, monochrome) => monochrome
 
 export const emptyRankings = (tiers = TIERS) => Object.fromEntries(tiers.map(({ id }) => [id, []]));
 export const rankOf = (rankings, id) => Object.keys(rankings).find(tier => rankings[tier].includes(id)) ?? null;
+export const chaosCardRankId = cardSlug => `chaos-card:${cardSlug}`;
 
 export function validateRankings(raw, validIds, tiers = TIERS) {
   const rankings = emptyRankings(tiers);
@@ -152,7 +155,7 @@ export function buildItems(catalog, modifiers) {
     const base = card?.forms.find(form => form.type === 'base');
     if (!base?.image) return [];
     return [{
-      id: `chaos-card:${cardSlug}`, name: card.name, image: base.image, elixir: base.elixir,
+      id: chaosCardRankId(cardSlug), name: card.name, image: base.image, elixir: base.elixir,
       type: card.type, category: 'cards', label: 'Card', color: FORM_GROUPS.base.color,
       detail: '', cardSlug,
     }];

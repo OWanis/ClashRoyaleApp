@@ -3,7 +3,7 @@ import { CHAOS_CATALOG_SEASONS, LATEST_CHAOS_SEASON, chaosModifierChange, chaosM
 import { CLASSIC_AVAILABILITY } from './tier-list-availability-data.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
-import { TIERS, CHAOS_RARITIES, MODES, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankOf, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
 import { createTierOfficial } from './tier-list-official.js';
 import { OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
@@ -33,7 +33,6 @@ const icons = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
-const DRAFT_KEY = 'clash-meta-lab:tier-list-drafts:v1';
 const LEGACY_CHAOS_SEASON = 3;
 const CHAOS_CARDS = 'chaosCards';
 const FORM_FILTERS = [
@@ -66,7 +65,7 @@ function injectIcons() {
 
 function readDraft() {
   try {
-    return JSON.parse(localStorage.getItem(DRAFT_KEY)) ?? {};
+    return JSON.parse(localStorage.getItem(TIER_LIST_DRAFT_KEY)) ?? {};
   } catch {
     return {};
   }
@@ -310,7 +309,7 @@ function start(catalog) {
       const latest = readDraft();
       const chaosSeasons = { ...drafts, ...latest.chaosSeasons };
       if (mode === 'chaos') chaosSeasons[chaosDraft.catalogSeason] = drafts[chaosDraft.catalogSeason];
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      localStorage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({
         ...flags, ...chaosSeasons[LEGACY_CHAOS_SEASON], mode, version: 2,
         classic: mode === 'classic' || !latest.classic
           ? { ...savedEdit(classicEdit), availability: classicAvailability } : latest.classic,
@@ -988,22 +987,29 @@ function start(catalog) {
 
   let detailTrigger;
   let comparisonTimer;
+  let detailItem;
+  let detailHasRename = false;
   const detailCompare = $('tier-detail-compare');
-  const comparisonParts = ['tier-detail-change', 'tier-detail-change-arrow', 'tier-detail-after-label', 'tier-detail-change-links'].map($);
+  const detailComparison = $('tier-detail-change');
 
   function setDetailComparison(expanded, animate = false) {
     clearTimeout(comparisonTimer);
     detail.classList.remove('is-comparison-closing');
     detailCompare.setAttribute('aria-expanded', String(expanded));
     $('tier-detail-compare-label').textContent = expanded ? 'Hide comparison' : 'Compare change';
-    for (const part of comparisonParts) part.inert = !expanded;
+    detailComparison.inert = !expanded;
     if (!expanded && animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       detail.classList.add('is-comparison-closing');
       comparisonTimer = setTimeout(() => setDetailComparison(false), 140);
       return;
     }
     detail.classList.toggle('is-comparing', expanded);
-    for (const part of comparisonParts) part.hidden = !expanded;
+    detailComparison.hidden = !expanded;
+    $('tier-detail-description').hidden = expanded;
+    detail.setAttribute('aria-describedby', expanded ? 'tier-detail-change-after' : 'tier-detail-description');
+    const showNamesInComparison = expanded && detailHasRename;
+    $('tier-detail-rarity').textContent = showNamesInComparison ? detailItem.label : `${detailItem.name} · ${detailItem.label}`;
+    $('tier-detail-name').textContent = showNamesInComparison ? detailItem.name : detailItem.detail;
   }
 
   function openDetail(tile) {
@@ -1011,6 +1017,7 @@ function start(catalog) {
     if (!item || detail.open) return;
     setPicked(null);
     detailTrigger = tile;
+    detailItem = item;
     const rect = tile.getBoundingClientRect();
     const centerX = Math.max(-160, Math.min(160, rect.left + rect.width / 2 - innerWidth / 2));
     const centerY = Math.max(-100, Math.min(100, rect.top + rect.height / 2 - innerHeight / 2));
@@ -1018,18 +1025,23 @@ function start(catalog) {
     detail.style.setProperty('--detail-y', centerY + 'px');
     detail.style.setProperty('--detail-accent', item.color);
     $('tier-detail-art').replaceChildren(cardArt(item, true));
-    $('tier-detail-rarity').textContent = item.name + ' · ' + item.label;
-    $('tier-detail-name').textContent = item.detail;
     $('tier-detail-description').textContent = item.description;
-    setDetailComparison(false);
     const change = chaosModifierChange(chaosDraft.catalogSeason, item.id);
+    const { beforeName, afterName } = change ?? {};
+    detailHasRename = Boolean(beforeName && afterName && beforeName !== afterName);
+    setDetailComparison(false);
     $('tier-detail-actions').hidden = !change?.before;
     if (change?.before) {
       const previousSeason = CHAOS_CATALOG_SEASONS.findLast(season => season < chaosDraft.catalogSeason);
       $('tier-detail-before-season').textContent = previousSeason ? formatChaosSeason(previousSeason) : '';
       $('tier-detail-after-season').textContent = formatChaosSeason(chaosDraft.catalogSeason);
-      $('tier-detail-before-art').replaceChildren(cardArt(item, true));
       $('tier-detail-change-before').textContent = change.before;
+      $('tier-detail-change-after').textContent = change.beforeIsSnapshot ? item.description : change.after ?? item.description;
+      const previousName = $('tier-detail-change-before-name');
+      const currentName = $('tier-detail-change-after-name');
+      previousName.hidden = currentName.hidden = !detailHasRename;
+      previousName.textContent = detailHasRename ? beforeName : '';
+      currentName.textContent = detailHasRename ? afterName : '';
       const source = $('tier-detail-change-source');
       source.hidden = !change.sourceUrl;
       if (change.sourceUrl) source.href = change.sourceUrl;

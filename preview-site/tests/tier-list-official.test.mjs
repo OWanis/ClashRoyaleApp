@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TIERS } from '../tier-list-model.js';
+import { TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
+import { readPreviousChaosRanks } from '../chaos-timeline-ranks.js';
 import {
   DEFAULT_OFFICIAL_SEASON, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, formatOfficialSeason,
   officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
@@ -152,4 +153,84 @@ test('ranking profiles use browser storage and failed writes report an error', (
 
   storage.setItem(OFFICIAL_RANKINGS_PREFIX + 'damaged', 'invalid JSON');
   assert.throws(() => readOfficialRevisions(storage), /could not be read/i);
+});
+
+test('timeline ranks use the exact prior season and follow a named effect across rarity slots', () => {
+  const storage = memoryStorage();
+  const egg = { id: 'baby-dragon-1', category: 'epic', name: 'Baby Dragon', detail: "Baby's Got a Baby!", description: 'Egg spawns Evo Dragon' };
+  const flameballs = { id: 'baby-dragon-2', category: 'rare', name: 'Baby Dragon', detail: 'Gargantuan Flameballs', description: 'Fireball attacks' };
+  const balloon = { id: 'balloon-3', category: 'common', name: 'Balloon', detail: 'Airydynamics', description: 'Moves 20% faster' };
+  save(storage, { rarity: 'epic', items: [egg], rankings: { S: [egg.id] }, name: 'Builder' });
+  save(storage, { rarity: 'rare', items: [flameballs], rankings: { C: [flameballs.id] } });
+  save(storage, { items: [balloon], rankings: { B: [balloon.id] } });
+  save(storage, { season: 2 });
+  const { modifierRank } = readPreviousChaosRanks(storage);
+
+  assert.deepEqual(modifierRank(4, 'baby-dragon-2'), {
+    season: 3, catalogSeason: 3, tier: 'S', position: 1, total: 6, rarity: 'epic', source: 'official', creator: 'Builder',
+  });
+  assert.equal(modifierRank(4, 'baby-dragon-1').rarity, 'rare');
+  assert.equal(modifierRank(4, 'baby-dragon-1').tier, 'C');
+  assert.equal(modifierRank(4, 'balloon-3').tier, 'B');
+  assert.equal(modifierRank(4, pekka.id), null);
+  assert.equal(modifierRank(3, balloon.id), null);
+});
+
+test('timeline official ranks interpret archived items using their saved catalog and prefer the prior catalog', () => {
+  const storage = memoryStorage();
+  const updatedEgg = { id: 'baby-dragon-2', category: 'rare', name: 'Baby Dragon', detail: "Baby's Got a Baby!", description: 'Egg HP increases to 3,000' };
+  save(storage, { catalogSeason: 4, rarity: 'rare', items: [updatedEgg], rankings: { B: [updatedEgg.id] } });
+  const alternate = readPreviousChaosRanks(storage).modifierRank(4, updatedEgg.id);
+  assert.deepEqual(alternate, {
+    season: 3, catalogSeason: 4, tier: 'B', position: 3, total: 6, rarity: 'rare', source: 'official', creator: 'Not Enough Elixir',
+  });
+  assert.equal(readPreviousChaosRanks(storage).modifierRank(4, 'baby-dragon-1'), null);
+
+  const earlierEgg = { ...updatedEgg, id: 'baby-dragon-1', category: 'epic', description: 'Egg spawns Evo Dragon' };
+  save(storage, { rarity: 'epic', items: [earlierEgg], rankings: { A: [earlierEgg.id] } });
+  const preferred = readPreviousChaosRanks(storage).modifierRank(4, updatedEgg.id);
+  assert.equal(preferred.catalogSeason, 3);
+  assert.equal(preferred.rarity, 'epic');
+  assert.equal(preferred.tier, 'A');
+});
+
+function saveCardsSnapshot(storage, id, creator, savedAt, rankings, extra = {}) {
+  storage.setItem('clash-meta-lab:tier-list-snapshot:v1:' + id, JSON.stringify({
+    id, title: id, mode: 'chaosCards', creator, season: '', date: '2026-11-10',
+    savedAt, tiers: customTiers, rankings, ...extra,
+  }));
+}
+
+test('timeline Cards ranks prefer the latest profile save and use the same-season draft for an unplaced card', () => {
+  const storage = memoryStorage();
+  saveRankingProfile({ name: 'Builder' }, storage);
+  const balloon = 'chaos-card:balloon';
+  const knight = 'chaos-card:knight';
+  saveCardsSnapshot(storage, 'early-personal', 'Builder', '2026-11-20T12:00:00Z', { 'tier-best': [balloon], 'tier-last': [knight] });
+  saveCardsSnapshot(storage, 'latest-personal', 'builder', '2026-11-21T12:00:00Z', { 'tier-middle': [balloon] });
+  saveCardsSnapshot(storage, 'someone-else', 'Visitor', '2026-11-22T12:00:00Z', { 'tier-last': [balloon] });
+  saveCardsSnapshot(storage, 'next-season', 'Builder', '2026-12-04T12:00:00Z', { 'tier-best': [balloon] }, { catalogSeason: 4 });
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({
+    chaosCards: { rankings: { F: [knight] } },
+    chaosSeasons: { 3: { chaosCards: { tiers: customTiers, rankings: { 'tier-best': [knight] } } } },
+  }));
+  const { cardRank } = readPreviousChaosRanks(storage);
+
+  assert.deepEqual(cardRank(4, 'balloon'), {
+    season: 3, tier: 'Matchups', position: 2, total: 3, source: 'saved', creator: 'builder',
+  });
+  assert.deepEqual(cardRank(4, 'knight'), { season: 3, tier: 'First picks', position: 1, total: 3, source: 'draft' });
+  assert.equal(cardRank(3, 'balloon'), null);
+});
+
+test('timeline Cards ranks recognize blank personal saves and legacy Season 3 drafts', () => {
+  const storage = memoryStorage();
+  saveCardsSnapshot(storage, 'personal', '', '2026-11-22T12:00:00Z', { 'tier-best': ['chaos-card:balloon'] });
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({
+    chaosCards: { tiers: [null, { id: 'invalid', label: 'Ignored' }], rankings: { B: ['chaos-card:knight'] } },
+  }));
+  const { cardRank } = readPreviousChaosRanks(storage);
+
+  assert.deepEqual(cardRank(4, 'balloon'), { season: 3, tier: 'First picks', position: 1, total: 3, source: 'saved' });
+  assert.deepEqual(cardRank(4, 'knight'), { season: 3, tier: 'B', position: 3, total: 6, source: 'draft' });
 });
