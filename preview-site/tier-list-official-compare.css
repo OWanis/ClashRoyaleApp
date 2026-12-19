@@ -4,6 +4,12 @@
   min-width: 0;
 }
 
+.tier-official-compare-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .tier-official-compare-picker {
   width: min(100%, 330px);
 }

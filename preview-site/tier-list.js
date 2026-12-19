@@ -7,7 +7,7 @@ import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankO
 import { createTierArchive } from './tier-list-archive.js';
 import { readPreviousChaosCardRank } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
-import { OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
+import { OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
 import { createTierConfig } from './tier-list-config.js';
 import { createTierDatePicker } from './tier-list-date-picker.js';
 import { createTierThemes } from './tier-list-themes.js';
@@ -223,7 +223,7 @@ function start(catalog) {
   const legacy = { chaos: persisted.chaos, chaosCards: persisted.chaosCards };
   const seasonDrafts = new Map(CHAOS_CATALOG_SEASONS.map(season => [season, createChaosDraft(catalog, season,
     persisted.chaosSeasons?.[season] ?? (season === LEGACY_CHAOS_SEASON ? legacy : {}))]));
-  const comparisonItems = [...seasonDrafts.values()].flatMap(draft => draft.items.chaos);
+  const comparisonItems = [...seasonDrafts.values()].flatMap(draft => [...draft.items.chaos, ...draft.items.chaosCards]);
   const initialSeason = seasonDrafts.has(persisted.catalogSeason) ? persisted.catalogSeason
     : Object.values(legacy).some(populatedDraft) ? LEGACY_CHAOS_SEASON : LATEST_CHAOS_SEASON;
   const classicEdit = createEdit(persisted.classic, seasonDrafts.get(initialSeason).validIds.classic);
@@ -382,11 +382,15 @@ function start(catalog) {
 
   const official = createTierOfficial({
     root: $('tier-official-root'),
-    getState: () => ({
-      season: chaosDraft.rankingSeason, catalogSeason: chaosDraft.catalogSeason,
-      rarity: chaosDraft.modifierRarity, rarities: chaosDraft.rarities, rankings: edits.chaos.rankings,
-      tiers: edits.chaos.tiers, items: items.chaos, comparisonItems, canSave: boardKey() === 'chaos',
-    }),
+    getState: () => {
+      const cards = boardKey() === CHAOS_CARDS;
+      const key = cards ? CHAOS_CARDS : 'chaos';
+      return {
+        season: chaosDraft.rankingSeason, catalogSeason: chaosDraft.catalogSeason,
+        rarity: cards ? OFFICIAL_CARDS_GROUP.id : chaosDraft.modifierRarity, rankings: edits[key].rankings,
+        tiers: edits[key].tiers, items: items[key], comparisonItems, canSave: mode === 'chaos',
+      };
+    },
     onSave: snapshot => {
       chaosDraft.rankingSeason = snapshot.officialSeason;
       refreshOfficialRankings();
@@ -395,24 +399,25 @@ function start(catalog) {
     onLoad: snapshot => {
       const target = snapshotCatalog(snapshot);
       if (!target) return;
-      const rarity = target.rarities.find(rarity => rarity.id === snapshot.rarity);
-      if (!rarity) {
+      const cards = snapshot.rarity === OFFICIAL_CARDS_GROUP.id;
+      const group = cards ? OFFICIAL_CARDS_GROUP : target.rarities.find(rarity => rarity.id === snapshot.rarity);
+      if (!group) {
         status(`This rarity is unavailable for ${formatChaosSeason(target.catalogSeason)}.`, true);
         return;
       }
       setPicked(null);
       selectCatalog(target.catalogSeason);
       mode = 'chaos';
-      selectChaosCategory(chaosDraft.modifierRarity);
+      selectChaosCategory(cards ? OFFICIAL_CARDS_GROUP.id : chaosDraft.modifierRarity);
       const tiers = validateTiers(snapshot.tiers);
-      const rankings = validateRankings(snapshot.rankings, validIds.chaos, tiers);
-      const label = `Loaded S${snapshot.officialSeason} · ${rarity.label} official ranking`;
+      const rankings = validateRankings(snapshot.rankings, validIds[boardKey()], tiers);
+      const label = `Loaded S${snapshot.officialSeason} · ${group.label} official ranking`;
       record(rankings, { label }, {
         title: snapshot.title, tiers, chaosScope: { season: snapshot.officialSeason, rarity: snapshot.rarity },
       });
       render();
       persist();
-      const catalogNote = snapshot.officialSeason === target.catalogSeason ? '' : ` with Season ${target.catalogSeason} modifiers`;
+      const catalogNote = snapshot.officialSeason === target.catalogSeason ? '' : ` with the Season ${target.catalogSeason} ${cards ? 'card' : 'modifier'} catalog`;
       status(`${label}${catalogNote}. Undo restores this season’s previous draft.`);
     },
     onStatus: status,
@@ -514,7 +519,7 @@ function start(catalog) {
     const cardView = boardKey() === CHAOS_CARDS;
     const marked = cardView ? related.filter(rank => modifierTiers.find(tier => tier.id === rank.tier)?.label === tierLabel(rank.tier)) : related;
     const previous = mode === 'chaos' && item && flags.seasonHistory
-      ? cardView ? readPreviousChaosCardRank(chaosDraft.catalogSeason, item.cardSlug)
+      ? cardView ? readPreviousChaosCardRank(chaosDraft.rankingSeason, item.cardSlug)
         : previousOfficialRank(officialRankings, chaosDraft.rankingSeason, item.category, item.id)
       : null;
     const previousTier = matchingPreviousTier(edits[boardKey()].tiers, previous);

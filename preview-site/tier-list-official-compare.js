@@ -1,5 +1,5 @@
 import { RARITIES } from './tier-list-model.js';
-import { formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
+import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -12,11 +12,13 @@ function nameKey(name) {
   return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-function groupSnapshots(snapshots) {
+function groupSnapshots(snapshots, cardsOnly) {
   const seasons = new Map();
   for (const snapshot of snapshots) {
     if (!seasons.has(snapshot.officialSeason)) seasons.set(snapshot.officialSeason, new Map());
-    seasons.get(snapshot.officialSeason).set(snapshot.rarity, snapshot);
+    if ((snapshot.rarity === 'cards') === cardsOnly) {
+      seasons.get(snapshot.officialSeason).set(snapshot.rarity, snapshot);
+    }
   }
   return [...seasons].sort(([first], [second]) => second - first);
 }
@@ -65,8 +67,10 @@ function rankContent(snapshot, rank, latest) {
   );
   if (latest) content.append(element('span', 'tier-official-compare-latest', 'Latest rank'));
   if (snapshot.catalogSeason !== snapshot.officialSeason) {
-    content.append(element('span', 'tier-official-compare-position', `Season ${snapshot.catalogSeason} modifiers`));
+    const catalog = snapshot.rarity === 'cards' ? 'card catalog' : 'modifiers';
+    content.append(element('span', 'tier-official-compare-position', `Season ${snapshot.catalogSeason} ${catalog}`));
   }
+  if (snapshot.rarity === 'cards') return content;
 
   const { name, description } = rank.modifier ?? {};
   if (description) {
@@ -79,18 +83,15 @@ function rankContent(snapshot, rank, latest) {
   return content;
 }
 
-export function renderOfficialComparison(container, { snapshots, items, rarity }) {
-  const view = element('section', 'tier-official-compare');
-  view.setAttribute('aria-label', 'Official rank comparison');
-  container.append(view);
-  const seasons = groupSnapshots(snapshots);
+function renderRankTable(view, { snapshots, items, rarity, cardsOnly, selectedCard }) {
+  const seasons = groupSnapshots(snapshots, cardsOnly);
   const showLegendary = snapshots.some(snapshot => snapshot.rarity === 'legendary');
-  const groups = showLegendary ? officialRaritiesForSeason(seasons[0][0]) : RARITIES;
-  const cards = rankedCards(seasons, items);
+  const modifierGroups = showLegendary ? officialRaritiesForSeason(seasons[0][0]) : RARITIES;
+  const groups = cardsOnly ? [OFFICIAL_CARDS_GROUP] : modifierGroups;
+  const cards = rankedCards(seasons, items.filter(item => (item.category === 'cards') === cardsOnly));
   if (!cards.length) {
-    view.append(element('p', 'tier-archive-empty', snapshots.length
-      ? 'No cards are ranked in the official lists yet.'
-      : 'Save an official tier list to start comparing ranks.'));
+    const listName = cardsOnly ? 'Cards ranking' : 'modifier ranking';
+    view.append(element('p', 'tier-archive-empty', `Save an official ${listName} to compare placements.`));
     return;
   }
 
@@ -104,6 +105,7 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
     option.value = card.key;
     select.append(option);
   }
+  if (cards.some(card => card.key === selectedCard)) select.value = selectedCard;
   field.append(label, select);
 
   const table = element('table', 'tier-official-compare-table');
@@ -133,7 +135,7 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
   function showCard() {
     const card = cards[select.selectedIndex];
     if (!card) return;
-    caption.textContent = `Official ranks for ${card.name}`;
+    caption.textContent = cardsOnly ? `Official card ranks for ${card.name}` : `Official ranks for ${card.name}`;
     const seenRarities = new Set();
     const rows = seasons.map(([season, byRarity]) => {
       const row = element('tr');
@@ -152,7 +154,7 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
         cell.setAttribute('role', 'cell');
         const mobileHeading = element('span', 'tier-official-compare-mobile-rarity', group.label);
         mobileHeading.setAttribute('aria-hidden', 'true');
-        if (!seasonRarities.includes(group)) {
+        if (!cardsOnly && !seasonRarities.includes(group)) {
           cell.classList.add('tier-official-compare-inapplicable');
           cell.append(element('span', 'tier-official-compare-unavailable', 'Introduced in Season 4'));
         } else {
@@ -167,4 +169,31 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
 
   select.addEventListener('change', showCard);
   showCard();
+}
+
+export function renderOfficialComparison(container, { snapshots, items, rarity }) {
+  const view = element('section', 'tier-official-compare');
+  view.setAttribute('aria-label', 'Official rank comparison');
+  const scopes = element('div', 'tier-official-compare-scopes');
+  scopes.setAttribute('role', 'group');
+  scopes.setAttribute('aria-label', 'Rankings to compare');
+  const modifiers = element('button', 'tier-archive-button', 'Modifiers');
+  const cards = element('button', 'tier-archive-button', 'Cards');
+  modifiers.type = cards.type = 'button';
+  const results = element('div', 'tier-official-compare');
+  scopes.append(modifiers, cards);
+  view.append(scopes, results);
+  container.append(view);
+
+  function show(cardsOnly) {
+    const selectedCard = results.querySelector('select')?.value;
+    modifiers.setAttribute('aria-pressed', String(!cardsOnly));
+    cards.setAttribute('aria-pressed', String(cardsOnly));
+    results.replaceChildren();
+    renderRankTable(results, { snapshots, items, rarity: cardsOnly ? 'cards' : rarity, cardsOnly, selectedCard });
+  }
+
+  modifiers.addEventListener('click', () => show(false));
+  cards.addEventListener('click', () => show(true));
+  show(rarity === 'cards');
 }

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
+import { chaosCardRankId, matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
 import { readPreviousChaosCardRank } from '../tier-list-card-rank.js';
 import {
-  DEFAULT_OFFICIAL_SEASON, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, formatOfficialSeason,
-  officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
+  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, formatOfficialSeason,
+  officialGroupsForSeason, officialRaritiesForSeason, officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
   saveOfficialRanking, saveRankingProfile,
 } from '../tier-list-official-model.js';
 
@@ -145,6 +145,52 @@ test('Legendary official rankings require a Season 4 or later slot and modifier 
   assert.deepEqual(readOfficialRankings(storage), [snapshot]);
 });
 
+test('Cards official rankings have independent slots in both seasons', () => {
+  const storage = memoryStorage();
+  const common = save(storage);
+  const cardSlug = 'balloon';
+  const balloon = { id: chaosCardRankId(cardSlug), cardSlug, name: 'Balloon', category: 'cards' };
+  const november = save(storage, {
+    rarity: 'cards', items: [balloon, pekka], tiers: customTiers,
+    rankings: { 'tier-best': [balloon.id, pekka.id], 'tier-middle': [balloon.id] },
+  });
+  const december = save(storage, {
+    season: 4, catalogSeason: 4, rarity: 'cards', items: [balloon], rankings: { A: [balloon.id] },
+  });
+
+  for (const season of [3, 4]) {
+    const modifiers = officialRaritiesForSeason(season);
+    assert.deepEqual(officialGroupsForSeason(season), [...modifiers, OFFICIAL_CARDS_GROUP]);
+    assert.ok(!modifiers.some(group => group.id === 'cards'));
+  }
+  assert.deepEqual(readOfficialRankings(storage), [december, common, november]);
+  assert.equal(november.title, 'Season 3 · November 2026 · Cards');
+  assert.deepEqual(november.rankings, { 'tier-best': [balloon.id], 'tier-middle': [], 'tier-last': [] });
+  assert.deepEqual(november.modifiers, {});
+  assert.deepEqual(previousOfficialRank(readOfficialRankings(storage), 4, 'cards', balloon.id), {
+    tier: 'First picks', tierId: 'tier-best', position: 1, total: 3, snapshot: november,
+  });
+});
+
+test('Cards official snapshots accept only valid base card placements', () => {
+  const storage = memoryStorage();
+  const cardSlug = 'balloon';
+  const base = { id: chaosCardRankId(cardSlug), cardSlug, category: 'cards' };
+  for (const item of [
+    { ...base, category: 'evolution' },
+    { ...base, id: 'balloon' },
+    { ...base, id: chaosCardRankId('knight') },
+    { ...base, cardSlug: undefined, id: chaosCardRankId(undefined) },
+  ]) {
+    assert.throws(() => save(storage, { rarity: 'cards', items: [item], rankings: { A: [item.id] } }), /at least one card/i);
+  }
+  assert.equal(storage.length, 0);
+
+  const snapshot = save(storage, { rarity: 'cards', items: [base], rankings: { A: [base.id] } });
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + snapshot.id, JSON.stringify({ ...snapshot, rankings: { A: [pekka.id] } }));
+  assert.throws(() => readOfficialRevisions(storage), /could not be read/i);
+});
+
 test('ranking profiles use browser storage and failed writes report an error', () => {
   const storage = memoryStorage();
   assert.deepEqual(readRankingProfile(storage), { name: 'Not Enough Elixir', avatar: '' });
@@ -202,4 +248,17 @@ test('prior-season Cards ranks recognize blank personal saves and legacy Season 
 
   assert.deepEqual(readPreviousChaosCardRank(4, 'balloon', storage), { season: 3, tier: 'First picks', tierId: 'tier-best', position: 1, total: 3, source: 'saved' });
   assert.deepEqual(readPreviousChaosCardRank(4, 'knight', storage), { season: 3, tier: 'B', tierId: 'B', position: 3, total: 6, source: 'draft' });
+});
+
+test('the prior-season Cards badge prefers an official placement over a saved list or draft', () => {
+  const storage = memoryStorage();
+  const balloon = { id: chaosCardRankId('balloon'), name: 'Balloon', cardSlug: 'balloon', category: 'cards' };
+  saveCardsSnapshot(storage, 'personal', '', '2026-11-22T12:00:00Z', { 'tier-best': [balloon.id] });
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({ chaosCards: { rankings: { S: [balloon.id] } } }));
+  save(storage, { rarity: 'cards', items: [balloon], rankings: { A: [balloon.id] } });
+
+  assert.deepEqual(readPreviousChaosCardRank(4, 'balloon', storage), {
+    season: 3, tier: 'A', tierId: 'A', position: 2, total: 6, source: 'official', creator: 'Not Enough Elixir',
+  });
+  assert.equal(readPreviousChaosCardRank(3, 'balloon', storage), null);
 });

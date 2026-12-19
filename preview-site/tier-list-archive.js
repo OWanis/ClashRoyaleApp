@@ -314,7 +314,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     const submit = button('Save snapshot', 'tier-archive-button tier-archive-primary');
     submit.type = 'submit';
     actions.append(cancel);
-    if (mode === 'chaos' && onSaveOfficial) {
+    if ((mode === 'chaos' || mode === 'chaosCards') && onSaveOfficial) {
       const official = button('Save as official');
       official.addEventListener('click', () => {
         dialog.close();
