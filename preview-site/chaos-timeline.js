@@ -1,4 +1,5 @@
 import { chaosBalanceTimeline, chaosModifiersForSeason } from './chaos-card-history.js';
+import { readPreviousChaosRanks } from './tier-list-card-rank.js';
 import { CHAOS_RARITIES } from './tier-list-model.js';
 
 const rarities = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
@@ -9,6 +10,7 @@ const changeArrows = {
   nerf: { symbol: '↓', label: 'Nerf' },
   rework: { symbol: '⟳', label: 'Rework' },
 };
+const rankSources = { official: 'Official ranking', saved: 'Saved list', draft: 'Draft' };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -50,6 +52,15 @@ function catalogSlug(card) {
   return card.slug ?? card.name.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-');
 }
 
+function previousRankBadge(rank, label) {
+  const badge = element('span', 'chaos-timeline-previous-rank', `${label} (S${rank.season}) · ${rank.tier}`);
+  badge.dataset.source = rank.source;
+  const catalog = rank.catalogSeason && rank.catalogSeason !== rank.season ? `Season ${rank.catalogSeason} catalog` : '';
+  badge.title = [rankSources[rank.source], rank.creator, `Row ${rank.position} of ${rank.total}`, catalog]
+    .filter(Boolean).join(' · ');
+  return badge;
+}
+
 function comparisonValue(effect, label, text) {
   const value = element('div', 'chaos-timeline-value');
   value.dataset.effect = effect;
@@ -83,11 +94,20 @@ function comparisonRow({ label, before, after, direction }) {
   return row;
 }
 
-function changeDetails(change, rarity, groupSourceUrl) {
-  const details = element('div', 'chaos-timeline-change');
+function changeDetails(change, groupSourceUrl) {
+  const details = element('section', 'chaos-timeline-change');
+  const rarity = rarities.get(change.rarity);
+  details.dataset.rarity = change.rarity;
+  details.dataset.modifierId = change.modifierId ?? change.id;
+  details.setAttribute('aria-label', rarity ? `${rarity.label} · ${change.name}` : change.name);
+  if (rarity) details.style.setProperty('--chaos-timeline-rarity', rarity.color);
   const heading = element('div', 'chaos-timeline-change-heading');
   heading.append(element('h5', '', change.name));
-  if (rarity) heading.append(element('span', 'badge chaos-timeline-rarity', rarity.label));
+  if (rarity) {
+    const meta = element('span', 'chaos-timeline-rarity-meta');
+    meta.append(element('span', 'badge chaos-timeline-rarity', rarity.label));
+    heading.append(meta);
+  }
   const comparisons = change.statChanges?.length ? change.statChanges : [change];
   details.append(heading, ...comparisons.map(comparisonRow));
   if (change.comparisonNote) details.append(element('p', 'history-stat-note chaos-timeline-comparison-note', change.comparisonNote));
@@ -104,18 +124,12 @@ function changeDetails(change, rarity, groupSourceUrl) {
   return details;
 }
 
-function eventCard(change, sourceUrl, catalog, openCard) {
-  const { cardSlug, cardName } = change;
-  const rarity = rarities.get(change.rarity);
+function eventCard(changes, sourceUrl, catalog, openCard) {
+  const { cardSlug, cardName } = changes[0];
   const card = element('article', 'history-change chaos-timeline-card');
   card.dataset.card = cardSlug;
-  card.dataset.rarity = change.rarity;
-  card.dataset.modifierId = change.modifierId ?? change.id;
-  if (rarity) {
-    card.style.setProperty('--chaos-timeline-rarity', rarity.color);
-    card.setAttribute('aria-label', `${cardName} · ${rarity.label}`);
-  }
-  const heading = element('div', 'history-card-heading');
+  card.setAttribute('aria-label', cardName);
+  const heading = element('div', 'history-card-heading chaos-timeline-card-heading');
   const record = catalog.get(cardSlug);
   const base = record?.forms.find(form => form.formType === 'base');
   const source = base && record.assets.find(asset => asset.cardFormId === base.id)?.data;
@@ -135,7 +149,9 @@ function eventCard(change, sourceUrl, catalog, openCard) {
     title.replaceChildren(open);
   }
   heading.append(title);
-  card.append(heading, changeDetails(change, rarity, sourceUrl));
+  const modifiers = element('div', 'chaos-timeline-modifiers');
+  modifiers.append(...changes.map(change => changeDetails(change, sourceUrl)));
+  card.append(heading, modifiers);
   return card;
 }
 
@@ -155,9 +171,18 @@ function timelineEvent(group, changes, catalog, openCard) {
   const link = sourceLink(group.sourceUrl, group.title);
   if (link) heading.append(link);
 
-  const grid = element('div', 'chaos-timeline-grid');
-  grid.append(...changes.map(change => eventCard(change, group.sourceUrl, catalog, openCard)));
-  event.append(heading, grid);
+  const byCard = new Map();
+  for (const change of changes) {
+    if (!byCard.has(change.cardSlug)) byCard.set(change.cardSlug, []);
+    byCard.get(change.cardSlug).push(change);
+  }
+  const rarityOrder = [...rarities.keys()];
+  const cards = element('div', 'chaos-timeline-cards');
+  for (const cardChanges of byCard.values()) {
+    cardChanges.sort((first, second) => rarityOrder.indexOf(first.rarity) - rarityOrder.indexOf(second.rarity));
+    cards.append(eventCard(cardChanges, group.sourceUrl, catalog, openCard));
+  }
+  event.append(heading, cards);
   return event;
 }
 
@@ -191,12 +216,22 @@ function renderView(panel, cards, openCard) {
   const filters = element('div', 'chaos-timeline-rarities');
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', 'Modifier rarity');
+  const rankToggle = button('chaos-timeline-filter chaos-timeline-rank-toggle', 'Previous season ranks');
+  rankToggle.setAttribute('aria-pressed', 'false');
+  rankToggle.setAttribute('aria-controls', 'chaos-timeline-results');
+  const toolbar = element('div', 'chaos-timeline-toolbar');
+  toolbar.append(filters, rankToggle);
   const count = element('p', 'chaos-timeline-count');
   count.setAttribute('role', 'status');
+  const rankNotice = element('p', 'chaos-timeline-rank-notice');
+  rankNotice.setAttribute('role', 'status');
+  rankNotice.hidden = true;
   const results = element('div', 'chaos-timeline-results');
-  panel.append(element('h2', 'chaos-timeline-title', 'C.H.A.O.S. balance changes'), controls, filters, count, results);
+  results.id = 'chaos-timeline-results';
+  panel.append(element('h2', 'chaos-timeline-title', 'C.H.A.O.S. balance changes'), controls, toolbar, count, rankNotice, results);
 
   let rarity = 'all';
+  let rankLookup = null;
   const availableRarities = new Set(groups.flatMap(group => group.changes.map(change => change.rarity)));
   for (const filter of [{ id: 'all', label: 'All rarities' }, ...CHAOS_RARITIES.filter(item => availableRarities.has(item.id))]) {
     const control = button('chaos-timeline-filter', filter.label);
@@ -209,6 +244,46 @@ function renderView(panel, cards, openCard) {
       update();
     });
     filters.append(control);
+  }
+
+  function updateRanks() {
+    for (const badge of results.querySelectorAll('.chaos-timeline-previous-rank')) badge.remove();
+    rankNotice.hidden = true;
+    if (rankToggle.getAttribute('aria-pressed') !== 'true') return;
+    const events = results.querySelectorAll('.chaos-timeline-event');
+    if (!events.length) return;
+
+    let found = false;
+    for (const event of events) {
+      const currentSeason = Number(event.dataset.season);
+      for (const card of event.querySelectorAll('.chaos-timeline-card')) {
+        const cardRank = rankLookup?.cardRank(currentSeason, card.dataset.card);
+        if (cardRank) {
+          card.querySelector('.chaos-timeline-card-heading').append(previousRankBadge(cardRank, 'Card'));
+          found = true;
+        }
+        for (const change of card.querySelectorAll('.chaos-timeline-change')) {
+          const { rarity, modifierId } = change.dataset;
+          const rank = rankLookup?.modifierRank(currentSeason, rarity, modifierId);
+          if (!rank) continue;
+          change.querySelector('.chaos-timeline-rarity-meta').append(previousRankBadge(rank, rarities.get(rarity).label));
+          found = true;
+        }
+      }
+    }
+    if (!found) {
+      rankNotice.textContent = 'No previous-season ranks for these results in this browser.';
+      rankNotice.hidden = false;
+    }
+  }
+
+  function refreshRanks() {
+    rankLookup = null;
+    if (rankToggle.getAttribute('aria-pressed') === 'true') {
+      try { rankLookup = readPreviousChaosRanks(); }
+      catch { rankLookup = null; }
+    }
+    updateRanks();
   }
 
   function update() {
@@ -235,8 +310,14 @@ function renderView(panel, cards, openCard) {
     const cardLabel = visibleCards.size === 1 ? 'card' : 'cards';
     count.textContent = `${visibleChanges} modifier ${changeLabel} across ${visibleCards.size} ${cardLabel}`;
     results.replaceChildren(...(events.length ? events : [element('p', 'chaos-timeline-empty', 'No changes match these filters.')]));
+    updateRanks();
   }
 
+  rankToggle.addEventListener('click', () => {
+    rankToggle.setAttribute('aria-pressed', String(rankToggle.getAttribute('aria-pressed') !== 'true'));
+    refreshRanks();
+  });
+  window.addEventListener('focus', refreshRanks);
   season.addEventListener('change', update);
   search.addEventListener('input', update);
   update();

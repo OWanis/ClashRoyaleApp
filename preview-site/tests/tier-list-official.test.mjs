@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chaosCardRankId, matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
-import { readPreviousChaosCardRank } from '../tier-list-card-rank.js';
+import { readPreviousChaosCardRank, readPreviousChaosRanks } from '../tier-list-card-rank.js';
 import {
   DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, formatOfficialSeason,
   officialGroupsForSeason, officialRaritiesForSeason, officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
@@ -261,4 +261,64 @@ test('the prior-season Cards badge prefers an official placement over a saved li
     season: 3, tier: 'A', tierId: 'A', position: 2, total: 6, source: 'official', creator: 'Not Enough Elixir',
   });
   assert.equal(readPreviousChaosCardRank(3, 'balloon', storage), null);
+});
+
+test('a previous-ranking lookup reuses stored data across card and modifier rows', () => {
+  const storage = memoryStorage();
+  saveRankingProfile({ name: 'Builder' }, storage);
+  const common = save(storage, { catalogSeason: 4 });
+  const rareSnapshot = save(storage, { rarity: 'rare', rankings: { B: [rare.id] } });
+  const balloon = { id: chaosCardRankId('balloon'), cardSlug: 'balloon', category: 'cards' };
+  const cards = save(storage, { rarity: 'cards', items: [balloon], tiers: customTiers, rankings: { 'tier-best': [balloon.id] } });
+  const knight = chaosCardRankId('knight');
+  const archers = chaosCardRankId('archers');
+  saveCardsSnapshot(storage, 'personal', 'builder', '2026-11-22T12:00:00Z', { 'tier-middle': [knight] });
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({ chaosCards: { rankings: { F: [archers] } } }));
+
+  const reads = new Map();
+  const get = storage.getItem;
+  storage.getItem = key => {
+    reads.set(key, (reads.get(key) ?? 0) + 1);
+    return get(key);
+  };
+  const previous = readPreviousChaosRanks(storage);
+  assert.deepEqual(previous.modifierRank(4, 'common', pekka.id), {
+    ...officialRank(common, pekka.id), season: 3, catalogSeason: 4, source: 'official', creator: 'Builder',
+  });
+  assert.deepEqual(previous.modifierRank(4, 'rare', rare.id), {
+    ...officialRank(rareSnapshot, rare.id), season: 3, catalogSeason: 3, source: 'official', creator: 'Builder',
+  });
+  assert.equal(previous.modifierRank(4, 'common', rare.id), null);
+  assert.equal(previous.modifierRank(4, 'cards', balloon.id), null);
+  assert.equal(previous.modifierRank(5, 'common', pekka.id), null);
+  assert.deepEqual(previous.cardRank(4, 'balloon'), {
+    ...officialRank(cards, balloon.id), season: 3, catalogSeason: 3, source: 'official', creator: 'Builder',
+  });
+  assert.deepEqual(previous.cardRank(4, 'knight'), {
+    tier: 'Matchups', tierId: 'tier-middle', position: 2, total: 3, season: 3, catalogSeason: 3, source: 'saved', creator: 'builder',
+  });
+  const draftRank = { tier: 'F', tierId: 'F', position: 6, total: 6, season: 3, catalogSeason: 3, source: 'draft' };
+  assert.deepEqual(previous.cardRank(4, 'archers'), draftRank);
+  assert.deepEqual(previous.cardRank(4, 'archers'), draftRank);
+  assert.equal(previous.cardRank(3, 'balloon'), null);
+  assert.equal(reads.size, 6);
+  assert.ok([...reads.values()].every(count => count === 1));
+});
+
+test('unreadable ranking sources allow independent Cards fallbacks', () => {
+  const storage = memoryStorage();
+  const balloon = chaosCardRankId('balloon');
+  saveCardsSnapshot(storage, 'personal', '', '2026-11-22T12:00:00Z', { 'tier-middle': [balloon] });
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + 'damaged', '{');
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({ chaosCards: { rankings: { C: [balloon] } } }));
+
+  const fromPersonal = readPreviousChaosRanks(storage);
+  assert.equal(fromPersonal.modifierRank(4, 'common', pekka.id), null);
+  assert.equal(fromPersonal.cardRank(4, 'balloon').source, 'saved');
+
+  storage.setItem('clash-meta-lab:tier-list-snapshot:v1:damaged', '{');
+  const fromDraft = readPreviousChaosRanks(storage);
+  assert.equal(fromDraft.cardRank(4, 'balloon').source, 'draft');
+  storage.setItem(TIER_LIST_DRAFT_KEY, '{');
+  assert.equal(readPreviousChaosRanks(storage).cardRank(4, 'balloon'), null);
 });

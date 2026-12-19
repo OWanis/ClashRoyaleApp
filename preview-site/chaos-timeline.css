@@ -74,10 +74,15 @@
 
 .chaos-timeline-field input::placeholder { color: #a8bdd7; }
 
-.chaos-timeline-rarities {
+.chaos-timeline-toolbar, .chaos-timeline-rarities {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+
+.chaos-timeline-toolbar {
+  align-items: center;
+  justify-content: space-between;
   margin-top: 13px;
 }
 
@@ -94,9 +99,17 @@
   background: color-mix(in srgb, var(--chaos-timeline-rarity) 21%, #17263b);
 }
 
+.chaos-timeline-rank-toggle { --chaos-timeline-rarity: #b6a0ef; }
+
 .chaos-timeline-count, .chaos-timeline-empty {
   margin: 13px 0 18px;
   color: #b8cbe4;
+  font-size: .86rem;
+}
+
+.chaos-timeline-rank-notice {
+  margin: -9px 0 16px;
+  color: #c8c4e0;
   font-size: .86rem;
 }
 
@@ -148,28 +161,44 @@
   text-underline-offset: 3px;
 }
 
-.chaos-timeline-grid {
+.chaos-timeline-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 17px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
 #history-chaos .chaos-timeline-card.history-change {
-  --chaos-timeline-rarity: #9ab7e5;
   min-width: 0;
-  border-color: color-mix(in srgb, var(--chaos-timeline-rarity) 37%, #2e415b);
-  border-top: 4px solid color-mix(in srgb, var(--chaos-timeline-rarity) 72%, #d5e3f7);
-  background: radial-gradient(ellipse at 10% -20%, color-mix(in srgb, var(--chaos-timeline-rarity) 16%, transparent), transparent 66%),
-    linear-gradient(145deg, #1b2b46, #152238 70%);
-  container: chaos-card / inline-size;
+  border-color: #405777;
+  background: linear-gradient(145deg, #1d2c43, #142135 70%);
 }
 
 .chaos-timeline-card-art {
   flex: 0 0 auto;
 }
 
+.chaos-timeline-card-heading { flex-wrap: wrap; }
+
+.chaos-timeline-previous-rank {
+  --rank-accent: var(--chaos-timeline-rarity, #b6a0ef);
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid color-mix(in srgb, var(--rank-accent) 54%, #647692);
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: color-mix(in srgb, var(--rank-accent) 15%, #19263a);
+  color: color-mix(in srgb, var(--rank-accent) 34%, #f2f5ff);
+  font-size: .74rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.chaos-timeline-card-heading > .chaos-timeline-previous-rank { margin-inline-start: auto; }
+.chaos-timeline-previous-rank[data-source="draft"] { border-style: dashed; }
+
 .chaos-timeline-card h4 {
+  min-width: 0;
   margin: 0;
   color: #f3f7ff;
   font: 800 clamp(25px, 2.2vw, 31px)/1.17 var(--explorer-display, BalanceDisplay, 'Arial Narrow', sans-serif);
@@ -193,9 +222,23 @@
   text-underline-offset: 3px;
 }
 
-.chaos-timeline-change {
+.chaos-timeline-modifiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
   margin-top: 14px;
+}
+
+.chaos-timeline-change {
+  --chaos-timeline-rarity: #9ab7e5;
   min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--chaos-timeline-rarity) 37%, #2e415b);
+  border-top: 3px solid color-mix(in srgb, var(--chaos-timeline-rarity) 72%, #d5e3f7);
+  border-radius: 11px;
+  padding: clamp(12px, 1.5vw, 17px);
+  background: radial-gradient(ellipse at 10% -20%, color-mix(in srgb, var(--chaos-timeline-rarity) 16%, transparent), transparent 66%),
+    linear-gradient(145deg, #1b2b46, #152238 70%);
+  container: chaos-modifier / inline-size;
 }
 
 .chaos-timeline-change-heading {
@@ -212,6 +255,13 @@
   color: #ecf4ff;
   font: 700 1.25rem/1.24 var(--explorer-display, BalanceDisplay, 'Arial Narrow', sans-serif);
   overflow-wrap: anywhere;
+}
+
+.chaos-timeline-rarity-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .chaos-timeline-card .chaos-timeline-rarity {
@@ -280,12 +330,17 @@
   margin-top: 4px;
 }
 
-@container chaos-card (min-width: 420px) {
+@container chaos-modifier (min-width: 420px) {
   .chaos-timeline-comparison .chaos-timeline-values:not(.chaos-timeline-stat-values) {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   .chaos-timeline-values:not(.chaos-timeline-stat-values) > [data-effect="before"] { grid-column: auto; }
   .chaos-timeline-values:not(.chaos-timeline-stat-values) .history-arrow { align-self: center; }
+}
+
+@media (max-width: 600px) {
+  #history-chaos .chaos-timeline-card.history-change { padding: 12px; }
+  .chaos-timeline-modifiers { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 520px) {
