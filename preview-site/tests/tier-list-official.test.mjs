@@ -191,6 +191,67 @@ test('Cards official snapshots accept only valid base card placements', () => {
   assert.throws(() => readOfficialRevisions(storage), /could not be read/i);
 });
 
+const classicForms = [{ id: 'pekka-base', name: 'P.E.K.K.A', category: 'base' }, { id: 'pekka-evolution', name: 'P.E.K.K.A', category: 'evolution' }];
+
+function saveClassic(storage, overrides = {}) {
+  return saveOfficialRanking({
+    mode: 'classic', rankings: { A: classicForms.map(({ id }) => id) }, tiers: TIERS, items: classicForms,
+    date: '2026-12-10', ...overrides,
+  }, storage);
+}
+
+test('Classic official rankings store separate form placements, custom tiers and the availability cutoff', () => {
+  const storage = memoryStorage();
+  const [base, evolution] = classicForms;
+  const snapshot = saveClassic(storage, {
+    title: '  Evo tier list  ', season: 89, availability: { cutoff: '2026-12-06', season: ' Season 89 ' },
+    tiers: customTiers, rankings: { 'tier-best': [evolution.id, 'unknown'], 'tier-middle': [base.id, evolution.id] },
+  });
+
+  assert.equal(snapshot.mode, 'classic');
+  assert.equal(snapshot.officialSeason, 89);
+  assert.equal(snapshot.season, 'Season 89');
+  assert.equal(snapshot.title, 'Evo tier list');
+  assert.equal(snapshot.creator, 'Not Enough Elixir');
+  assert.deepEqual(snapshot.availability, { cutoff: '2026-12-06', season: 'Season 89' });
+  assert.deepEqual(snapshot.rankings, { 'tier-best': [evolution.id], 'tier-middle': [base.id], 'tier-last': [] });
+  assert.deepEqual(officialRank(snapshot, base.id), { tier: 'Matchups', tierId: 'tier-middle', position: 2, total: 3 });
+  assert.ok(['catalogSeason', 'rarity', 'modifiers'].every(field => !Object.hasOwn(snapshot, field)));
+  assert.deepEqual(readOfficialRankings(storage), [snapshot]);
+});
+
+test('Classic active slots are independent from C.H.A.O.S. and retain season and no-season revisions', () => {
+  const storage = memoryStorage();
+  const chaos = save(storage);
+  const classic = saveClassic(storage, { season: 3 });
+  const noSeason = saveClassic(storage, { availability: { cutoff: '2026-12-04' } });
+  assert.equal(noSeason.officialSeason, null);
+  assert.equal(noSeason.season, 'No season');
+  assert.deepEqual(noSeason.availability, { cutoff: '2026-12-04' });
+
+  const revisions = [classic, noSeason].map(snapshot => ({
+    ...snapshot,
+    id: snapshot.id + '-revision',
+    savedAt: new Date(Date.parse(snapshot.savedAt) + 60_000).toISOString(),
+    title: snapshot.title + ' revised',
+  }));
+  for (const revision of revisions) storage.setItem(OFFICIAL_RANKINGS_PREFIX + revision.id, JSON.stringify(revision));
+
+  assert.deepEqual(readOfficialRankings(storage), [chaos, ...revisions]);
+  assert.equal(readOfficialRevisions(storage).length, 5);
+  assert.deepEqual(previousOfficialRank(readOfficialRankings(storage), 4, 'common', pekka.id).snapshot, chaos);
+  assert.equal(previousOfficialRank(readOfficialRankings(storage), 4, undefined, classicForms[0].id), null);
+});
+
+test('invalid Classic season, cutoff, date and empty rankings leave storage untouched', () => {
+  const storage = memoryStorage();
+  for (const season of [0, -1, 1.5, '89']) assert.throws(() => saveClassic(storage, { season }), /season/i);
+  assert.throws(() => saveClassic(storage, { availability: { cutoff: '2026-02-30', season: 'Season 89' } }), /cutoff/i);
+  assert.throws(() => saveClassic(storage, { date: '' }), /date/i);
+  assert.throws(() => saveClassic(storage, { rankings: { A: ['unknown'] } }), /at least one Classic card or form/i);
+  assert.equal(storage.length, 0);
+});
+
 test('ranking profiles use browser storage and failed writes report an error', () => {
   const storage = memoryStorage();
   assert.deepEqual(readRankingProfile(storage), { name: 'Not Enough Elixir', avatar: '' });

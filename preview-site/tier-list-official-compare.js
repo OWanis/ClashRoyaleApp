@@ -1,6 +1,8 @@
 import { RARITIES } from './tier-list-model.js';
 import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
 
+const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -66,6 +68,7 @@ function rankContent(snapshot, rank, latest) {
     element('span', 'tier-official-compare-position', `Row ${rank.position} of ${rank.total}`),
   );
   if (latest) content.append(element('span', 'tier-official-compare-latest', 'Latest rank'));
+  if (snapshot.mode === 'classic') return content;
   if (snapshot.catalogSeason !== snapshot.officialSeason) {
     const catalog = snapshot.rarity === 'cards' ? 'card catalog' : 'modifiers';
     content.append(element('span', 'tier-official-compare-position', `Season ${snapshot.catalogSeason} ${catalog}`));
@@ -171,9 +174,90 @@ function renderRankTable(view, { snapshots, items, rarity, cardsOnly, selectedCa
   showCard();
 }
 
-export function renderOfficialComparison(container, { snapshots, items, rarity }) {
+function renderClassicComparison(view, snapshots, items) {
+  const lists = snapshots.filter(snapshot => snapshot.mode === 'classic')
+    .sort((first, second) => (second.officialSeason ?? 0) - (first.officialSeason ?? 0));
+  const ranked = new Set(lists.flatMap(snapshot => Object.values(snapshot.rankings).flat()));
+  const forms = items.filter(item => ranked.has(item.id))
+    .sort((first, second) => first.name.localeCompare(second.name) || first.label.localeCompare(second.label));
+  if (!forms.length) {
+    view.append(element('p', 'tier-archive-empty', 'Save an official Classic ranking to compare placements.'));
+    return;
+  }
+
+  const field = element('div', 'tier-archive-field tier-official-compare-picker');
+  const label = element('label', '', 'Card or form');
+  const select = element('select');
+  select.id = 'tier-official-compare-card';
+  label.htmlFor = select.id;
+  for (const form of forms) {
+    const option = element('option', '', `${form.name} · ${form.label}`);
+    option.value = form.id;
+    select.append(option);
+  }
+  field.append(label, select);
+
+  const table = element('table', 'tier-official-compare-table tier-official-compare-classic');
+  table.setAttribute('role', 'table');
+  const caption = element('caption', 'tier-sr');
+  const head = element('thead');
+  head.setAttribute('role', 'rowgroup');
+  const header = element('tr');
+  header.setAttribute('role', 'row');
+  for (const text of ['Season', 'Placement']) {
+    const column = element('th', '', text);
+    column.scope = 'col';
+    column.setAttribute('role', 'columnheader');
+    header.append(column);
+  }
+  head.append(header);
+  const body = element('tbody');
+  body.setAttribute('role', 'rowgroup');
+  table.append(caption, head, body);
+  view.append(field, table);
+
+  function showForm() {
+    const form = forms[select.selectedIndex];
+    caption.textContent = `Official Classic ranks for ${form.name} · ${form.label}`;
+    const rows = lists.map(snapshot => {
+      const row = element('tr');
+      row.setAttribute('role', 'row');
+      const heading = element('th', '', snapshot.season);
+      heading.scope = 'row';
+      heading.setAttribute('role', 'rowheader');
+      if (snapshot.title !== snapshot.season) heading.append(element('span', 'tier-official-compare-context', snapshot.title));
+      const rankedOn = new Date(`${snapshot.date}T00:00:00Z`);
+      const date = element('time', 'tier-official-compare-context', `Ranked ${displayDate.format(rankedOn)}`);
+      date.dateTime = snapshot.date;
+      heading.append(date);
+      if (snapshot.availability) {
+        const cutoff = new Date(`${snapshot.availability.cutoff}T00:00:00Z`);
+        heading.append(element('span', 'tier-official-compare-context', `Available through ${displayDate.format(cutoff)}`));
+      }
+      const cell = element('td', '');
+      cell.setAttribute('role', 'cell');
+      const mobileHeading = element('span', 'tier-official-compare-mobile-rarity', 'Rank');
+      mobileHeading.setAttribute('aria-hidden', 'true');
+      cell.append(mobileHeading, rankContent(snapshot, officialRank(snapshot, form.id), false));
+      row.append(heading, cell);
+      return row;
+    });
+    body.replaceChildren(...rows);
+  }
+
+  select.addEventListener('change', showForm);
+  showForm();
+}
+
+export function renderOfficialComparison(container, { mode = 'chaos', snapshots, items, rarity }) {
   const view = element('section', 'tier-official-compare');
   view.setAttribute('aria-label', 'Official rank comparison');
+  container.append(view);
+  if (mode === 'classic') {
+    renderClassicComparison(view, snapshots, items);
+    return;
+  }
+
   const scopes = element('div', 'tier-official-compare-scopes');
   scopes.setAttribute('role', 'group');
   scopes.setAttribute('aria-label', 'Rankings to compare');
@@ -183,14 +267,14 @@ export function renderOfficialComparison(container, { snapshots, items, rarity }
   const results = element('div', 'tier-official-compare');
   scopes.append(modifiers, cards);
   view.append(scopes, results);
-  container.append(view);
 
   function show(cardsOnly) {
     const selectedCard = results.querySelector('select')?.value;
     modifiers.setAttribute('aria-pressed', String(!cardsOnly));
     cards.setAttribute('aria-pressed', String(cardsOnly));
     results.replaceChildren();
-    renderRankTable(results, { snapshots, items, rarity: cardsOnly ? 'cards' : rarity, cardsOnly, selectedCard });
+    renderRankTable(results, { snapshots: snapshots.filter(snapshot => snapshot.mode !== 'classic'),
+      items, rarity: cardsOnly ? 'cards' : rarity, cardsOnly, selectedCard });
   }
 
   modifiers.addEventListener('click', () => show(false));

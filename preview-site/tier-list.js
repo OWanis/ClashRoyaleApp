@@ -345,6 +345,19 @@ function start(catalog) {
     },
   });
 
+  function loadClassicSnapshot(snapshot, label = 'Loaded ' + snapshot.title) {
+    setPicked(null);
+    mode = 'classic';
+    const tiers = validateTiers(snapshot.tiers);
+    const rankings = validateRankings(snapshot.rankings, validIds.classic, tiers);
+    record(rankings, { label }, {
+      title: snapshot.title, tiers, availability: normalizeAvailability(snapshot.availability),
+    });
+    render();
+    persist();
+    status(label);
+  }
+
   const archive = createTierArchive({
     root: $('tier-archive-root'), tiers: TIERS,
     getState: () => {
@@ -363,16 +376,16 @@ function start(catalog) {
       persist();
     },
     onLoad: snapshot => {
-      const target = snapshot.mode === 'classic' ? null : snapshotCatalog(snapshot);
-      if (snapshot.mode !== 'classic' && !target) return;
+      if (snapshot.mode === 'classic') return loadClassicSnapshot(snapshot);
+      const target = snapshotCatalog(snapshot);
+      if (!target) return;
       setPicked(null);
-      if (target) selectCatalog(target.catalogSeason);
-      mode = snapshot.mode === 'classic' ? 'classic' : 'chaos';
-      if (mode === 'chaos') selectChaosCategory(snapshot.mode === CHAOS_CARDS ? 'cards' : chaosDraft.modifierRarity);
+      selectCatalog(target.catalogSeason);
+      mode = 'chaos';
+      selectChaosCategory(snapshot.mode === CHAOS_CARDS ? 'cards' : chaosDraft.modifierRarity);
       const tiers = validateTiers(snapshot.tiers);
       const next = validateRankings(snapshot.rankings, validIds[boardKey()], tiers);
-      const availability = mode === 'classic' ? normalizeAvailability(snapshot.availability) : undefined;
-      record(next, { label: 'Loaded ' + snapshot.title }, { title: snapshot.title, tiers, availability });
+      record(next, { label: 'Loaded ' + snapshot.title }, { title: snapshot.title, tiers });
       render();
       persist();
       status('Loaded ' + snapshot.title);
@@ -383,20 +396,30 @@ function start(catalog) {
   const official = createTierOfficial({
     root: $('tier-official-root'),
     getState: () => {
+      if (mode === 'classic') {
+        const season = /^Season (\d+)\b/i.exec(classicAvailability?.season ?? '')?.[1];
+        return {
+          mode, season: season ? Number(season) : null, availability: classicAvailability,
+          title: classicEdit.title, rankings: visibleRankings('classic'), tiers: classicEdit.tiers,
+          items: items.classic, comparisonItems: items.classic, canSave: true,
+        };
+      }
       const cards = boardKey() === CHAOS_CARDS;
       const key = cards ? CHAOS_CARDS : 'chaos';
       return {
-        season: chaosDraft.rankingSeason, catalogSeason: chaosDraft.catalogSeason,
+        mode, season: chaosDraft.rankingSeason, catalogSeason: chaosDraft.catalogSeason,
         rarity: cards ? OFFICIAL_CARDS_GROUP.id : chaosDraft.modifierRarity, rankings: edits[key].rankings,
-        tiers: edits[key].tiers, items: items[key], comparisonItems, canSave: mode === 'chaos',
+        tiers: edits[key].tiers, items: items[key], comparisonItems, canSave: true,
       };
     },
     onSave: snapshot => {
+      if (snapshot.mode === 'classic') return;
       chaosDraft.rankingSeason = snapshot.officialSeason;
       refreshOfficialRankings();
       persist();
     },
     onLoad: snapshot => {
+      if (snapshot.mode === 'classic') return loadClassicSnapshot(snapshot, 'Loaded official ranking · ' + snapshot.title);
       const target = snapshotCatalog(snapshot);
       if (!target) return;
       const cards = snapshot.rarity === OFFICIAL_CARDS_GROUP.id;
@@ -618,7 +641,7 @@ function start(catalog) {
 
   function refreshOfficialRankings() {
     try {
-      officialRankings = readOfficialRankings();
+      officialRankings = readOfficialRankings().filter(snapshot => snapshot.mode === 'chaos');
     } catch {
       officialRankings = [];
     }
@@ -859,7 +882,7 @@ function start(catalog) {
     $('tier-modifier-tip').textContent = modifierTip;
     $('tier-rarity-bar').hidden = !chaos;
     $('tier-season-controls').hidden = !chaos;
-    $('tier-official').hidden = !chaos;
+    $('tier-official').hidden = false;
     if (chaos) {
       renderRankingSeason();
       const rarityList = $('tier-rarities');

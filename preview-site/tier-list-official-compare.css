@@ -46,6 +46,17 @@
   color: #d3e1f6;
 }
 
+.tier-official-compare-classic tr > :first-child { width: 48%; }
+.tier-official-compare-classic td { --official-rarity-color: #9bb2cd; }
+
+.tier-official-compare-context {
+  display: block;
+  margin-top: 4px;
+  color: #aebfd9;
+  font-size: .75rem;
+  font-weight: 400;
+}
+
 .tier-official-compare-table tr > :last-child {
   border-right: 1px solid #405473;
 }
