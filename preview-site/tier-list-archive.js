@@ -1,4 +1,4 @@
-import { MODES, validateTiers } from './tier-list-model.js';
+import { MODES, classicFormGroup, validateTiers } from './tier-list-model.js';
 import { normalizeAvailability } from './tier-list-availability.js';
 import { formatChaosSeason } from './chaos-card-history.js';
 
@@ -64,6 +64,7 @@ export function readTierListSnapshots(defaultTiers, storage = globalThis.localSt
     ...snapshot,
     tiers: snapshot.tiers ? validateTiers(snapshot.tiers) : defaultTiers,
     availability: availabilityScope(snapshot.mode, snapshot.availability),
+    formMix: snapshot.mode === 'classic' ? classicFormGroup(snapshot.formMix)?.id : undefined,
     catalogSeason: catalogScope(snapshot.mode, snapshot.catalogSeason),
   }));
 }
@@ -278,7 +279,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
   }
 
   function openSave() {
-    const { mode, rankings, tiers, title: draftTitle, availability, season: draftSeason, catalogSeason } = getState();
+    const { mode, rankings, tiers, title: draftTitle, availability, season: draftSeason, catalogSeason, formMix } = getState();
     const scope = availabilityScope(mode, availability);
     const catalog = catalogScope(mode, catalogSeason);
     const archiveKey = catalog ? `${mode}:${catalog}` : mode;
@@ -287,7 +288,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     const form = element('form', 'tier-archive-save-form');
     const name = element('input');
     name.name = 'title';
-    name.value = draftTitle || `${modeLabels[mode]} tier list`;
+    name.value = draftTitle || `${classicFormGroup(formMix)?.label ?? modeLabels[mode]} tier list`;
     name.maxLength = 100;
     name.required = true;
     const date = element('input');
@@ -341,6 +342,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
         date: date.value, savedAt: new Date().toISOString(),
       };
       if (scope) snapshot.availability = scope;
+      if (formMix) snapshot.formMix = formMix;
       if (catalog) snapshot.catalogSeason = catalog;
       try {
         localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));
@@ -402,6 +404,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
           detail.append(dateElement(snapshot.date), element('span', '', creatorLabel(snapshot.creator)));
           const seasonLabel = snapshot.season || (catalog ? formatChaosSeason(catalog) : '');
           if (seasonLabel) detail.append(element('span', '', seasonLabel));
+          if (snapshot.formMix) detail.append(element('span', '', classicFormGroup(snapshot.formMix).label));
           detail.append(element('span', '', `${ranked} ranked`));
           description.append(element('strong', '', snapshot.title), detail);
           const load = button('Load');

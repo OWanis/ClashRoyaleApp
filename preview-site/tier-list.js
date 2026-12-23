@@ -3,7 +3,11 @@ import { CHAOS_CATALOG_SEASONS, LATEST_CHAOS_SEASON, chaosModifierChange, chaosM
 import { CLASSIC_AVAILABILITY } from './tier-list-availability-data.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
-import { TIERS, CHAOS_RARITIES, CLASSIC_FORM_GROUPS, MODES, TIER_LIST_DRAFT_KEY, classicFormGroupIncludes, emptyRankings, rankOf, matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import {
+  TIERS, CHAOS_RARITIES, CLASSIC_FORM_CATEGORIES, CLASSIC_FORM_GROUPS, MODES, TIER_LIST_DRAFT_KEY,
+  classicFormGroup, classicFormGroupForCategories, classicFormGroupIncludes, emptyRankings, rankOf,
+  matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems,
+} from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
 import { isOfficialRankingStorageKey, readPreviousChaosCardRank } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
@@ -37,6 +41,7 @@ const icons = {
 const LEGACY_CHAOS_SEASON = 3;
 const CHAOS_CARDS = 'chaosCards';
 const DEFAULT_FILTER = { type: 'all', sort: 'az', query: '' };
+const classicFormTabs = new Set(CLASSIC_FORM_GROUPS.map(({ id }) => id));
 const dateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const formatDate = date => dateFormatter.format(new Date(date + 'T00:00:00Z'));
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
@@ -218,7 +223,12 @@ function start(catalog) {
   const initialSeason = seasonDrafts.has(persisted.catalogSeason) ? persisted.catalogSeason
     : Object.values(legacy).some(populatedDraft) ? LEGACY_CHAOS_SEASON : LATEST_CHAOS_SEASON;
   const classicEdit = createEdit(persisted.classic, seasonDrafts.get(initialSeason).validIds.classic);
-  const classicFilter = { ...DEFAULT_FILTER, category: 'all' };
+  const savedClassicFilter = persisted.classic?.formFilter;
+  const classicFilter = {
+    ...DEFAULT_FILTER,
+    category: classicFormTabs.has(savedClassicFilter?.category) ? savedClassicFilter.category : 'all',
+    formMix: classicFormGroup(savedClassicFilter?.formMix)?.id ?? 'all',
+  };
   let chaosDraft;
   let items;
   let index;
@@ -310,7 +320,10 @@ function start(catalog) {
       localStorage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({
         ...flags, ...chaosSeasons[LEGACY_CHAOS_SEASON], mode, version: 2,
         classic: mode === 'classic' || !latest.classic
-          ? { ...savedEdit(classicEdit), availability: classicAvailability } : latest.classic,
+          ? {
+            ...savedEdit(classicEdit), availability: classicAvailability,
+            formFilter: { category: classicFilter.category, formMix: classicFilter.formMix },
+          } : latest.classic,
         catalogSeason: chaosDraft.catalogSeason, chaosSeasons,
       }));
     } catch {
@@ -336,6 +349,17 @@ function start(catalog) {
     },
   });
 
+  function classicSnapshotFilter(snapshot) {
+    if (snapshot.formMix) return { category: 'all', formMix: snapshot.formMix };
+    if (snapshot.classicGroup) {
+      return classicFormTabs.has(snapshot.classicGroup)
+        ? { category: snapshot.classicGroup, formMix: 'all' }
+        : { category: 'all', formMix: snapshot.classicGroup };
+    }
+    // Older saved lists contain every form. Clear any narrowed All forms view on load.
+    if (classicFilter.formMix !== 'all') return { category: classicFilter.category, formMix: 'all' };
+  }
+
   function loadClassicSnapshot(snapshot, label = 'Loaded ' + snapshot.title) {
     setPicked(null);
     mode = 'classic';
@@ -343,7 +367,7 @@ function start(catalog) {
     const rankings = validateRankings(snapshot.rankings, validIds.classic, tiers);
     record(rankings, { label }, {
       title: snapshot.title, tiers, availability: normalizeAvailability(snapshot.availability),
-      classicGroup: snapshot.classicGroup,
+      formFilter: classicSnapshotFilter(snapshot),
     });
     render();
     persist();
@@ -357,6 +381,7 @@ function start(catalog) {
       return {
         mode: key, title: edits[key].title, rankings: visibleRankings(key), tiers: edits[key].tiers, items: items[key],
         availability: key === 'classic' ? classicAvailability : null,
+        formMix: key === 'classic' ? activeFormMix() : undefined,
         catalogSeason: key === 'classic' ? undefined : chaosDraft.catalogSeason,
         season: key === 'classic' ? undefined : formatChaosSeason(chaosDraft.catalogSeason),
       };
@@ -395,7 +420,7 @@ function start(catalog) {
           mode, season: season ? Number(season) : null, availability: classicAvailability,
           title: classicEdit.title, rankings: visibleRankings('classic'), tiers: classicEdit.tiers,
           items: items.classic, comparisonItems: items.classic, canSave: true,
-          classicGroup: filters.classic.category,
+          classicGroup: activeFormMix() ?? classicFilter.category, formMix: activeFormMix(),
         };
       }
       const cards = boardKey() === CHAOS_CARDS;
@@ -470,7 +495,7 @@ function start(catalog) {
   }
 
   function record(rankings, move, {
-    title = edits[boardKey()].title, tiers = edits[boardKey()].tiers, availability, chaosScope, classicGroup,
+    title = edits[boardKey()].title, tiers = edits[boardKey()].tiers, availability, chaosScope, formFilter,
   } = {}) {
     const edit = edits[boardKey()];
     const entry = { rankings: edit.rankings, title: edit.title, tiers: edit.tiers, move };
@@ -479,10 +504,7 @@ function start(catalog) {
       classicAvailability = availability;
     }
     if (chaosScope) entry.chaosScope = swapChaosScope(chaosScope);
-    if (classicGroup !== undefined) {
-      entry.classicGroup = filters.classic.category;
-      filters.classic.category = classicGroup;
-    }
+    if (formFilter) entry.formFilter = swapClassicFilter(formFilter);
     edit.past.push(entry);
     edit.rankings = rankings;
     edit.title = title;
@@ -494,6 +516,12 @@ function start(catalog) {
     const previous = { season: chaosDraft.rankingSeason, rarity: filters.chaos.category };
     chaosDraft.rankingSeason = scope.season;
     selectChaosCategory(scope.rarity);
+    return previous;
+  }
+
+  function swapClassicFilter(formFilter) {
+    const previous = { category: classicFilter.category, formMix: classicFilter.formMix };
+    Object.assign(classicFilter, formFilter);
     return previous;
   }
 
@@ -509,16 +537,13 @@ function start(catalog) {
       classicAvailability = entry.availability;
     }
     if (entry.chaosScope) previous.chaosScope = swapChaosScope(entry.chaosScope);
-    if (entry.classicGroup !== undefined) {
-      previous.classicGroup = filters.classic.category;
-      filters.classic.category = entry.classicGroup;
-    }
+    if (entry.formFilter) previous.formFilter = swapClassicFilter(entry.formFilter);
     target.push(previous);
     edit.rankings = entry.rankings;
     edit.title = entry.title;
     edit.tiers = entry.tiers;
     setPicked(null);
-    if (entry.chaosScope || entry.classicGroup !== undefined) render();
+    if (entry.chaosScope || entry.formFilter) render();
     else renderRankings();
     persist();
     const item = index[boardKey()].get(entry.move.id);
@@ -713,11 +738,18 @@ function start(catalog) {
     return availabilityAt(CLASSIC_AVAILABILITY[id], classicAvailability?.cutoff);
   }
 
+  function activeFormMix() {
+    if (classicFilter.category === 'all' && classicFilter.formMix !== 'all') return classicFilter.formMix;
+  }
+
   function visibleRankings(forMode) {
     const { rankings } = edits[forMode];
-    if (forMode !== 'classic' || !classicAvailability) return rankings;
+    if (forMode !== 'classic') return rankings;
+    const mix = activeFormMix();
+    if (!classicAvailability && !mix) return rankings;
     return Object.fromEntries(Object.entries(rankings).map(([tier, cards]) => [
-      tier, cards.filter(id => classicCardStatus(id) === 'available'),
+      tier, cards.filter(id => classicCardStatus(id) === 'available'
+        && (!mix || classicFormGroupIncludes(mix, index.classic.get(id)?.category))),
     ]));
   }
 
@@ -772,7 +804,10 @@ function start(catalog) {
     const count = key === 'chaos' ? assigned.filter(id => index.chaos.get(id).category === filters.chaos.category).length
       : Object.values(visibleRankings(key)).flat().length;
     const noun = key === 'chaos' ? 'modifier' : 'card';
-    $('tier-board-summary').textContent = count + ' ' + noun + (count === 1 ? '' : 's') + ' ranked' + (edit.title ? ' · ' + edit.title : '');
+    const mix = key === 'classic' ? classicFormGroup(activeFormMix()) : null;
+    $('tier-board-summary').textContent = [
+      count + ' ' + noun + (count === 1 ? '' : 's') + ' ranked', edit.title, mix?.label,
+    ].filter(Boolean).join(' · ');
     $('tier-new').disabled = !assigned.length && !edit.title;
   }
 
@@ -783,9 +818,10 @@ function start(catalog) {
     const query = filter.query.trim().toLowerCase();
     const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const queryKey = normalize(query);
+    const category = key === 'classic' ? activeFormMix() ?? filter.category : filter.category;
     const eligible = items[key].filter(card => key === 'classic'
-      ? classicCardStatus(card.id) === 'available' && classicFormGroupIncludes(filter.category, card.category)
-      : filter.category === 'all' || filter.category === card.category);
+      ? classicCardStatus(card.id) === 'available' && classicFormGroupIncludes(category, card.category)
+      : category === 'all' || category === card.category);
     const candidates = eligible.filter(card => !ranked.has(card.id));
     const filtered = candidates.filter(card => {
       if (filter.type !== 'all' && card.type !== filter.type) return false;
@@ -901,6 +937,7 @@ function start(catalog) {
     $('tier-cross').title = modifiers ? 'Show other rarity ranks while holding a modifier' : 'Show all modifier ranks while holding a card';
     $('tier-previous-season').hidden = !chaos;
     $('tier-card-groups').hidden = chaos;
+    renderFormMix();
     $('tier-search-label').textContent = modifiers ? 'Search modifiers' : 'Search cards';
     $('tier-search').placeholder = modifiers ? 'Search by card or modifier…' : 'Search cards…';
     $('tier-search').value = filters[key].query;
@@ -919,8 +956,49 @@ function start(catalog) {
     if (mode === 'chaos') selectChaosCategory(category);
     else filters.classic.category = category;
     render();
-    if (mode === 'chaos') persist();
+    persist();
   }
+
+  const formMixOptions = CLASSIC_FORM_CATEGORIES.map(({ id, label }) => {
+    const option = el('label', 'tier-form-mix-option');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.value = id;
+    input.addEventListener('change', () => {
+      const categories = formMixOptions.filter(input => input.checked).map(input => input.value);
+      changeFormMix(classicFormGroupForCategories(categories) ?? classicFilter.formMix);
+    });
+    option.append(input, el('span', '', label));
+    $('tier-form-mix-options').append(option);
+    return input;
+  });
+
+  function renderFormMix() {
+    $('tier-form-mix').hidden = mode !== 'classic' || classicFilter.category !== 'all';
+    const categories = classicFormGroup(classicFilter.formMix).categories;
+    const total = formMixOptions.length;
+    const included = categories?.length ?? total;
+    for (const input of formMixOptions) {
+      input.checked = !categories || categories.includes(input.value);
+      input.disabled = input.checked && included === 1;
+    }
+    $('tier-form-mix-count').textContent = included === total ? 'All included' : `${included} of ${total} included`;
+    $('tier-form-mix-reset').disabled = included === total;
+  }
+
+  function changeFormMix(group) {
+    finishDrag(false);
+    setPicked(null);
+    classicFilter.formMix = group;
+    renderFormMix();
+    renderRankings();
+    persist();
+  }
+
+  $('tier-form-mix-reset').addEventListener('click', () => {
+    changeFormMix('all');
+    $('tier-form-mix').querySelector('summary').focus();
+  });
 
   filterButtons($('tier-card-groups'), CLASSIC_FORM_GROUPS.map(({ id, label }) => ({ id, label })), changeCategory);
   for (const tab of document.querySelectorAll('[role="tab"][data-mode]')) {

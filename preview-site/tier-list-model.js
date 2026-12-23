@@ -132,16 +132,46 @@ const FORM_GROUPS = {
   base: { id: 'base', label: 'Base Card', color: '#9bb2cd' },
 };
 
+const classicFormLabels = {
+  base: 'Cards', evolution: 'Evolutions', hero: 'Heroes', champion: 'Champions', tower_troop: 'Tower Troops',
+};
+const classicFormIds = Object.keys(classicFormLabels);
+const customClassicFormPrefix = 'custom:';
+
+export const CLASSIC_FORM_CATEGORIES = Object.entries(classicFormLabels).map(([id, label]) => ({ id, label }));
+
 export const CLASSIC_FORM_GROUPS = [
   { id: 'all', label: 'All forms', color: FORM_GROUPS.base.color, categories: null },
-  { id: 'base', label: 'Cards', color: FORM_GROUPS.base.color, categories: ['base'] },
-  { id: 'evolution', label: 'Evolutions', color: FORM_GROUPS.evolution.color, categories: ['evolution'] },
+  { id: 'base', label: classicFormLabels.base, color: FORM_GROUPS.base.color, categories: ['base'] },
+  { id: 'evolution', label: classicFormLabels.evolution, color: FORM_GROUPS.evolution.color, categories: ['evolution'] },
   { id: 'hero-champion', label: 'Heroes & Champions', color: FORM_GROUPS.hero.color, categories: ['hero', 'champion'] },
-  { id: 'tower_troop', label: 'Tower Troops', color: FORM_GROUPS.tower_troop.color, categories: ['tower_troop'] },
+  { id: 'tower_troop', label: classicFormLabels.tower_troop, color: FORM_GROUPS.tower_troop.color, categories: ['tower_troop'] },
 ];
 
+export function classicFormGroupForCategories(categories) {
+  if (!Array.isArray(categories) || !categories.length) return null;
+  const selected = new Set(categories);
+  const ordered = classicFormIds.filter(category => selected.has(category));
+  if (ordered.length !== selected.size) return null;
+  const group = CLASSIC_FORM_GROUPS.find(({ categories }) => {
+    const members = categories ?? classicFormIds;
+    return members.length === ordered.length && members.every(category => selected.has(category));
+  });
+  return group?.id ?? customClassicFormPrefix + ordered.join(',');
+}
+
+export function classicFormGroup(groupId) {
+  const builtIn = CLASSIC_FORM_GROUPS.find(({ id }) => id === groupId);
+  if (builtIn) return builtIn;
+  if (typeof groupId !== 'string' || !groupId.startsWith(customClassicFormPrefix)) return null;
+  const categories = groupId.slice(customClassicFormPrefix.length).split(',');
+  if (classicFormGroupForCategories(categories) !== groupId) return null;
+  const label = categories.map(category => classicFormLabels[category]).join(' + ');
+  return { id: groupId, label, color: FORM_GROUPS[categories[0]].color, categories };
+}
+
 export function classicFormGroupIncludes(groupId, category) {
-  const group = CLASSIC_FORM_GROUPS.find(({ id }) => id === groupId);
+  const group = classicFormGroup(groupId);
   return Boolean(group && (group.categories === null || group.categories.includes(category)));
 }
 

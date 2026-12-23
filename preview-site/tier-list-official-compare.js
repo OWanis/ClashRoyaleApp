@@ -1,4 +1,4 @@
-import { CLASSIC_FORM_GROUPS, RARITIES, classicFormGroupIncludes } from './tier-list-model.js';
+import { CLASSIC_FORM_GROUPS, RARITIES, classicFormGroup, classicFormGroupIncludes } from './tier-list-model.js';
 import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
 
 const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -182,6 +182,12 @@ function renderClassicComparison(view, snapshots, items, classicGroup) {
     if (!listsBySeason.has(snapshot.officialSeason)) listsBySeason.set(snapshot.officialSeason, new Map());
     listsBySeason.get(snapshot.officialSeason).set(snapshot.classicGroup ?? 'all', snapshot);
   }
+  const builtinGroupIds = new Set(CLASSIC_FORM_GROUPS.map(({ id }) => id));
+  const customGroups = [...new Set(lists.map(snapshot => snapshot.classicGroup ?? 'all'))]
+    .filter(id => !builtinGroupIds.has(id))
+    .map(id => classicFormGroup(id))
+    .filter(Boolean)
+    .sort((first, second) => first.categories.length - second.categories.length || first.id.localeCompare(second.id));
 
   const ranked = new Set(lists.flatMap(snapshot => Object.values(snapshot.rankings).flat()));
   const forms = items.filter(item => ranked.has(item.id))
@@ -227,16 +233,24 @@ function renderClassicComparison(view, snapshots, items, classicGroup) {
   function showForm() {
     const form = forms[select.selectedIndex];
     const formGroup = CLASSIC_FORM_GROUPS.find(group => group.id !== 'all' && classicFormGroupIncludes(group.id, form.category));
+    const compatibleMixes = customGroups.filter(group => group.categories.includes(form.category));
+    const activeMix = compatibleMixes.find(group => group.id === classicGroup);
+    const groupPriority = [
+      activeMix?.id,
+      formGroup?.id,
+      'all',
+      ...compatibleMixes.filter(group => group !== activeMix).map(({ id }) => id),
+    ].filter(Boolean);
     caption.textContent = `Official Classic ranks for ${form.name} · ${form.label}`;
     const rows = [...listsBySeason.values()].map(slots => {
-      const snapshot = slots.get(formGroup?.id) ?? slots.get('all');
+      const snapshot = slots.get(groupPriority.find(id => slots.has(id)));
       const row = element('tr');
       row.setAttribute('role', 'row');
       const heading = element('th', '', snapshot?.season ?? slots.values().next().value.season);
       heading.scope = 'row';
       heading.setAttribute('role', 'rowheader');
       if (snapshot) {
-        const source = CLASSIC_FORM_GROUPS.find(group => group.id === (snapshot.classicGroup ?? 'all'));
+        const source = classicFormGroup(snapshot.classicGroup ?? 'all');
         heading.append(element('span', 'tier-official-compare-context', source.label));
         if (snapshot.title !== snapshot.season && snapshot.title !== source.label) {
           heading.append(element('span', 'tier-official-compare-context', snapshot.title));

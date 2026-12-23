@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chaosCardRankId, matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
+import {
+  CLASSIC_FORM_CATEGORIES, chaosCardRankId, classicFormGroup, classicFormGroupForCategories, classicFormGroupIncludes,
+  matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS,
+} from '../tier-list-model.js';
 import { readPreviousChaosCardRank, readPreviousChaosRanks } from '../tier-list-card-rank.js';
 import {
   DEFAULT_OFFICIAL_SEASON, DEFAULT_RANKING_PROFILE_ID, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, RANKING_PROFILES_KEY,
@@ -286,6 +289,55 @@ test('Classic form slots keep eligible placements and independent revisions for 
   assert.equal(readOfficialRankings(storage, DEFAULT_RANKING_PROFILE_ID)[2].id, revision.id);
 });
 
+test('Classic form selections use a canonical group regardless of order or repeated categories', () => {
+  const categories = CLASSIC_FORM_CATEGORIES.map(({ id }) => id);
+  assert.deepEqual(categories, ['base', 'evolution', 'hero', 'champion', 'tower_troop']);
+  assert.equal(classicFormGroupForCategories([...categories].reverse()), 'all');
+  assert.equal(classicFormGroupForCategories(['champion', 'hero']), 'hero-champion');
+  assert.equal(classicFormGroupForCategories(['champion', 'base', 'base']), 'custom:base,champion');
+  assert.equal(classicFormGroupForCategories(['hero']), 'custom:hero');
+  assert.equal(classicFormGroupForCategories([]), null);
+  assert.equal(classicFormGroupForCategories(['base', 'unknown']), null);
+
+  const group = classicFormGroup('custom:base,champion');
+  assert.equal(group.label, 'Cards + Champions');
+  assert.deepEqual(group.categories, ['base', 'champion']);
+  assert.equal(classicFormGroupIncludes(group.id, 'champion'), true);
+  assert.equal(classicFormGroupIncludes(group.id, 'hero'), false);
+  for (const id of ['custom:champion,base', 'custom:base,champion,champion', 'custom:base', 'custom:base,unknown']) {
+    assert.equal(classicFormGroup(id), null);
+  }
+});
+
+test('Classic custom mix rankings keep their placements and replace only the exact same group', () => {
+  const storage = memoryStorage();
+  const [base, evolution] = classicForms;
+  const hero = { id: 'knight-hero', category: 'hero' };
+  const champion = { id: 'archer-queen-base', category: 'champion' };
+  const allForms = [base, evolution, hero, champion];
+  const options = {
+    season: 90, items: allForms, rankings: { A: allForms.map(({ id }) => id) },
+    availability: { cutoff: '2027-01-03', season: 'Season 90' },
+  };
+  const builtIn = saveClassic(storage, { ...options, classicGroup: 'hero-champion' });
+  const first = saveClassic(storage, { ...options, classicGroup: classicFormGroupForCategories(['base', 'champion']) });
+  const second = saveClassic(storage, { ...options, classicGroup: classicFormGroupForCategories(['hero', 'evolution']) });
+  assert.equal(first.title, 'Cards + Champions official ranking');
+  assert.deepEqual(first.rankings.A, [base.id, champion.id]);
+  assert.deepEqual(second.rankings.A, [evolution.id, hero.id]);
+  assert.deepEqual(readOfficialRankings(storage), [builtIn, first, second]);
+
+  const updated = saveClassic(storage, {
+    ...options, classicGroup: classicFormGroupForCategories(['champion', 'base']),
+    title: 'Cards and Champions revised', rankings: { S: [champion.id] },
+  });
+  const revision = { ...updated, savedAt: new Date(Date.parse(first.savedAt) + 60_000).toISOString() };
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + revision.id, JSON.stringify(revision));
+  assert.equal(revision.classicGroup, first.classicGroup);
+  assert.deepEqual(readOfficialRankings(storage), [builtIn, revision, second]);
+  assert.ok(readOfficialRevisions(storage).some(({ id }) => id === first.id));
+});
+
 test('pre-slot Classic snapshots are available in All forms without changing the stored revision', () => {
   const storage = memoryStorage();
   const snapshot = saveClassic(storage, { season: 90 });
@@ -307,6 +359,7 @@ test('invalid Classic season, cutoff, date and empty rankings leave storage unto
   assert.throws(() => saveClassic(storage, { date: '' }), /date/i);
   assert.throws(() => saveClassic(storage, { rankings: { A: ['unknown'] } }), /at least one Classic card or form/i);
   assert.throws(() => saveClassic(storage, { classicGroup: 'champion' }), /ranking slot/i);
+  assert.throws(() => saveClassic(storage, { classicGroup: 'custom:champion,base' }), /ranking slot/i);
   assert.throws(() => saveClassic(storage, { classicGroup: 'tower_troop' }), /at least one Classic card or form/i);
   assert.equal(storage.length, 0);
 });

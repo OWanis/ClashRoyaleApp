@@ -1,5 +1,5 @@
 import {
-  CHAOS_RARITIES, CLASSIC_FORM_GROUPS, RARITIES, chaosCardRankId, classicFormGroupIncludes, validateRankings, validateTiers,
+  CHAOS_RARITIES, CLASSIC_FORM_GROUPS, RARITIES, chaosCardRankId, classicFormGroup, classicFormGroupIncludes, validateRankings, validateTiers,
 } from './tier-list-model.js';
 import { formatChaosSeason } from './chaos-card-history.js';
 import { normalizeAvailability } from './tier-list-availability.js';
@@ -15,7 +15,7 @@ export const OFFICIAL_CARDS_GROUP = { id: 'cards', label: 'Cards', color: '#9bb2
 
 const defaultProfile = { name: 'Not Enough Elixir', avatar: '' };
 const chaosGroupOrder = [...CHAOS_RARITIES, OFFICIAL_CARDS_GROUP].map(({ id }) => id);
-const classicGroupOrder = CLASSIC_FORM_GROUPS.map(({ id }) => id);
+const classicGroupOrder = new Map(CLASSIC_FORM_GROUPS.map(({ id }, index) => [id, index]));
 
 export const formatOfficialSeason = formatChaosSeason;
 
@@ -198,7 +198,7 @@ function normalizeSnapshot(snapshot, id) {
   }
   if (classic) {
     const { availability: storedAvailability, classicGroup = 'all', ...record } = snapshot;
-    if (!classicGroupOrder.includes(classicGroup)) throw new Error('Invalid Classic official ranking group');
+    if (!classicFormGroup(classicGroup)) throw new Error('Invalid Classic official ranking group');
     const availability = classicAvailability(storedAvailability);
     return { ...record, classicGroup, tiers, rankings, ...(availability ? { availability } : {}) };
   }
@@ -244,22 +244,31 @@ export function readOfficialRankings(storage = globalThis.localStorage, profileI
     if (!slots.has(key)) slots.set(key, snapshot);
   }
   return [...slots.values()].sort((a, b) => b.officialSeason - a.officialSeason || a.mode.localeCompare(b.mode) ||
-    (a.mode === 'classic' ? classicGroupOrder.indexOf(a.classicGroup) - classicGroupOrder.indexOf(b.classicGroup)
+    (a.mode === 'classic' ? compareClassicGroups(a.classicGroup, b.classicGroup)
       : chaosGroupOrder.indexOf(a.rarity) - chaosGroupOrder.indexOf(b.rarity)));
+}
+
+function compareClassicGroups(a, b) {
+  const first = classicGroupOrder.get(a) ?? classicGroupOrder.size;
+  const second = classicGroupOrder.get(b) ?? classicGroupOrder.size;
+  return first - second || a.localeCompare(b);
 }
 
 function classicRanking({ season = null, classicGroup = 'all', availability: cutoff, title, rankings, tiers, items }) {
   if (season !== null && !validSeason(season)) throw new Error('Enter a positive whole season number or leave it blank.');
-  if (!classicGroupOrder.includes(classicGroup)) throw new Error('Choose a Classic official ranking slot.');
+  const group = classicFormGroup(classicGroup);
+  if (!group) throw new Error('Choose a Classic official ranking slot.');
   const availability = classicAvailability(cutoff);
-  const eligible = items.filter(item => typeof item?.id === 'string' && item.id.trim() && classicFormGroupIncludes(classicGroup, item.category));
+  const eligible = items.filter(item => typeof item?.id === 'string' && item.id.trim() &&
+    classicFormGroupIncludes(classicGroup, item.category));
   const ids = new Set(eligible.map(item => item.id));
   const placements = validateRankings(rankings, ids, tiers);
   if (!Object.values(placements).some(ids => ids.length)) throw new Error('Rank at least one Classic card or form in the selected slot.');
   const seasonLabel = season === null ? 'No season' : `Season ${season}`;
   const matchingLabel = season !== null && Number(availability?.season?.match(/^Season (\d+)(?:\s|$)/i)?.[1]) === season;
+  const defaultTitle = classicGroupOrder.has(classicGroup) ? 'Classic official ranking' : `${group.label} official ranking`;
   return {
-    title: (typeof title === 'string' ? title.trim() : '') || 'Classic official ranking',
+    title: (typeof title === 'string' ? title.trim() : '') || defaultTitle,
     season: matchingLabel ? availability.season : seasonLabel,
     officialSeason: season,
     classicGroup,
