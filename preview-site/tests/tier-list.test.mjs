@@ -239,6 +239,11 @@ test('availability covers the catalog forms and seasons have an inclusive end be
   }
   const season88 = CLASSIC_SEASONS.find(season => season.id === '88');
   const season89 = CLASSIC_SEASONS.find(season => season.id === '89');
+  const season90 = CLASSIC_SEASONS.find(season => season.id === '90');
   assert.equal(season88.end, '2026-11-01');
   assert.equal(season89.start, '2026-11-02');
+  assert.equal(season89.end, '2026-12-06');
+  assert.deepEqual(season90, {
+    id: '90', label: 'Season 90 · December 2026', start: '2026-12-07', end: '2027-01-03',
+  });
 });

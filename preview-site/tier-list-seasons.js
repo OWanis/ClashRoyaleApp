@@ -63,10 +63,18 @@ const supplementalSeasons = [
     sourceUrl: 'https://royaleapi.com/blog/season-89-november-2026-season-info',
     quote: 'Giant (November 2 - December 7, Full Season)',
   },
+  {
+    id: '90',
+    start: '2026-12-07',
+    endExclusive: '2027-01-04',
+    sourceUrl: 'https://note.com/kabutom/n/n539d63307704',
+    quote: '開始終了：12/7(月)～2027/1/4(月)',
+  },
 ];
 
+// Supplemental reports can add confirmed end dates to the release archive.
 const seasonById = new Map(
-  [...archivedSeasons, ...supplementalSeasons, ...globalThis.RELEASE_DATA.seasons].map(season => [season.id, season]),
+  [...archivedSeasons, ...globalThis.RELEASE_DATA.seasons, ...supplementalSeasons].map(season => [season.id, season]),
 );
 const monthFormatter = new Intl.DateTimeFormat('en', {
   month: 'long',

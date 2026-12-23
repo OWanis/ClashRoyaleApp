@@ -46,16 +46,53 @@
   font-size: .96rem;
 }
 
-.tier-official-profile-select {
-  flex: 1 1 145px;
+.tier-official-profile.has-chooser {
+  display: grid;
+  grid-template-columns: 43px minmax(0, 1fr) auto;
+  grid-template-areas: ". label ." "avatar chooser actions";
+  gap: 5px 10px;
+}
+
+.tier-official-profile.has-chooser .tier-official-avatar { grid-area: avatar; }
+
+.tier-official-profile-label {
+  grid-area: label;
+  color: #b6c9e5;
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.tier-official-profile-picker {
+  grid-area: chooser;
+  position: relative;
+}
+
+.tier-official-profile-picker select {
+  min-height: 43px;
+  appearance: none;
+  padding: 8px 36px 8px 12px;
+}
+
+.tier-official-profile-picker::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 14px;
+  width: 8px;
+  height: 8px;
+  border: solid #b6c9e5;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 
 .tier-official-profile-actions {
+  grid-area: actions;
   display: flex;
-  flex-wrap: wrap;
   gap: 7px;
-  margin-inline-start: auto;
 }
+
+.tier-official-profile-actions .tier-archive-button { min-height: 43px; }
 
 .tier-official-dialog[data-view="save"] .tier-official-profile {
   margin-bottom: 14px;
@@ -184,16 +221,25 @@
   margin-top: 15px;
 }
 
+@media (max-width: 540px) {
+  .tier-official-profile.has-chooser {
+    grid-template-columns: 43px minmax(0, 1fr);
+    grid-template-areas: ". label" "avatar chooser" "actions actions";
+  }
+
+  .tier-official-profile-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 5px;
+  }
+}
+
 @media (max-width: 420px) {
   .tier-official-tools .tier-archive-button {
     width: 100%;
   }
 
-  .tier-official-profile .tier-archive-button {
+  .tier-official-profile > .tier-archive-button {
     margin-inline-start: auto;
-  }
-
-  .tier-official-profile-actions .tier-archive-button {
-    margin-inline-start: 0;
   }
 }

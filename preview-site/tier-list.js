@@ -36,10 +36,12 @@ const icons = {
 
 const LEGACY_CHAOS_SEASON = 3;
 const CHAOS_CARDS = 'chaosCards';
+const HERO_CHAMPION_FILTER = 'hero-champion';
+const HERO_CHAMPION_FORMS = ['hero', 'champion'];
 const FORM_FILTERS = [
   { id: 'all', label: 'All forms' }, { id: 'base', label: 'Cards' },
-  { id: 'evolution', label: 'Evolutions' }, { id: 'hero', label: 'Heroes' },
-  { id: 'champion', label: 'Champions' }, { id: 'tower_troop', label: 'Tower Troops' },
+  { id: 'evolution', label: 'Evolutions' }, { id: HERO_CHAMPION_FILTER, label: 'Heroes & Champions' },
+  { id: 'tower_troop', label: 'Tower Troops' },
 ];
 const DEFAULT_FILTER = { type: 'all', sort: 'az', query: '' };
 const dateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -103,7 +105,7 @@ function cardTile(item, inPool = false) {
   }
   setPressed(tile, false);
   const art = cardArt(item, !inPool);
-  if (!modifier && item.detail && item.category !== 'evolution') {
+  if (!modifier && item.detail && item.category !== 'evolution' && !HERO_CHAMPION_FORMS.includes(item.category)) {
     const emblem = el('span', 'tier-card-emblem');
     emblem.setAttribute('aria-hidden', 'true');
     art.append(emblem);
@@ -780,8 +782,9 @@ function start(catalog) {
     const query = filter.query.trim().toLowerCase();
     const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const queryKey = normalize(query);
+    const categories = filter.category === HERO_CHAMPION_FILTER ? HERO_CHAMPION_FORMS : [filter.category];
     const eligible = items[key].filter(card => (key !== 'classic' || classicCardStatus(card.id) === 'available')
-      && (filter.category === 'all' || filter.category === card.category));
+      && (filter.category === 'all' || categories.includes(card.category)));
     const candidates = eligible.filter(card => !ranked.has(card.id));
     const filtered = candidates.filter(card => {
       if (filter.type !== 'all' && card.type !== filter.type) return false;

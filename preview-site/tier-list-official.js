@@ -77,7 +77,7 @@ function seasonLabel(mode, season) {
   return validSeason(season) ? classicSeasonLabels.get(season) ?? `Season ${season}` : 'No season';
 }
 
-function profileCard({ name, avatar }, { control, actions } = {}) {
+function profileCard({ name, avatar }, { chooser, actions } = {}) {
   const card = element('div', 'tier-official-profile');
   const image = element('span', 'tier-official-avatar');
   image.setAttribute('aria-hidden', 'true');
@@ -90,7 +90,17 @@ function profileCard({ name, avatar }, { control, actions } = {}) {
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('');
     image.textContent = initials.toLocaleUpperCase();
   }
-  card.append(image, control ?? element('strong', 'tier-official-profile-name', name));
+  card.append(image);
+  if (chooser) {
+    card.classList.add('has-chooser');
+    const label = element('label', 'tier-official-profile-label', 'Active profile');
+    label.htmlFor = chooser.id;
+    const picker = element('div', 'tier-archive-field tier-official-profile-picker');
+    picker.append(chooser);
+    card.append(label, picker);
+  } else {
+    card.append(element('strong', 'tier-official-profile-name', name));
+  }
   if (actions) card.append(actions);
   return card;
 }
@@ -243,15 +253,13 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     ]);
     if (current !== null) seasons.add(current);
     const chooser = element('select');
-    chooser.setAttribute('aria-label', 'Active profile');
+    chooser.id = 'tier-official-active-profile';
     for (const entry of profiles) {
       const option = element('option', '', entry.name);
       option.value = entry.id;
       chooser.append(option);
     }
     chooser.value = profile.id;
-    const profileField = field('Active profile', chooser);
-    profileField.classList.add('tier-official-profile-select');
     const profileActions = element('div', 'tier-official-profile-actions');
     const profileError = errorMessage();
     chooser.addEventListener('change', () => {
@@ -291,7 +299,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     const help = element('p', 'tier-official-help', classic
       ? 'Load restores the saved ranking, tier layout, and card availability. Undo brings back your draft.'
       : 'Load opens a saved ranking and its tier layout in the catalog season. Undo restores that season’s draft.');
-    content.append(profileCard(profile, { control: profileField, actions: profileActions }), profileError, tools, help, slots,
+    content.append(profileCard(profile, { chooser, actions: profileActions }), profileError, tools, help, slots,
       element('p', 'tier-archive-note', 'Official rankings and profiles are saved in this browser.'));
 
     function renderSlots() {
