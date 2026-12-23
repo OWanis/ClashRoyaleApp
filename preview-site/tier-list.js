@@ -76,6 +76,7 @@ function readDraft() {
 
 function cardArt(item, priority = false) {
   const art = el('span', 'tier-card-art');
+  art.classList.toggle('is-tower-troop', item.category === 'tower_troop');
   if (item.image) {
     const image = el('img');
     image.src = item.image;
@@ -105,11 +106,6 @@ function cardTile(item, inPool = false) {
   }
   setPressed(tile, false);
   const art = cardArt(item, !inPool);
-  if (!modifier && item.detail && item.category !== 'evolution' && !HERO_CHAMPION_FORMS.includes(item.category)) {
-    const emblem = el('span', 'tier-card-emblem');
-    emblem.setAttribute('aria-hidden', 'true');
-    art.append(emblem);
-  }
   if (!modifier && item.elixir !== null) {
     const cost = el('span', 'tier-card-elixir', String(item.elixir));
     cost.setAttribute('aria-hidden', 'true');

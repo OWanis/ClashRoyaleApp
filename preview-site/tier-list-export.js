@@ -140,7 +140,7 @@ function drawCard(context, card, image, x, y, showNames, monochromeStyle) {
   const color = card.color || '#54769a';
   context.save();
   box(context, x + 3, y + 3, cardWidth - 6, artworkHeight - 6, 9);
-  context.fillStyle = '#142137';
+  context.fillStyle = card.category === 'tower_troop' ? '#292929' : '#142137';
   context.fill();
   context.strokeStyle = color;
   context.lineWidth = 1.2;

@@ -128,7 +128,7 @@ const FORM_GROUPS = {
   evolution: { id: 'evolution', label: 'Evolution', color: '#c778ff' },
   hero: { id: 'hero', label: 'Hero', color: '#f3c66a' },
   champion: { id: 'champion', label: 'Champion', color: '#ffae56' },
-  tower_troop: { id: 'tower_troop', label: 'Tower Troop', color: '#6cb5f7' },
+  tower_troop: { id: 'tower_troop', label: 'Tower Troop', color: '#a2a2a2' },
   base: { id: 'base', label: 'Base Card', color: '#9bb2cd' },
 };
 
