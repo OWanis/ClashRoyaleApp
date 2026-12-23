@@ -5,6 +5,8 @@ import { normalizeAvailability } from './tier-list-availability.js';
 export const DEFAULT_OFFICIAL_SEASON = 3;
 export const OFFICIAL_RANKINGS_PREFIX = 'clash-meta-lab:tier-list-official:v1:';
 export const RANKING_PROFILE_KEY = 'clash-meta-lab:tier-list-profile:v1';
+export const RANKING_PROFILES_KEY = 'clash-meta-lab:tier-list-profiles:v2';
+export const DEFAULT_RANKING_PROFILE_ID = 'default';
 export const RANKING_PROFILE_NAME_LIMIT = 80;
 export const RANKING_PROFILE_AVATAR_LIMIT = 100_000;
 export const OFFICIAL_CARDS_GROUP = { id: 'cards', label: 'Cards', color: '#9bb2cd' };
@@ -50,24 +52,99 @@ function normalizeProfile(profile) {
   return { name, avatar };
 }
 
-export function readRankingProfile(storage = globalThis.localStorage) {
-  const raw = storage.getItem(RANKING_PROFILE_KEY);
-  if (raw === null) return { ...defaultProfile };
+function validProfileId(id) {
+  return typeof id === 'string' && /^[a-z0-9-]{1,80}$/i.test(id);
+}
+
+function newRankingId() {
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+}
+
+function activeProfile(state) {
+  return state.profiles.find(profile => profile.id === state.activeId);
+}
+
+export function readRankingProfiles(storage = globalThis.localStorage) {
   try {
-    return normalizeProfile(JSON.parse(raw));
+    const raw = storage.getItem(RANKING_PROFILES_KEY);
+    if (raw === null) {
+      const legacy = storage.getItem(RANKING_PROFILE_KEY);
+      const profile = legacy === null ? defaultProfile : normalizeProfile(JSON.parse(legacy));
+      return { activeId: DEFAULT_RANKING_PROFILE_ID, profiles: [{ id: DEFAULT_RANKING_PROFILE_ID, ...profile }] };
+    }
+
+    const { activeId, profiles } = JSON.parse(raw);
+    if (!Array.isArray(profiles)) throw new Error('Invalid ranking profiles');
+    const ids = new Set();
+    const names = new Set();
+    const records = profiles.map(profile => {
+      const id = profile?.id;
+      const details = normalizeProfile(profile);
+      const name = details.name.toLowerCase();
+      if (!validProfileId(id) || ids.has(id) || names.has(name)) throw new Error('Invalid ranking profile');
+      ids.add(id);
+      names.add(name);
+      return { id, ...details };
+    });
+    if (!ids.has(DEFAULT_RANKING_PROFILE_ID) || !ids.has(activeId)) throw new Error('Invalid active ranking profile');
+    return { activeId, profiles: records };
   } catch (error) {
-    throw new Error('The ranking profile could not be read.', { cause: error });
+    throw new Error('Ranking profiles could not be read from this browser.', { cause: error });
   }
 }
 
-export function saveRankingProfile(profile, storage = globalThis.localStorage) {
-  const normalized = normalizeProfile(profile);
+function storeRankingProfiles(state, storage) {
   try {
-    storage.setItem(RANKING_PROFILE_KEY, JSON.stringify(normalized));
+    storage.setItem(RANKING_PROFILES_KEY, JSON.stringify(state));
   } catch (error) {
     throw new Error('The ranking profile could not be saved in this browser.', { cause: error });
   }
-  return normalized;
+}
+
+function uniqueProfileName(name, profiles, exceptId) {
+  if (profiles.some(profile => profile.id !== exceptId && profile.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error('A ranking profile already uses that name.');
+  }
+}
+
+function checkProfileStillActive(expectedId, activeId) {
+  if (expectedId !== undefined && expectedId !== activeId) {
+    throw new Error('The active ranking profile changed. Reopen this form and try again.');
+  }
+}
+
+export function readRankingProfile(storage = globalThis.localStorage) {
+  const { name, avatar } = activeProfile(readRankingProfiles(storage));
+  return { name, avatar };
+}
+
+export function saveRankingProfile(profile, storage = globalThis.localStorage) {
+  const details = normalizeProfile(profile);
+  const { activeId, profiles } = readRankingProfiles(storage);
+  checkProfileStillActive(profile.id, activeId);
+  uniqueProfileName(details.name, profiles, activeId);
+  const updated = profiles.map(entry => entry.id === activeId ? { id: activeId, ...details } : entry);
+  storeRankingProfiles({ activeId, profiles: updated }, storage);
+  return details;
+}
+
+export function createRankingProfile(profile, storage = globalThis.localStorage) {
+  const details = normalizeProfile(profile);
+  const { profiles } = readRankingProfiles(storage);
+  uniqueProfileName(details.name, profiles);
+  const id = newRankingId();
+  if (profiles.some(entry => entry.id === id)) throw new Error('Could not create a unique ranking profile.');
+  const created = { id, ...details };
+  storeRankingProfiles({ activeId: id, profiles: [...profiles, created] }, storage);
+  return created;
+}
+
+export function selectRankingProfile(id, storage = globalThis.localStorage) {
+  const state = readRankingProfiles(storage);
+  const selected = state.profiles.find(profile => profile.id === id);
+  if (!selected) throw new Error('Choose an existing ranking profile.');
+  if (state.activeId !== id) storeRankingProfiles({ ...state, activeId: id }, storage);
+  return selected;
 }
 
 function modifierDetails(value) {
@@ -131,14 +208,23 @@ function newestFirst(first, second) {
   return difference || (first.id === second.id ? 0 : first.id < second.id ? 1 : -1);
 }
 
-export function readOfficialRevisions(storage = globalThis.localStorage) {
+export function readOfficialRevisions(storage = globalThis.localStorage, profileId) {
   const revisions = [];
   try {
+    const owner = profileId ?? readRankingProfiles(storage).activeId;
     for (let index = 0; index < storage.length; index++) {
       const key = storage.key(index);
       if (!key?.startsWith(OFFICIAL_RANKINGS_PREFIX)) continue;
       const raw = storage.getItem(key);
-      if (raw !== null) revisions.push(normalizeSnapshot(JSON.parse(raw), key.slice(OFFICIAL_RANKINGS_PREFIX.length)));
+      if (raw === null) continue;
+      const snapshot = JSON.parse(raw);
+      if (!snapshot || typeof snapshot !== 'object') throw new Error('Invalid official ranking');
+      // Every ranking recorded before multiple profiles belongs to the original profile.
+      const snapshotOwner = Object.hasOwn(snapshot, 'profileId') ? snapshot.profileId : DEFAULT_RANKING_PROFILE_ID;
+      if (!validProfileId(snapshotOwner)) throw new Error('Invalid official ranking profile');
+      if (snapshotOwner === owner) {
+        revisions.push(normalizeSnapshot({ ...snapshot, profileId: snapshotOwner }, key.slice(OFFICIAL_RANKINGS_PREFIX.length)));
+      }
     }
   } catch (error) {
     throw new Error('Official rankings could not be read from this browser.', { cause: error });
@@ -146,9 +232,9 @@ export function readOfficialRevisions(storage = globalThis.localStorage) {
   return revisions.sort(newestFirst);
 }
 
-export function readOfficialRankings(storage = globalThis.localStorage) {
+export function readOfficialRankings(storage = globalThis.localStorage, profileId) {
   const slots = new Map();
-  for (const snapshot of readOfficialRevisions(storage)) {
+  for (const snapshot of readOfficialRevisions(storage, profileId)) {
     const key = snapshot.mode === 'classic' ? `classic:${snapshot.officialSeason}` : `chaos:${snapshot.officialSeason}:${snapshot.rarity}`;
     if (!slots.has(key)) slots.set(key, snapshot);
   }
@@ -204,16 +290,18 @@ function chaosRanking({ season, catalogSeason = DEFAULT_OFFICIAL_SEASON, rarity,
   };
 }
 
-export function saveOfficialRanking({ mode = 'chaos', tiers, items = [], name, date, ...options }, storage = globalThis.localStorage) {
+export function saveOfficialRanking({ mode = 'chaos', tiers, items = [], name, date, profileId, ...options }, storage = globalThis.localStorage) {
   if (!['classic', 'chaos'].includes(mode)) throw new Error('Choose a tier list mode.');
   if (!validDate(date)) throw new Error('Enter a valid ranking date.');
 
   const activeTiers = validateTiers(tiers);
   const ranking = { ...options, tiers: activeTiers, items };
   const details = mode === 'classic' ? classicRanking(ranking) : chaosRanking(ranking);
-  const creator = name === undefined ? readRankingProfile(storage).name : profileName(name);
-  const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
-  const snapshot = { id, mode, creator, date, savedAt: new Date().toISOString(), tiers: activeTiers, ...details };
+  const profile = activeProfile(readRankingProfiles(storage));
+  checkProfileStillActive(profileId, profile.id);
+  const creator = name === undefined ? profile.name : profileName(name);
+  const id = newRankingId();
+  const snapshot = { id, profileId: profile.id, mode, creator, date, savedAt: new Date().toISOString(), tiers: activeTiers, ...details };
   try {
     const key = OFFICIAL_RANKINGS_PREFIX + id;
     if (storage.getItem(key) !== null) throw new Error('Official ranking ID collision');

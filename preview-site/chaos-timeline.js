@@ -1,5 +1,5 @@
 import { chaosBalanceTimeline, chaosModifiersForSeason } from './chaos-card-history.js';
-import { readPreviousChaosRanks } from './tier-list-card-rank.js';
+import { isOfficialRankingStorageKey, readPreviousChaosRanks } from './tier-list-card-rank.js';
 import { CHAOS_RARITIES } from './tier-list-model.js';
 
 const rarities = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
@@ -272,7 +272,7 @@ function renderView(panel, cards, openCard) {
       }
     }
     if (!found) {
-      rankNotice.textContent = 'No previous-season ranks for these results in this browser.';
+      rankNotice.textContent = 'No previous-season ranks for these results under the active profile.';
       rankNotice.hidden = false;
     }
   }
@@ -318,6 +318,9 @@ function renderView(panel, cards, openCard) {
     refreshRanks();
   });
   window.addEventListener('focus', refreshRanks);
+  window.addEventListener('storage', event => {
+    if (rankToggle.getAttribute('aria-pressed') === 'true' && isOfficialRankingStorageKey(event.key)) refreshRanks();
+  });
   season.addEventListener('change', update);
   search.addEventListener('input', update);
   update();

@@ -5,9 +5,9 @@ import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
 import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankOf, matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
-import { readPreviousChaosCardRank } from './tier-list-card-rank.js';
+import { isOfficialRankingStorageKey, readPreviousChaosCardRank } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
-import { OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
+import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
 import { createTierConfig } from './tier-list-config.js';
 import { createTierDatePicker } from './tier-list-date-picker.js';
 import { createTierThemes } from './tier-list-themes.js';
@@ -395,6 +395,7 @@ function start(catalog) {
 
   const official = createTierOfficial({
     root: $('tier-official-root'),
+    onProfileChange: refreshOfficialRankings,
     getState: () => {
       if (mode === 'classic') {
         const season = /^Season (\d+)\b/i.exec(classicAvailability?.season ?? '')?.[1];
@@ -982,7 +983,7 @@ function start(catalog) {
   $('tier-archive').addEventListener('click', () => archive.openArchive());
   $('tier-official').addEventListener('click', () => official.openArchive());
   window.addEventListener('storage', event => {
-    if (event.key === null || event.key.startsWith(OFFICIAL_RANKINGS_PREFIX)) refreshOfficialRankings();
+    if (isOfficialRankingStorageKey(event.key)) refreshOfficialRankings();
   });
   returnButton.addEventListener('click', event => {
     if (picked) place(picked, null, null, event.detail === 0);

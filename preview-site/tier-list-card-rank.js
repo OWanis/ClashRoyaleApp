@@ -1,7 +1,10 @@
 import { CHAOS_CATALOG_SEASONS, chaosModifiersForSeason } from './chaos-card-history.js';
 import { readTierListSnapshots } from './tier-list-archive.js';
 import { chaosCardRankId, TIER_LIST_DRAFT_KEY, TIERS, validateRankings, validateTiers } from './tier-list-model.js';
-import { OFFICIAL_CARDS_GROUP, officialRank, previousOfficialRank, readOfficialRankings, readRankingProfile } from './tier-list-official-model.js';
+import {
+  DEFAULT_RANKING_PROFILE_ID, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY,
+  RANKING_PROFILES_KEY, officialRank, previousOfficialRank, readOfficialRankings, readRankingProfiles,
+} from './tier-list-official-model.js';
 
 const ownerKey = name => name.trim().toLowerCase();
 
@@ -13,8 +16,8 @@ function readOr(read, fallback) {
   }
 }
 
-function readPersonalCardLists(storage) {
-  const owner = readOr(() => ownerKey(readRankingProfile(storage).name), '');
+function readPersonalCardLists(storage, name) {
+  const owner = ownerKey(name);
   const lists = readOr(() => readTierListSnapshots(TIERS, storage), [])
     .filter(snapshot => snapshot.mode === 'chaosCards')
     .sort((first, second) => second.savedAt.localeCompare(first.savedAt) ||
@@ -36,14 +39,21 @@ function previousCardDraft(drafts, season) {
   return { tiers, rankings: validateRankings(draft.rankings, ids, tiers) };
 }
 
+export function isOfficialRankingStorageKey(key) {
+  return key === null || key === RANKING_PROFILES_KEY || key === RANKING_PROFILE_KEY || key.startsWith(OFFICIAL_RANKINGS_PREFIX);
+}
+
 export function readPreviousChaosRanks(storage = globalThis.localStorage) {
+  const profileState = readOr(() => readRankingProfiles(storage), null);
+  const profile = profileState?.profiles.find(({ id }) => id === profileState.activeId);
   let officialLists;
   let savedCardLists;
   let drafts;
   const draftCardLists = new Map();
 
   function previousOfficial(season, group, id) {
-    officialLists ??= readOr(() => readOfficialRankings(storage), []);
+    if (!profile) return null;
+    officialLists ??= readOr(() => readOfficialRankings(storage, profile.id), []);
     const official = previousOfficialRank(officialLists, season, group, id);
     if (!official) return null;
     const { snapshot, ...rank } = official;
@@ -55,9 +65,9 @@ export function readPreviousChaosRanks(storage = globalThis.localStorage) {
     const official = previousOfficial(season, OFFICIAL_CARDS_GROUP.id, id);
     if (official) return official;
     const previousSeason = season - 1;
-    if (!CHAOS_CATALOG_SEASONS.includes(previousSeason)) return null;
+    if (profile?.id !== DEFAULT_RANKING_PROFILE_ID || !CHAOS_CATALOG_SEASONS.includes(previousSeason)) return null;
 
-    savedCardLists ??= readPersonalCardLists(storage);
+    savedCardLists ??= readPersonalCardLists(storage, profile.name);
     const list = savedCardLists.get(previousSeason);
     const saved = officialRank(list, id);
     if (saved) {

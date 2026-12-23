@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { chaosCardRankId, matchingPreviousTier, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
 import { readPreviousChaosCardRank, readPreviousChaosRanks } from '../tier-list-card-rank.js';
 import {
-  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, formatOfficialSeason,
+  DEFAULT_OFFICIAL_SEASON, DEFAULT_RANKING_PROFILE_ID, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, RANKING_PROFILES_KEY,
+  createRankingProfile, formatOfficialSeason,
   officialGroupsForSeason, officialRaritiesForSeason, officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
-  saveOfficialRanking, saveRankingProfile,
+  readRankingProfiles, saveOfficialRanking, saveRankingProfile, selectRankingProfile,
 } from '../tier-list-official-model.js';
 
 function memoryStorage() {
@@ -258,7 +259,7 @@ test('ranking profiles use browser storage and failed writes report an error', (
   const profile = saveRankingProfile({ name: '  New name  ', avatar: 'data:image/jpeg;base64,/9j/2Q==' }, storage);
   assert.equal(profile.name, 'New name');
   assert.deepEqual(readRankingProfile(storage), profile);
-  assert.ok(storage.getItem(RANKING_PROFILE_KEY));
+  assert.ok(storage.getItem(RANKING_PROFILES_KEY));
   assert.throws(() => saveRankingProfile({ name: ' ' }, storage), /profile name/i);
   assert.throws(() => saveRankingProfile({ name: 'New name', avatar: 'https://example.com/image.jpg' }, storage), /profile image/i);
 
@@ -270,6 +271,75 @@ test('ranking profiles use browser storage and failed writes report an error', (
 
   storage.setItem(OFFICIAL_RANKINGS_PREFIX + 'damaged', 'invalid JSON');
   assert.throws(() => readOfficialRevisions(storage), /could not be read/i);
+});
+
+test('the legacy profile and pre-profile official snapshots keep their original archive', () => {
+  const storage = memoryStorage();
+  const legacyProfile = { name: 'Omar', avatar: 'data:image/jpeg;base64,/9j/2Q==' };
+  const legacy = JSON.stringify(legacyProfile);
+  storage.setItem(RANKING_PROFILE_KEY, legacy);
+  assert.deepEqual(readRankingProfiles(storage), {
+    activeId: DEFAULT_RANKING_PROFILE_ID, profiles: [{ id: DEFAULT_RANKING_PROFILE_ID, ...legacyProfile }],
+  });
+
+  // Replicate the on-disk shape from before the profile ID was stored on every ranking.
+  const original = save(storage);
+  const { profileId, ...oldShape } = original;
+  assert.equal(profileId, DEFAULT_RANKING_PROFILE_ID);
+  const rankingKey = OFFICIAL_RANKINGS_PREFIX + original.id;
+  const oldRaw = JSON.stringify(oldShape);
+  storage.setItem(rankingKey, oldRaw);
+  assert.equal(storage.getItem(RANKING_PROFILES_KEY), null);
+  assert.deepEqual(readOfficialRankings(storage), [original]);
+
+  const other = createRankingProfile({ name: 'My guest' }, storage);
+  assert.notEqual(other.id, DEFAULT_RANKING_PROFILE_ID);
+  assert.equal(readRankingProfiles(storage).activeId, other.id);
+  assert.deepEqual(readOfficialRankings(storage), []);
+  assert.deepEqual(readOfficialRevisions(storage, DEFAULT_RANKING_PROFILE_ID), [original]);
+  assert.deepEqual(selectRankingProfile(DEFAULT_RANKING_PROFILE_ID, storage), { id: DEFAULT_RANKING_PROFILE_ID, ...legacyProfile });
+  saveRankingProfile({ id: DEFAULT_RANKING_PROFILE_ID, name: 'Omar renamed', avatar: legacyProfile.avatar }, storage);
+  assert.equal(readRankingProfile(storage).name, 'Omar renamed');
+  assert.deepEqual(readOfficialRankings(storage), [original]);
+  assert.equal(readOfficialRankings(storage)[0].creator, 'Omar');
+  assert.equal(storage.getItem(RANKING_PROFILE_KEY), legacy);
+  assert.equal(storage.getItem(rankingKey), oldRaw);
+});
+
+test('profiles keep separate Classic and modifier slot histories for the same season', () => {
+  const storage = memoryStorage();
+  const homeChaos = save(storage);
+  const homeClassic = saveClassic(storage, { season: 3, title: 'Home list' });
+  const guest = createRankingProfile({ name: '  Guest  ' }, storage);
+  assert.equal(guest.name, 'Guest');
+  assert.deepEqual(readRankingProfile(storage), { name: 'Guest', avatar: '' });
+  assert.throws(() => createRankingProfile({ name: ' guest ' }, storage), /already uses/i);
+  assert.throws(() => saveRankingProfile({ name: 'not enough elixir' }, storage), /already uses/i);
+
+  const guestChaos = save(storage, { profileId: guest.id, rankings: { F: [pekka.id] } });
+  const guestClassic = saveClassic(storage, { season: 3, profileId: guest.id, title: 'Guest list' });
+  assert.equal(guestChaos.profileId, guest.id);
+  assert.equal(guestClassic.creator, 'Guest');
+  const guestRevision = {
+    ...guestClassic, id: 'guest-revision', title: 'Guest revision', savedAt: new Date(Date.parse(guestClassic.savedAt) + 60_000).toISOString(),
+  };
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + guestRevision.id, JSON.stringify(guestRevision));
+  assert.deepEqual(readOfficialRankings(storage), [guestChaos, guestRevision]);
+  assert.deepEqual(readOfficialRevisions(storage).map(record => record.id).sort(), [guestChaos.id, guestClassic.id, guestRevision.id].sort());
+  assert.equal(previousOfficialRank(readOfficialRankings(storage), 4, 'common', pekka.id).tier, 'F');
+
+  selectRankingProfile(DEFAULT_RANKING_PROFILE_ID, storage);
+  assert.deepEqual(readOfficialRankings(storage), [homeChaos, homeClassic]);
+  assert.equal(previousOfficialRank(readOfficialRankings(storage), 4, 'common', pekka.id).tier, 'A');
+  assert.deepEqual(readOfficialRankings(storage, guest.id), [guestChaos, guestRevision]);
+  assert.equal(readRankingProfiles(storage).activeId, DEFAULT_RANKING_PROFILE_ID);
+
+  const before = storage.length;
+  assert.throws(() => save(storage, { profileId: guest.id }), /active ranking profile changed/i);
+  assert.throws(() => saveRankingProfile({ id: guest.id, name: 'Wrong profile' }, storage), /active ranking profile changed/i);
+  assert.throws(() => selectRankingProfile('missing', storage), /existing ranking profile/i);
+  assert.equal(storage.length, before);
+  assert.equal(readRankingProfile(storage).name, 'Not Enough Elixir');
 });
 
 function saveCardsSnapshot(storage, id, creator, savedAt, rankings, extra = {}) {

@@ -46,8 +46,23 @@
   font-size: .96rem;
 }
 
+.tier-official-profile-select {
+  flex: 1 1 145px;
+}
+
+.tier-official-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-inline-start: auto;
+}
+
 .tier-official-dialog[data-view="save"] .tier-official-profile {
   margin-bottom: 14px;
+}
+
+.tier-official-dialog[data-view="compare"] .tier-official-profile {
+  margin-top: 13px;
 }
 
 .tier-official-tools {
@@ -175,6 +190,10 @@
   }
 
   .tier-official-profile .tier-archive-button {
-    margin-left: auto;
+    margin-inline-start: auto;
+  }
+
+  .tier-official-profile-actions .tier-archive-button {
+    margin-inline-start: 0;
   }
 }

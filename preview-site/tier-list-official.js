@@ -2,9 +2,11 @@ import { CHAOS_RARITIES } from './tier-list-model.js';
 import { CHAOS_CATALOG_SEASONS } from './chaos-card-history.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import {
-  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, RANKING_PROFILE_AVATAR_LIMIT, RANKING_PROFILE_NAME_LIMIT,
+  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, RANKING_PROFILE_AVATAR_LIMIT, RANKING_PROFILE_KEY,
+  RANKING_PROFILE_NAME_LIMIT, RANKING_PROFILES_KEY,
+  createRankingProfile, selectRankingProfile,
   formatOfficialSeason, officialGroupsForSeason, officialRaritiesForSeason,
-  readOfficialRankings, readOfficialRevisions, readRankingProfile,
+  readOfficialRankings, readOfficialRevisions, readRankingProfiles,
   saveOfficialRanking, saveRankingProfile,
 } from './tier-list-official-model.js';
 import { renderOfficialComparison } from './tier-list-official-compare.js';
@@ -75,7 +77,7 @@ function seasonLabel(mode, season) {
   return validSeason(season) ? classicSeasonLabels.get(season) ?? `Season ${season}` : 'No season';
 }
 
-function profileCard({ name, avatar }, action) {
+function profileCard({ name, avatar }, { control, actions } = {}) {
   const card = element('div', 'tier-official-profile');
   const image = element('span', 'tier-official-avatar');
   image.setAttribute('aria-hidden', 'true');
@@ -88,9 +90,14 @@ function profileCard({ name, avatar }, action) {
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('');
     image.textContent = initials.toLocaleUpperCase();
   }
-  card.append(image, element('strong', 'tier-official-profile-name', name));
-  if (action) card.append(action);
+  card.append(image, control ?? element('strong', 'tier-official-profile-name', name));
+  if (actions) card.append(actions);
   return card;
+}
+
+function activeRankingProfile() {
+  const { activeId, profiles } = readRankingProfiles();
+  return profiles.find(profile => profile.id === activeId);
 }
 
 async function prepareAvatar(file) {
@@ -118,7 +125,7 @@ async function prepareAvatar(file) {
   }
 }
 
-export function createTierOfficial({ root, getState, onLoad, onSave, onStatus }) {
+export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, onProfileChange }) {
   const dialog = element('dialog', 'tier-archive-dialog tier-official-dialog');
   dialog.setAttribute('aria-labelledby', 'tier-official-title');
   const header = element('div', 'tier-archive-header');
@@ -135,6 +142,12 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
 
   const archiveSeasons = new Map();
 
+  window.addEventListener('storage', event => {
+    if (!dialog.open || (event.key !== null && event.key !== RANKING_PROFILES_KEY && event.key !== RANKING_PROFILE_KEY)) return;
+    if (dialog.dataset.view === 'archive') openArchive();
+    if (dialog.dataset.view === 'compare') openComparison();
+  });
+
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const { left, right, top, bottom } = dialog.getBoundingClientRect();
@@ -150,7 +163,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     heading.focus();
   }
 
-  function snapshotRow(snapshot, revision = false) {
+  function snapshotRow(snapshot, profileId, revision = false) {
     const row = element('div', 'tier-official-entry');
     const description = element('div', 'tier-official-entry-copy');
     const classic = snapshot.mode === 'classic';
@@ -168,6 +181,15 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const label = classic ? snapshot.title : groupLabels.get(snapshot.rarity);
     load.setAttribute('aria-label', `Load ${label} ${revision ? 'revision' : 'ranking'} for ${seasonLabel(snapshot.mode, snapshot.officialSeason)}, ${dateText(snapshot.date)}`);
     load.addEventListener('click', () => {
+      try {
+        if (readRankingProfiles().activeId !== profileId) {
+          openArchive();
+          return;
+        }
+      } catch {
+        openArchive();
+        return;
+      }
       dialog.close();
       onLoad(snapshot);
     });
@@ -184,9 +206,10 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
       const state = getState();
       const { items, comparisonItems = items, rarity } = state;
       const mode = state.mode === 'classic' ? 'classic' : 'chaos';
-      const snapshots = readOfficialRankings().filter(snapshot => snapshot.mode === mode);
+      const profile = activeRankingProfile();
+      const snapshots = readOfficialRankings(undefined, profile.id).filter(snapshot => snapshot.mode === mode);
       const comparison = element('div', 'tier-official-comparison');
-      content.append(comparison);
+      content.append(profileCard(profile), comparison);
       renderOfficialComparison(comparison, {
         mode, snapshots, items: comparisonItems, rarity: groupLabels.has(rarity) ? rarity : snapshots[0]?.rarity ?? CHAOS_RARITIES[0].id,
       });
@@ -195,29 +218,58 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     }
   }
 
-  function openArchive() {
+  function openArchive({ focusProfile = false } = {}) {
     const state = getState();
     const classic = state.mode === 'classic';
     const mode = classic ? 'classic' : 'chaos';
     show('archive', classic ? 'Classic Official Rankings' : 'Official Rankings');
-    let profile, active, revisions;
+    let profile, profiles, active, revisions;
     try {
-      profile = readRankingProfile();
-      active = readOfficialRankings().filter(snapshot => snapshot.mode === mode);
-      revisions = readOfficialRevisions().filter(snapshot => snapshot.mode === mode);
+      const account = readRankingProfiles();
+      profiles = account.profiles;
+      profile = profiles.find(entry => entry.id === account.activeId);
+      active = readOfficialRankings(undefined, profile.id).filter(snapshot => snapshot.mode === mode);
+      revisions = readOfficialRevisions(undefined, profile.id).filter(snapshot => snapshot.mode === mode);
     } catch {
       content.append(element('p', 'tier-archive-error', 'Could not read official rankings from this browser.'));
       return;
     }
     const current = validSeason(state.season) ? state.season : null;
     const defaultSeason = classic ? active[0]?.officialSeason ?? null : DEFAULT_OFFICIAL_SEASON;
-    const archiveSeason = archiveSeasons.has(mode) ? archiveSeasons.get(mode) : current ?? defaultSeason;
+    const archiveKey = `${profile.id}:${mode}`;
+    const archiveSeason = archiveSeasons.has(archiveKey) ? archiveSeasons.get(archiveKey) : current ?? defaultSeason;
     const seasons = new Set([
       ...(classic ? [null] : CHAOS_CATALOG_SEASONS), archiveSeason, ...active.map(snapshot => snapshot.officialSeason),
     ]);
     if (current !== null) seasons.add(current);
+    const chooser = element('select');
+    chooser.setAttribute('aria-label', 'Active profile');
+    for (const entry of profiles) {
+      const option = element('option', '', entry.name);
+      option.value = entry.id;
+      chooser.append(option);
+    }
+    chooser.value = profile.id;
+    const profileField = field('Active profile', chooser);
+    profileField.classList.add('tier-official-profile-select');
+    const profileActions = element('div', 'tier-official-profile-actions');
+    const profileError = errorMessage();
+    chooser.addEventListener('change', () => {
+      try {
+        selectRankingProfile(chooser.value);
+      } catch (failure) {
+        chooser.value = profile.id;
+        showError(profileError, failure.message || 'Could not switch ranking profiles in this browser.');
+        return;
+      }
+      onProfileChange?.();
+      openArchive({ focusProfile: true });
+    });
+    const add = button('Add profile');
+    add.addEventListener('click', () => openProfile(true));
     const edit = button('Edit profile');
-    edit.addEventListener('click', openProfile);
+    edit.addEventListener('click', () => openProfile(false));
+    profileActions.append(add, edit);
     const season = element('select');
     for (const id of [...seasons].sort((first, second) => second - first)) {
       const option = element('option', '', seasonLabel(mode, id));
@@ -239,12 +291,12 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const help = element('p', 'tier-official-help', classic
       ? 'Load restores the saved ranking, tier layout, and card availability. Undo brings back your draft.'
       : 'Load opens a saved ranking and its tier layout in the catalog season. Undo restores that season’s draft.');
-    content.append(profileCard(profile, edit), tools, help, slots,
-      element('p', 'tier-archive-note', 'Official rankings and your profile are saved in this browser.'));
+    content.append(profileCard(profile, { control: profileField, actions: profileActions }), profileError, tools, help, slots,
+      element('p', 'tier-archive-note', 'Official rankings and profiles are saved in this browser.'));
 
     function renderSlots() {
       const selected = season.value === '' ? null : Number(season.value);
-      archiveSeasons.set(mode, selected);
+      archiveSeasons.set(archiveKey, selected);
       slots.replaceChildren();
       const groups = classic ? [classicGroup] : officialGroupsForSeason(selected);
       for (const { id, label, color } of groups) {
@@ -253,14 +305,14 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
         slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label));
         const belongs = snapshot => snapshot.officialSeason === selected && (classic || snapshot.rarity === id);
         const snapshot = active.find(belongs);
-        if (snapshot) slot.append(snapshotRow(snapshot));
+        if (snapshot) slot.append(snapshotRow(snapshot, profile.id));
         else slot.append(element('p', 'tier-official-help', id === cardsGroup
           ? 'No official Cards ranking saved for this season.' : 'No official ranking saved.'));
         const older = revisions.filter(record => belongs(record) && record.id !== snapshot?.id);
         if (older.length) {
           const details = element('details', 'tier-official-revisions');
           details.append(element('summary', '', `Earlier revisions (${older.length})`),
-            ...older.map(record => snapshotRow(record, true)));
+            ...older.map(record => snapshotRow(record, profile.id, true)));
           slot.append(details);
         }
         slots.append(slot);
@@ -269,6 +321,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
 
     season.addEventListener('change', renderSlots);
     renderSlots();
+    if (focusProfile) chooser.focus();
   }
 
   function openSave() {
@@ -280,7 +333,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     show('save', saveTitle);
     let profile;
     try {
-      profile = readRankingProfile();
+      profile = activeRankingProfile();
     } catch {
       content.append(element('p', 'tier-archive-error', 'Could not read your ranking profile from this browser.'));
       return;
@@ -297,7 +350,9 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
         }
       }
     }
-    content.append(profileCard(profile));
+    const switchProfile = button('Switch profile');
+    switchProfile.addEventListener('click', () => openArchive({ focusProfile: true }));
+    content.append(profileCard(profile, { actions: switchProfile }));
     if (!(classic ? ranked.length : counts.size)) {
       const instruction = classic ? 'Rank at least one form before saving an official Classic ranking.' : cardsBoard
         ? 'Rank at least one card on the Cards board to save an official Cards ranking.'
@@ -378,7 +433,10 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
       showError(error, '');
       let snapshot;
       try {
-        const existing = readOfficialRankings().find(record =>
+        if (readRankingProfiles().activeId !== profile.id) {
+          throw new Error('The active profile changed. Open the save form again.');
+        }
+        const existing = readOfficialRankings(undefined, profile.id).find(record =>
           record.mode === mode && record.officialSeason === values.season && (classic || record.rarity === values.rarity));
         if (existing && existing.id !== confirmedId) {
           pending = { values, id: existing.id };
@@ -391,14 +449,14 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
         }
         snapshot = saveOfficialRanking({
           ...values, mode, ...(classic ? { availability: state.availability } : { catalogSeason }),
-          name: profile.name, items: state.items, rankings: state.rankings, tiers: state.tiers,
+          profileId: profile.id, items: state.items, rankings: state.rankings, tiers: state.tiers,
         });
       } catch (failure) {
         showError(error, failure.message || 'Could not save the official ranking in this browser.');
         resetConfirmation();
         return;
       }
-      archiveSeasons.set(mode, snapshot.officialSeason);
+      archiveSeasons.set(`${profile.id}:${mode}`, snapshot.officialSeason);
       dialog.close();
       onSave?.(snapshot);
       onStatus?.(classic ? `Saved ${snapshot.title} as an official Classic ranking.`
@@ -429,11 +487,11 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     cancel.addEventListener('click', () => dialog.close());
   }
 
-  function openProfile() {
-    show('profile', 'Edit ranking profile');
+  function openProfile(creating) {
+    show('profile', creating ? 'Add ranking profile' : 'Edit ranking profile');
     let profile;
     try {
-      profile = readRankingProfile();
+      profile = creating ? { name: '', avatar: '' } : activeRankingProfile();
     } catch {
       content.append(element('p', 'tier-archive-error', 'Could not read your ranking profile from this browser.'));
       return;
@@ -456,7 +514,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     const actions = element('div', 'tier-archive-actions');
     const cancel = button('Cancel');
     cancel.addEventListener('click', openArchive);
-    const submit = button('Save profile', 'tier-archive-button tier-archive-primary');
+    const submit = button(creating ? 'Create profile' : 'Save profile', 'tier-archive-button tier-archive-primary');
     submit.type = 'submit';
     actions.append(cancel, submit);
     form.append(preview, field('Display name', name), field('Profile picture', picture), status, error, actions);
@@ -465,7 +523,9 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
     let avatar = profile.avatar;
     let upload = 0;
     function refreshPreview() {
-      preview.replaceChildren(profileCard({ name: name.value.trim() || profile.name, avatar }, avatar ? remove : null));
+      preview.replaceChildren(profileCard({ name: name.value.trim() || profile.name || 'New profile', avatar }, {
+        actions: avatar ? remove : null,
+      }));
     }
     function setWorking(working) {
       submit.disabled = working;
@@ -512,15 +572,18 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus })
         return;
       }
       try {
-        saveRankingProfile({ name: nextName, avatar });
-      } catch {
-        showError(error, 'Could not save your ranking profile in this browser.');
+        if (creating) createRankingProfile({ name: nextName, avatar });
+        else saveRankingProfile({ id: profile.id, name: nextName, avatar });
+      } catch (failure) {
+        showError(error, failure.message || 'Could not save your ranking profile in this browser.');
         return;
       }
-      openArchive();
-      onStatus?.('Ranking profile saved.');
+      onProfileChange?.();
+      openArchive({ focusProfile: true });
+      onStatus?.(creating ? 'Ranking profile created.' : 'Ranking profile saved.');
     });
     refreshPreview();
+    name.focus();
   }
 
   return { openArchive, openSave };
