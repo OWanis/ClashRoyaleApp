@@ -1,4 +1,6 @@
-import { CHAOS_RARITIES, RARITIES, chaosCardRankId, validateRankings, validateTiers } from './tier-list-model.js';
+import {
+  CHAOS_RARITIES, CLASSIC_FORM_GROUPS, RARITIES, chaosCardRankId, classicFormGroupIncludes, validateRankings, validateTiers,
+} from './tier-list-model.js';
 import { formatChaosSeason } from './chaos-card-history.js';
 import { normalizeAvailability } from './tier-list-availability.js';
 
@@ -12,7 +14,8 @@ export const RANKING_PROFILE_AVATAR_LIMIT = 100_000;
 export const OFFICIAL_CARDS_GROUP = { id: 'cards', label: 'Cards', color: '#9bb2cd' };
 
 const defaultProfile = { name: 'Not Enough Elixir', avatar: '' };
-const groupOrder = [...CHAOS_RARITIES, OFFICIAL_CARDS_GROUP].map(({ id }) => id);
+const chaosGroupOrder = [...CHAOS_RARITIES, OFFICIAL_CARDS_GROUP].map(({ id }) => id);
+const classicGroupOrder = CLASSIC_FORM_GROUPS.map(({ id }) => id);
 
 export const formatOfficialSeason = formatChaosSeason;
 
@@ -194,9 +197,10 @@ function normalizeSnapshot(snapshot, id) {
     throw new Error('Invalid official placements');
   }
   if (classic) {
-    const { availability: storedAvailability, ...record } = snapshot;
+    const { availability: storedAvailability, classicGroup = 'all', ...record } = snapshot;
+    if (!classicGroupOrder.includes(classicGroup)) throw new Error('Invalid Classic official ranking group');
     const availability = classicAvailability(storedAvailability);
-    return { ...record, tiers, rankings, ...(availability ? { availability } : {}) };
+    return { ...record, classicGroup, tiers, rankings, ...(availability ? { availability } : {}) };
   }
   const modifiers = cards ? {} : rankedModifierDetails(rankings, modifierId => snapshot.modifiers?.[modifierId]);
   const catalogSeason = validSeason(snapshot.catalogSeason) ? snapshot.catalogSeason : DEFAULT_OFFICIAL_SEASON;
@@ -235,25 +239,30 @@ export function readOfficialRevisions(storage = globalThis.localStorage, profile
 export function readOfficialRankings(storage = globalThis.localStorage, profileId) {
   const slots = new Map();
   for (const snapshot of readOfficialRevisions(storage, profileId)) {
-    const key = snapshot.mode === 'classic' ? `classic:${snapshot.officialSeason}` : `chaos:${snapshot.officialSeason}:${snapshot.rarity}`;
+    const group = snapshot.mode === 'classic' ? snapshot.classicGroup : snapshot.rarity;
+    const key = `${snapshot.mode}:${snapshot.officialSeason}:${group}`;
     if (!slots.has(key)) slots.set(key, snapshot);
   }
   return [...slots.values()].sort((a, b) => b.officialSeason - a.officialSeason || a.mode.localeCompare(b.mode) ||
-    groupOrder.indexOf(a.rarity) - groupOrder.indexOf(b.rarity));
+    (a.mode === 'classic' ? classicGroupOrder.indexOf(a.classicGroup) - classicGroupOrder.indexOf(b.classicGroup)
+      : chaosGroupOrder.indexOf(a.rarity) - chaosGroupOrder.indexOf(b.rarity)));
 }
 
-function classicRanking({ season = null, availability: cutoff, title, rankings, tiers, items }) {
+function classicRanking({ season = null, classicGroup = 'all', availability: cutoff, title, rankings, tiers, items }) {
   if (season !== null && !validSeason(season)) throw new Error('Enter a positive whole season number or leave it blank.');
+  if (!classicGroupOrder.includes(classicGroup)) throw new Error('Choose a Classic official ranking slot.');
   const availability = classicAvailability(cutoff);
-  const ids = new Set(items.map(item => item?.id).filter(id => typeof id === 'string' && id.trim()));
+  const eligible = items.filter(item => typeof item?.id === 'string' && item.id.trim() && classicFormGroupIncludes(classicGroup, item.category));
+  const ids = new Set(eligible.map(item => item.id));
   const placements = validateRankings(rankings, ids, tiers);
-  if (!Object.values(placements).some(ids => ids.length)) throw new Error('Rank at least one Classic card or form.');
+  if (!Object.values(placements).some(ids => ids.length)) throw new Error('Rank at least one Classic card or form in the selected slot.');
   const seasonLabel = season === null ? 'No season' : `Season ${season}`;
   const matchingLabel = season !== null && Number(availability?.season?.match(/^Season (\d+)(?:\s|$)/i)?.[1]) === season;
   return {
     title: (typeof title === 'string' ? title.trim() : '') || 'Classic official ranking',
     season: matchingLabel ? availability.season : seasonLabel,
     officialSeason: season,
+    classicGroup,
     rankings: placements,
     ...(availability ? { availability } : {}),
   };

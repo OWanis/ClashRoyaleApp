@@ -132,6 +132,19 @@ const FORM_GROUPS = {
   base: { id: 'base', label: 'Base Card', color: '#9bb2cd' },
 };
 
+export const CLASSIC_FORM_GROUPS = [
+  { id: 'all', label: 'All forms', color: FORM_GROUPS.base.color, categories: null },
+  { id: 'base', label: 'Cards', color: FORM_GROUPS.base.color, categories: ['base'] },
+  { id: 'evolution', label: 'Evolutions', color: FORM_GROUPS.evolution.color, categories: ['evolution'] },
+  { id: 'hero-champion', label: 'Heroes & Champions', color: FORM_GROUPS.hero.color, categories: ['hero', 'champion'] },
+  { id: 'tower_troop', label: 'Tower Troops', color: FORM_GROUPS.tower_troop.color, categories: ['tower_troop'] },
+];
+
+export function classicFormGroupIncludes(groupId, category) {
+  const group = CLASSIC_FORM_GROUPS.find(({ id }) => id === groupId);
+  return Boolean(group && (group.categories === null || group.categories.includes(category)));
+}
+
 export function buildItems(catalog, modifiers) {
   const cards = new Map(catalog.cards.map(card => [card.slug, card]));
   const classic = catalog.cards.flatMap(card => card.forms.map(form => {

@@ -3,7 +3,7 @@ import { CHAOS_CATALOG_SEASONS, LATEST_CHAOS_SEASON, chaosModifierChange, chaosM
 import { CLASSIC_AVAILABILITY } from './tier-list-availability-data.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import { availabilityAt, normalizeAvailability } from './tier-list-availability.js';
-import { TIERS, CHAOS_RARITIES, MODES, TIER_LIST_DRAFT_KEY, emptyRankings, rankOf, matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
+import { TIERS, CHAOS_RARITIES, CLASSIC_FORM_GROUPS, MODES, TIER_LIST_DRAFT_KEY, classicFormGroupIncludes, emptyRankings, rankOf, matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
 import { isOfficialRankingStorageKey, readPreviousChaosCardRank } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
@@ -36,13 +36,6 @@ const icons = {
 
 const LEGACY_CHAOS_SEASON = 3;
 const CHAOS_CARDS = 'chaosCards';
-const HERO_CHAMPION_FILTER = 'hero-champion';
-const HERO_CHAMPION_FORMS = ['hero', 'champion'];
-const FORM_FILTERS = [
-  { id: 'all', label: 'All forms' }, { id: 'base', label: 'Cards' },
-  { id: 'evolution', label: 'Evolutions' }, { id: HERO_CHAMPION_FILTER, label: 'Heroes & Champions' },
-  { id: 'tower_troop', label: 'Tower Troops' },
-];
 const DEFAULT_FILTER = { type: 'all', sort: 'az', query: '' };
 const dateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const formatDate = date => dateFormatter.format(new Date(date + 'T00:00:00Z'));
@@ -350,6 +343,7 @@ function start(catalog) {
     const rankings = validateRankings(snapshot.rankings, validIds.classic, tiers);
     record(rankings, { label }, {
       title: snapshot.title, tiers, availability: normalizeAvailability(snapshot.availability),
+      classicGroup: snapshot.classicGroup,
     });
     render();
     persist();
@@ -401,6 +395,7 @@ function start(catalog) {
           mode, season: season ? Number(season) : null, availability: classicAvailability,
           title: classicEdit.title, rankings: visibleRankings('classic'), tiers: classicEdit.tiers,
           items: items.classic, comparisonItems: items.classic, canSave: true,
+          classicGroup: filters.classic.category,
         };
       }
       const cards = boardKey() === CHAOS_CARDS;
@@ -474,7 +469,9 @@ function start(catalog) {
     return true;
   }
 
-  function record(rankings, move, { title = edits[boardKey()].title, tiers = edits[boardKey()].tiers, availability, chaosScope } = {}) {
+  function record(rankings, move, {
+    title = edits[boardKey()].title, tiers = edits[boardKey()].tiers, availability, chaosScope, classicGroup,
+  } = {}) {
     const edit = edits[boardKey()];
     const entry = { rankings: edit.rankings, title: edit.title, tiers: edit.tiers, move };
     if (availability !== undefined) {
@@ -482,6 +479,10 @@ function start(catalog) {
       classicAvailability = availability;
     }
     if (chaosScope) entry.chaosScope = swapChaosScope(chaosScope);
+    if (classicGroup !== undefined) {
+      entry.classicGroup = filters.classic.category;
+      filters.classic.category = classicGroup;
+    }
     edit.past.push(entry);
     edit.rankings = rankings;
     edit.title = title;
@@ -508,12 +509,16 @@ function start(catalog) {
       classicAvailability = entry.availability;
     }
     if (entry.chaosScope) previous.chaosScope = swapChaosScope(entry.chaosScope);
+    if (entry.classicGroup !== undefined) {
+      previous.classicGroup = filters.classic.category;
+      filters.classic.category = entry.classicGroup;
+    }
     target.push(previous);
     edit.rankings = entry.rankings;
     edit.title = entry.title;
     edit.tiers = entry.tiers;
     setPicked(null);
-    if (entry.chaosScope) render();
+    if (entry.chaosScope || entry.classicGroup !== undefined) render();
     else renderRankings();
     persist();
     const item = index[boardKey()].get(entry.move.id);
@@ -778,9 +783,9 @@ function start(catalog) {
     const query = filter.query.trim().toLowerCase();
     const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const queryKey = normalize(query);
-    const categories = filter.category === HERO_CHAMPION_FILTER ? HERO_CHAMPION_FORMS : [filter.category];
-    const eligible = items[key].filter(card => (key !== 'classic' || classicCardStatus(card.id) === 'available')
-      && (filter.category === 'all' || categories.includes(card.category)));
+    const eligible = items[key].filter(card => key === 'classic'
+      ? classicCardStatus(card.id) === 'available' && classicFormGroupIncludes(filter.category, card.category)
+      : filter.category === 'all' || filter.category === card.category);
     const candidates = eligible.filter(card => !ranked.has(card.id));
     const filtered = candidates.filter(card => {
       if (filter.type !== 'all' && card.type !== filter.type) return false;
@@ -917,7 +922,7 @@ function start(catalog) {
     if (mode === 'chaos') persist();
   }
 
-  filterButtons($('tier-card-groups'), FORM_FILTERS, changeCategory);
+  filterButtons($('tier-card-groups'), CLASSIC_FORM_GROUPS.map(({ id, label }) => ({ id, label })), changeCategory);
   for (const tab of document.querySelectorAll('[role="tab"][data-mode]')) {
     tab.addEventListener('click', () => {
       if (mode === tab.dataset.mode) return;

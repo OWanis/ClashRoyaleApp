@@ -1,4 +1,4 @@
-import { CHAOS_RARITIES } from './tier-list-model.js';
+import { CHAOS_RARITIES, CLASSIC_FORM_GROUPS, classicFormGroupIncludes } from './tier-list-model.js';
 import { CHAOS_CATALOG_SEASONS } from './chaos-card-history.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import {
@@ -13,8 +13,8 @@ import { renderOfficialComparison } from './tier-list-official-compare.js';
 
 const cardsGroup = OFFICIAL_CARDS_GROUP.id;
 const groupLabels = new Map([...CHAOS_RARITIES, OFFICIAL_CARDS_GROUP].map(({ id, label }) => [id, label]));
+const classicGroupLabels = new Map(CLASSIC_FORM_GROUPS.map(({ id, label }) => [id, label]));
 const classicSeasonLabels = new Map(CLASSIC_SEASONS.map(({ id, label }) => [Number(id), label]));
-const classicGroup = { id: 'classic', label: 'Classic ranking', color: OFFICIAL_CARDS_GROUP.color };
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const avatarFileTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const avatarFileLimit = 8 * 1024 * 1024;
@@ -189,7 +189,8 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     }
     const load = button('Load');
     const label = classic ? snapshot.title : groupLabels.get(snapshot.rarity);
-    load.setAttribute('aria-label', `Load ${label} ${revision ? 'revision' : 'ranking'} for ${seasonLabel(snapshot.mode, snapshot.officialSeason)}, ${dateText(snapshot.date)}`);
+    const formGroup = classic ? ` · ${classicGroupLabels.get(snapshot.classicGroup ?? 'all')}` : '';
+    load.setAttribute('aria-label', `Load ${label} ${revision ? 'revision' : 'ranking'} for ${seasonLabel(snapshot.mode, snapshot.officialSeason)}, ${dateText(snapshot.date)}${formGroup}`);
     load.addEventListener('click', () => {
       try {
         if (readRankingProfiles().activeId !== profileId) {
@@ -214,14 +215,15 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     content.append(back);
     try {
       const state = getState();
-      const { items, comparisonItems = items, rarity } = state;
+      const { items, comparisonItems = items, rarity, classicGroup } = state;
       const mode = state.mode === 'classic' ? 'classic' : 'chaos';
       const profile = activeRankingProfile();
       const snapshots = readOfficialRankings(undefined, profile.id).filter(snapshot => snapshot.mode === mode);
       const comparison = element('div', 'tier-official-comparison');
       content.append(profileCard(profile), comparison);
       renderOfficialComparison(comparison, {
-        mode, snapshots, items: comparisonItems, rarity: groupLabels.has(rarity) ? rarity : snapshots[0]?.rarity ?? CHAOS_RARITIES[0].id,
+        mode, snapshots, items: comparisonItems, classicGroup,
+        rarity: groupLabels.has(rarity) ? rarity : snapshots[0]?.rarity ?? CHAOS_RARITIES[0].id,
       });
     } catch {
       content.append(element('p', 'tier-archive-error', 'Could not open official rankings in this browser.'));
@@ -306,12 +308,14 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       const selected = season.value === '' ? null : Number(season.value);
       archiveSeasons.set(archiveKey, selected);
       slots.replaceChildren();
-      const groups = classic ? [classicGroup] : officialGroupsForSeason(selected);
+      const groups = classic ? CLASSIC_FORM_GROUPS : officialGroupsForSeason(selected);
       for (const { id, label, color } of groups) {
         const slot = element('section', 'tier-official-slot');
+        if (classic) slot.dataset.classicGroup = id;
         slot.style.setProperty('--official-rarity', color);
         slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label));
-        const belongs = snapshot => snapshot.officialSeason === selected && (classic || snapshot.rarity === id);
+        const belongs = snapshot => snapshot.officialSeason === selected &&
+          (classic ? (snapshot.classicGroup ?? 'all') === id : snapshot.rarity === id);
         const snapshot = active.find(belongs);
         if (snapshot) slot.append(snapshotRow(snapshot, profile.id));
         else slot.append(element('p', 'tier-official-help', id === cardsGroup
@@ -350,7 +354,12 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     const ranked = Object.values(state.rankings).flat().filter(id => itemById.has(id));
     const catalogSeason = validSeason(state.catalogSeason) ? state.catalogSeason : DEFAULT_OFFICIAL_SEASON;
     const counts = new Map();
-    if (!classic) {
+    if (classic) {
+      for (const { id } of CLASSIC_FORM_GROUPS) {
+        const count = ranked.filter(card => classicFormGroupIncludes(id, itemById.get(card).category)).length;
+        counts.set(id, count);
+      }
+    } else {
       for (const card of ranked) {
         const category = itemById.get(card).category;
         if (groupLabels.has(category) && (category === cardsGroup) === cardsBoard) {
@@ -377,8 +386,10 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     season.inputMode = 'numeric';
     season.required = !classic;
     season.value = validSeason(state.season) ? String(state.season) : classic ? '' : String(DEFAULT_OFFICIAL_SEASON);
-    const rarity = classic ? null : element('select');
-    if (rarity) rarity.required = true;
+    const group = element('select');
+    const groupFieldLabel = classic || cardsBoard ? 'Ranking group' : 'Modifier rarity';
+    group.required = true;
+    group.setAttribute('aria-label', groupFieldLabel);
     const title = classic ? element('input') : null;
     if (title) {
       title.required = true;
@@ -407,15 +418,16 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     submit.type = 'submit';
     actions.append(cancel, submit);
     if (title) form.append(field('Ranking title', title));
-    if (rarity) form.append(field(cardsBoard ? 'Ranking group' : 'Modifier rarity', rarity));
+    form.append(field(groupFieldLabel, group));
     form.append(fields, error, confirm, actions);
     const catalog = classic ? (state.availability ? `Available through ${dateText(state.availability.cutoff)}` : 'All dates')
       : catalogLabel(catalogSeason, state.rarity);
     content.append(form, element('p', 'tier-archive-note', `${catalog} · Saved in this browser`));
 
     function syncGroups(selected) {
-      const possible = cardsBoard ? [OFFICIAL_CARDS_GROUP] : officialRaritiesForSeason(Math.min(season.valueAsNumber, catalogSeason));
-      rarity.replaceChildren(...possible.map(({ id, label }) => {
+      const possible = classic ? CLASSIC_FORM_GROUPS
+        : cardsBoard ? [OFFICIAL_CARDS_GROUP] : officialRaritiesForSeason(Math.min(season.valueAsNumber, catalogSeason));
+      group.replaceChildren(...possible.map(({ id, label }) => {
         const count = counts.get(id) ?? 0;
         const option = element('option', '', `${label} · ${count} ranked`);
         option.value = id;
@@ -423,18 +435,18 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
         return option;
       }));
       const available = possible.filter(({ id }) => counts.get(id)).map(({ id }) => id);
-      rarity.value = available.includes(selected) ? selected : available[0] ?? '';
-      submit.disabled = !rarity.value;
-      showError(error, !rarity.value && counts.has('legendary') ? 'Legendary combinations can be ranked from Season 4 onward.' : '');
+      group.value = available.includes(selected) ? selected : available[0] ?? '';
+      submit.disabled = !group.value;
+      showError(error, !group.value && counts.has('legendary') ? 'Legendary combinations can be ranked from Season 4 onward.' : '');
     }
 
-    if (rarity) syncGroups(state.rarity);
+    syncGroups(classic ? state.classicGroup : state.rarity);
 
     let pending;
     function resetConfirmation() {
       pending = undefined;
       confirm.hidden = true;
-      submit.disabled = Boolean(rarity && !rarity.value);
+      submit.disabled = !group.value;
     }
 
     function save(values, confirmedId) {
@@ -445,10 +457,11 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
           throw new Error('The active profile changed. Open the save form again.');
         }
         const existing = readOfficialRankings(undefined, profile.id).find(record =>
-          record.mode === mode && record.officialSeason === values.season && (classic || record.rarity === values.rarity));
+          record.mode === mode && record.officialSeason === values.season &&
+          (classic ? (record.classicGroup ?? 'all') === values.classicGroup : record.rarity === values.rarity));
         if (existing && existing.id !== confirmedId) {
           pending = { values, id: existing.id };
-          const label = classic ? 'Classic' : groupLabels.get(values.rarity);
+          const label = classic ? classicGroupLabels.get(values.classicGroup) : groupLabels.get(values.rarity);
           warning.textContent = `Replace the ${label} ranking dated ${dateText(existing.date)}? It will be kept as an earlier revision.`;
           confirm.hidden = false;
           submit.disabled = true;
@@ -467,11 +480,11 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       archiveSeasons.set(`${profile.id}:${mode}`, snapshot.officialSeason);
       dialog.close();
       onSave?.(snapshot);
-      onStatus?.(classic ? `Saved ${snapshot.title} as an official Classic ranking.`
+      onStatus?.(classic ? `Saved ${snapshot.title} to ${classicGroupLabels.get(snapshot.classicGroup)} in Classic Official Rankings.`
         : `Saved ${groupLabels.get(snapshot.rarity)} official ranking for ${formatOfficialSeason(snapshot.officialSeason)}.`);
     }
 
-    if (rarity) season.addEventListener('input', () => syncGroups(rarity.value));
+    if (!classic) season.addEventListener('input', () => syncGroups(group.value));
     form.addEventListener('input', resetConfirmation);
     form.addEventListener('change', resetConfirmation);
     form.addEventListener('submit', event => {
@@ -483,7 +496,9 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
         season.focus();
         return;
       }
-      save({ season: seasonNumber, date: date.value, ...(title ? { title: title.value } : { rarity: rarity.value }) });
+      save({ season: seasonNumber, date: date.value,
+        ...(classic ? { title: title.value, classicGroup: group.value } : { rarity: group.value }),
+      });
     });
     keep.addEventListener('click', () => {
       resetConfirmation();

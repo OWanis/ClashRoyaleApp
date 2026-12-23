@@ -244,12 +244,70 @@ test('Classic active slots are independent from C.H.A.O.S. and retain season and
   assert.equal(previousOfficialRank(readOfficialRankings(storage), 4, undefined, classicForms[0].id), null);
 });
 
+test('Classic form slots keep eligible placements and independent revisions for the same season and profile', () => {
+  const storage = memoryStorage();
+  const [base, evolution] = classicForms;
+  const hero = { id: 'knight-hero', category: 'hero' };
+  const champion = { id: 'archer-queen-base', category: 'champion' };
+  const championEvolution = { id: 'archer-queen-evolution', category: 'evolution' };
+  const tower = { id: 'royal-chef-base', category: 'tower_troop' };
+  const allForms = [base, evolution, hero, champion, championEvolution, tower];
+  const options = {
+    season: 90, items: allForms, rankings: { A: allForms.map(({ id }) => id) },
+    availability: { cutoff: '2027-01-03', season: 'Season 90' },
+  };
+  const expected = [
+    ['all', allForms],
+    ['base', [base]],
+    ['evolution', [evolution, championEvolution]],
+    ['hero-champion', [hero, champion]],
+    ['tower_troop', [tower]],
+  ];
+  const snapshots = expected.map(([classicGroup, forms]) => {
+    const snapshot = saveClassic(storage, { ...options, classicGroup });
+    assert.equal(snapshot.classicGroup, classicGroup);
+    assert.deepEqual(snapshot.rankings.A, forms.map(({ id }) => id));
+    assert.deepEqual(snapshot.availability, options.availability);
+    return snapshot;
+  });
+
+  const firstEvolution = snapshots[2];
+  const revision = {
+    ...firstEvolution, id: 'evolution-revision', rankings: { ...firstEvolution.rankings, A: [], S: [evolution.id] },
+    savedAt: new Date(Date.parse(firstEvolution.savedAt) + 60_000).toISOString(),
+  };
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + revision.id, JSON.stringify(revision));
+  assert.deepEqual(readOfficialRankings(storage), [snapshots[0], snapshots[1], revision, snapshots[3], snapshots[4]]);
+  assert.ok(readOfficialRevisions(storage).some(snapshot => snapshot.id === firstEvolution.id));
+
+  const guest = createRankingProfile({ name: 'Guest' }, storage);
+  const guestEvolution = saveClassic(storage, { ...options, profileId: guest.id, classicGroup: 'evolution' });
+  assert.deepEqual(readOfficialRankings(storage), [guestEvolution]);
+  assert.equal(readOfficialRankings(storage, DEFAULT_RANKING_PROFILE_ID)[2].id, revision.id);
+});
+
+test('pre-slot Classic snapshots are available in All forms without changing the stored revision', () => {
+  const storage = memoryStorage();
+  const snapshot = saveClassic(storage, { season: 90 });
+  const key = OFFICIAL_RANKINGS_PREFIX + snapshot.id;
+  const legacy = { ...snapshot };
+  delete legacy.classicGroup;
+  const oldRaw = JSON.stringify(legacy);
+  storage.setItem(key, oldRaw);
+
+  const evolution = saveClassic(storage, { season: 90, classicGroup: 'evolution' });
+  assert.deepEqual(readOfficialRankings(storage), [snapshot, evolution]);
+  assert.equal(storage.getItem(key), oldRaw);
+});
+
 test('invalid Classic season, cutoff, date and empty rankings leave storage untouched', () => {
   const storage = memoryStorage();
   for (const season of [0, -1, 1.5, '89']) assert.throws(() => saveClassic(storage, { season }), /season/i);
   assert.throws(() => saveClassic(storage, { availability: { cutoff: '2026-02-30', season: 'Season 89' } }), /cutoff/i);
   assert.throws(() => saveClassic(storage, { date: '' }), /date/i);
   assert.throws(() => saveClassic(storage, { rankings: { A: ['unknown'] } }), /at least one Classic card or form/i);
+  assert.throws(() => saveClassic(storage, { classicGroup: 'champion' }), /ranking slot/i);
+  assert.throws(() => saveClassic(storage, { classicGroup: 'tower_troop' }), /at least one Classic card or form/i);
   assert.equal(storage.length, 0);
 });
 

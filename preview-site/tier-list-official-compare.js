@@ -1,4 +1,4 @@
-import { RARITIES } from './tier-list-model.js';
+import { CLASSIC_FORM_GROUPS, RARITIES, classicFormGroupIncludes } from './tier-list-model.js';
 import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, officialRaritiesForSeason } from './tier-list-official-model.js';
 
 const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -174,9 +174,15 @@ function renderRankTable(view, { snapshots, items, rarity, cardsOnly, selectedCa
   showCard();
 }
 
-function renderClassicComparison(view, snapshots, items) {
+function renderClassicComparison(view, snapshots, items, classicGroup) {
   const lists = snapshots.filter(snapshot => snapshot.mode === 'classic')
     .sort((first, second) => (second.officialSeason ?? 0) - (first.officialSeason ?? 0));
+  const listsBySeason = new Map();
+  for (const snapshot of lists) {
+    if (!listsBySeason.has(snapshot.officialSeason)) listsBySeason.set(snapshot.officialSeason, new Map());
+    listsBySeason.get(snapshot.officialSeason).set(snapshot.classicGroup ?? 'all', snapshot);
+  }
+
   const ranked = new Set(lists.flatMap(snapshot => Object.values(snapshot.rankings).flat()));
   const forms = items.filter(item => ranked.has(item.id))
     .sort((first, second) => first.name.localeCompare(second.name) || first.label.localeCompare(second.label));
@@ -195,6 +201,8 @@ function renderClassicComparison(view, snapshots, items) {
     option.value = form.id;
     select.append(option);
   }
+  const preferredForm = forms.find(form => classicFormGroupIncludes(classicGroup, form.category));
+  if (preferredForm) select.value = preferredForm.id;
   field.append(label, select);
 
   const table = element('table', 'tier-official-compare-table tier-official-compare-classic');
@@ -218,21 +226,29 @@ function renderClassicComparison(view, snapshots, items) {
 
   function showForm() {
     const form = forms[select.selectedIndex];
+    const formGroup = CLASSIC_FORM_GROUPS.find(group => group.id !== 'all' && classicFormGroupIncludes(group.id, form.category));
     caption.textContent = `Official Classic ranks for ${form.name} · ${form.label}`;
-    const rows = lists.map(snapshot => {
+    const rows = [...listsBySeason.values()].map(slots => {
+      const snapshot = slots.get(formGroup?.id) ?? slots.get('all');
       const row = element('tr');
       row.setAttribute('role', 'row');
-      const heading = element('th', '', snapshot.season);
+      const heading = element('th', '', snapshot?.season ?? slots.values().next().value.season);
       heading.scope = 'row';
       heading.setAttribute('role', 'rowheader');
-      if (snapshot.title !== snapshot.season) heading.append(element('span', 'tier-official-compare-context', snapshot.title));
-      const rankedOn = new Date(`${snapshot.date}T00:00:00Z`);
-      const date = element('time', 'tier-official-compare-context', `Ranked ${displayDate.format(rankedOn)}`);
-      date.dateTime = snapshot.date;
-      heading.append(date);
-      if (snapshot.availability) {
-        const cutoff = new Date(`${snapshot.availability.cutoff}T00:00:00Z`);
-        heading.append(element('span', 'tier-official-compare-context', `Available through ${displayDate.format(cutoff)}`));
+      if (snapshot) {
+        const source = CLASSIC_FORM_GROUPS.find(group => group.id === (snapshot.classicGroup ?? 'all'));
+        heading.append(element('span', 'tier-official-compare-context', source.label));
+        if (snapshot.title !== snapshot.season && snapshot.title !== source.label) {
+          heading.append(element('span', 'tier-official-compare-context', snapshot.title));
+        }
+        const rankedOn = new Date(`${snapshot.date}T00:00:00Z`);
+        const date = element('time', 'tier-official-compare-context', `Ranked ${displayDate.format(rankedOn)}`);
+        date.dateTime = snapshot.date;
+        heading.append(date);
+        if (snapshot.availability) {
+          const cutoff = new Date(`${snapshot.availability.cutoff}T00:00:00Z`);
+          heading.append(element('span', 'tier-official-compare-context', `Available through ${displayDate.format(cutoff)}`));
+        }
       }
       const cell = element('td', '');
       cell.setAttribute('role', 'cell');
@@ -249,12 +265,12 @@ function renderClassicComparison(view, snapshots, items) {
   showForm();
 }
 
-export function renderOfficialComparison(container, { mode = 'chaos', snapshots, items, rarity }) {
+export function renderOfficialComparison(container, { mode = 'chaos', snapshots, items, rarity, classicGroup = 'all' }) {
   const view = element('section', 'tier-official-compare');
   view.setAttribute('aria-label', 'Official rank comparison');
   container.append(view);
   if (mode === 'classic') {
-    renderClassicComparison(view, snapshots, items);
+    renderClassicComparison(view, snapshots, items, classicGroup);
     return;
   }
 
