@@ -402,8 +402,9 @@ kbd {
 
 .tier-board { display: grid; gap: 7px; }
 .tier-rank-row {
+  --tier-rank-label-width: clamp(72px, 11vw, 132px);
   display: grid;
-  grid-template-columns: clamp(72px, 11vw, 132px) minmax(0, 1fr);
+  grid-template-columns: var(--tier-rank-label-width) minmax(0, 1fr);
   min-height: 90px;
   border: 1px solid color-mix(in srgb, var(--rank-accent) 32%, #293c54);
   border-radius: 9px;
@@ -413,6 +414,22 @@ kbd {
   transition: border-color var(--tier-speed), box-shadow var(--tier-speed), background var(--tier-speed);
 }
 
+#tier-workspace.has-tier-right-labels .tier-rank-row {
+  grid-template-columns: var(--tier-rank-label-width) minmax(0, 1fr) clamp(34px, 4.2vw, 50px);
+}
+
+.tier-rank-letter, .tier-rank-right-label {
+  --tier-rank-label-border: color-mix(in srgb, var(--rank-accent) 43%, #253850);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background:
+    linear-gradient(135deg, #ffffff1c, transparent 46%, #080e1f39),
+    linear-gradient(150deg, color-mix(in srgb, var(--rank-accent) 34%, #233144), color-mix(in srgb, var(--rank-accent) 17%, #152338));
+  color: color-mix(in srgb, var(--rank-accent), white 23%);
+  text-shadow: 0 2px 2px #081522, 0 0 16px color-mix(in srgb, var(--rank-accent), transparent 35%);
+  transition: background var(--tier-speed), color var(--tier-speed);
+}
+
 .tier-rank-letter {
   position: relative;
   display: flex;
@@ -420,20 +437,26 @@ kbd {
   justify-content: center;
   align-items: center;
   gap: 3px;
-  min-width: 0;
   padding: 7px 5px;
-  overflow-wrap: anywhere;
   border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--rank-accent) 43%, #253850);
+  border-right: 1px solid var(--tier-rank-label-border);
   border-radius: 8px 0 0 8px;
-  background:
-    linear-gradient(135deg, #ffffff1c, transparent 46%, #080e1f39),
-    linear-gradient(150deg, color-mix(in srgb, var(--rank-accent) 34%, #233144), color-mix(in srgb, var(--rank-accent) 17%, #152338));
-  color: color-mix(in srgb, var(--rank-accent), white 23%);
   font: 800 clamp(30px, 4vw, 48px)/.95 var(--tier-display);
-  text-shadow: 0 2px 2px #081522, 0 0 16px color-mix(in srgb, var(--rank-accent), transparent 35%);
-  transition: background var(--tier-speed), color var(--tier-speed);
 }
+
+.tier-rank-right-label {
+  display: none;
+  align-content: center;
+  padding: 7px 3px;
+  border-left: 1px solid var(--tier-rank-label-border);
+  border-radius: 0 8px 8px 0;
+  font: 800 clamp(18px, 2.2vw, 26px)/1 var(--tier-display);
+  text-align: center;
+  pointer-events: none;
+}
+
+#tier-workspace.has-tier-right-labels .tier-rank-right-label { display: grid; }
+.tier-rank-right-label.has-long-tier-label { font-size: clamp(12px, 1.4vw, 16px); line-height: 1.05; }
 
 .tier-rank-label { max-width: 100%; }
 .tier-rank-body { position: relative; min-width: 0; display: flex; align-items: stretch; }
@@ -908,7 +931,7 @@ kbd {
   .tier-pool-items { padding: 5px 0; }
 }
 @media (max-width: 900px) {
-  .tier-rank-row { grid-template-columns: clamp(60px, 14vw, 98px) minmax(0, 1fr); }
+  .tier-rank-row { --tier-rank-label-width: clamp(60px, 14vw, 98px); }
 }
 @media (max-width: 485px) {
   :root {
@@ -932,7 +955,7 @@ kbd {
   .tier-filters { gap: 1px; }
   .tier-filter { padding-block: 5px; }
   .tier-rank-row {
-    grid-template-columns: clamp(48px, 16vw, 74px) minmax(0, 1fr);
+    --tier-rank-label-width: clamp(48px, 16vw, 74px);
     min-height: 88px;
   }
   .tier-rank-letter { font-size: 34px; }
@@ -963,6 +986,8 @@ kbd {
 }
 #tier-editor[data-mode="chaos"] .tier-rank-letter {
   padding-bottom: calc(7px + var(--chaos-badge-rail));
+}
+#tier-editor[data-mode="chaos"] :is(.tier-rank-letter, .tier-rank-right-label) {
   color: color-mix(in srgb, var(--rank-accent), white 66%);
 }
 .has-long-tier-label .tier-rank-label { font-size: clamp(20px, 2.75vw, 34px); }
@@ -1077,8 +1102,8 @@ kbd {
   --mono-active: #353535;
   --tier-focus: #353535;
 }
-#tier-editor[data-mode="chaos"] .is-monochrome .tier-rank-letter {
-  border-right-color: var(--mono-border);
+#tier-editor[data-mode="chaos"] .is-monochrome :is(.tier-rank-letter, .tier-rank-right-label) {
+  --tier-rank-label-border: var(--mono-border);
   background: linear-gradient(146deg, var(--mono-grade-start), var(--mono-grade-end));
   color: var(--mono-text);
   text-shadow: none;
@@ -1088,7 +1113,7 @@ kbd {
   text-shadow: none;
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-card-caption { color: var(--mono-text); }
-#tier-editor[data-mode="chaos"] .is-monochrome-light :is(.tier-rank-letter, .tier-rank-description, .tier-card-caption) {
+#tier-editor[data-mode="chaos"] .is-monochrome-light :is(.tier-rank-letter, .tier-rank-right-label, .tier-rank-description, .tier-card-caption) {
   text-shadow: 0 1px 2px #171717bb;
 }
 #tier-editor[data-mode="chaos"] .is-monochrome .tier-drop-outline {

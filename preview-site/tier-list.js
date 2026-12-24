@@ -31,6 +31,7 @@ const icons = {
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/>',
   history: '<path d="M3 12a9 9 0 1 1 2.5 6.2M3 12V5m0 7h7m2-5v5l3 2"/>',
   name: '<path d="M4 7V4h16v3m-8-3v16m-4 0h8"/>',
+  'right-labels': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 5v14"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   edit: '<path d="m14 5 5 5M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 2Z"/>',
   themes: '<path d="M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.25-2.84 1.7 1.7 0 0 1 1.25-2.86H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><path d="M6.5 10.5h.01m3-4h.01m5.5 1h.01m3 3.5h.01" stroke-width="2.6"/>',
@@ -145,7 +146,10 @@ function buildTierRow(tier, rarities) {
   grade.append(markers);
   const body = el('div', 'tier-rank-body');
   body.append(el('div', 'tier-rank-columns'));
-  row.append(grade, body);
+  const rightLabel = el('span', 'tier-rank-right-label', tier.label);
+  rightLabel.setAttribute('aria-hidden', 'true');
+  rightLabel.classList.toggle('has-long-tier-label', tier.label.length > 3);
+  row.append(grade, body, rightLabel);
   return row;
 }
 
@@ -245,6 +249,7 @@ function start(catalog) {
   let classicAvailability = normalizeAvailability(persisted.classic?.availability);
   const flags = {
     names: persisted.names === true,
+    rightLabels: persisted.rightLabels !== false,
     history: persisted.history === true,
     cross: persisted.cross === true,
     monochrome: persisted.monochrome === true,
@@ -888,7 +893,9 @@ function start(catalog) {
 
   function syncFlags() {
     workspace.classList.toggle('has-tier-names', flags.names);
+    workspace.classList.toggle('has-tier-right-labels', flags.rightLabels);
     setPressed($('tier-names'), flags.names);
+    setPressed($('tier-right-labels'), flags.rightLabels);
     setPressed($('tier-history-toggle'), flags.history);
     setPressed($('tier-cross'), flags.cross);
     setPressed($('tier-previous-season'), flags.seasonHistory);
@@ -1053,6 +1060,7 @@ function start(catalog) {
   });
   $('tier-history-toggle').addEventListener('click', () => toggle('history'));
   $('tier-names').addEventListener('click', () => toggle('names'));
+  $('tier-right-labels').addEventListener('click', () => toggle('rightLabels'));
   $('tier-undo').addEventListener('click', () => stepHistory('undo'));
   $('tier-redo').addEventListener('click', () => stepHistory('redo'));
   $('tier-new').addEventListener('click', () => {
