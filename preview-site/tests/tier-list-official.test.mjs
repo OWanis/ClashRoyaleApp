@@ -252,7 +252,7 @@ test('Classic form slots keep eligible placements and independent revisions for 
   const [base, evolution] = classicForms;
   const hero = { id: 'knight-hero', category: 'hero' };
   const champion = { id: 'archer-queen-base', category: 'champion' };
-  const championEvolution = { id: 'archer-queen-evolution', category: 'evolution' };
+  const championEvolution = { id: 'archer-queen-evolution', category: 'evolution', isChampionEvolution: true };
   const tower = { id: 'royal-chef-base', category: 'tower_troop' };
   const allForms = [base, evolution, hero, champion, championEvolution, tower];
   const options = {
@@ -263,7 +263,7 @@ test('Classic form slots keep eligible placements and independent revisions for 
     ['all', allForms],
     ['base', [base]],
     ['evolution', [evolution, championEvolution]],
-    ['hero-champion', [hero, champion]],
+    ['hero-champion', [hero, champion, championEvolution]],
     ['tower_troop', [tower]],
   ];
   const snapshots = expected.map(([classicGroup, forms]) => {
@@ -302,8 +302,8 @@ test('Classic form selections use a canonical group regardless of order or repea
   const group = classicFormGroup('custom:base,champion');
   assert.equal(group.label, 'Cards + Champions');
   assert.deepEqual(group.categories, ['base', 'champion']);
-  assert.equal(classicFormGroupIncludes(group.id, 'champion'), true);
-  assert.equal(classicFormGroupIncludes(group.id, 'hero'), false);
+  assert.equal(classicFormGroupIncludes(group.id, { category: 'champion' }), true);
+  assert.equal(classicFormGroupIncludes(group.id, { category: 'hero' }), false);
   for (const id of ['custom:champion,base', 'custom:base,champion,champion', 'custom:base', 'custom:base,unknown']) {
     assert.equal(classicFormGroup(id), null);
   }
@@ -314,7 +314,8 @@ test('Classic custom mix rankings keep their placements and replace only the exa
   const [base, evolution] = classicForms;
   const hero = { id: 'knight-hero', category: 'hero' };
   const champion = { id: 'archer-queen-base', category: 'champion' };
-  const allForms = [base, evolution, hero, champion];
+  const championEvolution = { id: 'archer-queen-evolution', category: 'evolution', isChampionEvolution: true };
+  const allForms = [base, evolution, hero, champion, championEvolution];
   const options = {
     season: 90, items: allForms, rankings: { A: allForms.map(({ id }) => id) },
     availability: { cutoff: '2027-01-03', season: 'Season 90' },
@@ -323,8 +324,8 @@ test('Classic custom mix rankings keep their placements and replace only the exa
   const first = saveClassic(storage, { ...options, classicGroup: classicFormGroupForCategories(['base', 'champion']) });
   const second = saveClassic(storage, { ...options, classicGroup: classicFormGroupForCategories(['hero', 'evolution']) });
   assert.equal(first.title, 'Cards + Champions official ranking');
-  assert.deepEqual(first.rankings.A, [base.id, champion.id]);
-  assert.deepEqual(second.rankings.A, [evolution.id, hero.id]);
+  assert.deepEqual(first.rankings.A, [base.id, champion.id, championEvolution.id]);
+  assert.deepEqual(second.rankings.A, [evolution.id, hero.id, championEvolution.id]);
   assert.deepEqual(readOfficialRankings(storage), [builtIn, first, second]);
 
   const updated = saveClassic(storage, {

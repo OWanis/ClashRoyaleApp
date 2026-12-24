@@ -88,7 +88,7 @@ test('saved rankings keep only unique recognized card IDs and valid tiers', () =
   assert.deepEqual(validateRankings(null, validIds), emptyRankings());
 });
 
-test('both modes reuse explorer artwork and classic form categories are exclusive', () => {
+test('both modes reuse explorer artwork and preserve the form category for champion evolutions', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const { cards } = CatalogExpansion.apply(JSON.parse(html.match(/<script id="catalog-data" type="application\/json">(.*?)<\/script>/s)[1]));
   const slugs = new Map([
@@ -113,6 +113,8 @@ test('both modes reuse explorer artwork and classic form categories are exclusiv
   }
   assert.deepEqual(classic.filter(card => card.cardSlug === 'knight').map(card => card.category).sort(), ['base', 'evolution', 'hero']);
   assert.deepEqual(classic.filter(card => card.cardSlug === 'archer-queen').map(card => card.category), ['champion', 'evolution']);
+  const archerQueenEvolution = catalog.cards.find(card => card.slug === 'archer-queen').forms.find(form => form.type === 'evolution');
+  assert.deepEqual(classic.filter(card => card.isChampionEvolution).map(card => card.id), [archerQueenEvolution.id]);
   assert.deepEqual(classic.filter(card => card.cardSlug === 'tower-princess').map(card => card.category), ['tower_troop']);
   assert.deepEqual(chaos.map(card => card.category).sort(), ['common', 'epic', 'rare']);
   assert.ok(chaos.every(card => card.image === pekkaBase.image));

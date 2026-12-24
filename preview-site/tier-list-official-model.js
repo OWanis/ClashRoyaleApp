@@ -260,7 +260,7 @@ function classicRanking({ season = null, classicGroup = 'all', availability: cut
   if (!group) throw new Error('Choose a Classic official ranking slot.');
   const availability = classicAvailability(cutoff);
   const eligible = items.filter(item => typeof item?.id === 'string' && item.id.trim() &&
-    classicFormGroupIncludes(classicGroup, item.category));
+    classicFormGroupIncludes(classicGroup, item));
   const ids = new Set(eligible.map(item => item.id));
   const placements = validateRankings(rankings, ids, tiers);
   if (!Object.values(placements).some(ids => ids.length)) throw new Error('Rank at least one Classic card or form in the selected slot.');

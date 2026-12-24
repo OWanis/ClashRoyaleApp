@@ -207,7 +207,7 @@ function renderClassicComparison(view, snapshots, items, classicGroup) {
     option.value = form.id;
     select.append(option);
   }
-  const preferredForm = forms.find(form => classicFormGroupIncludes(classicGroup, form.category));
+  const preferredForm = forms.find(form => classicFormGroupIncludes(classicGroup, form));
   if (preferredForm) select.value = preferredForm.id;
   field.append(label, select);
 
@@ -232,15 +232,19 @@ function renderClassicComparison(view, snapshots, items, classicGroup) {
 
   function showForm() {
     const form = forms[select.selectedIndex];
-    const formGroup = CLASSIC_FORM_GROUPS.find(group => group.id !== 'all' && classicFormGroupIncludes(group.id, form.category));
-    const compatibleMixes = customGroups.filter(group => group.categories.includes(form.category));
-    const activeMix = compatibleMixes.find(group => group.id === classicGroup);
-    const groupPriority = [
-      activeMix?.id,
-      formGroup?.id,
+    const dedicatedGroups = CLASSIC_FORM_GROUPS
+      .filter(({ id }) => id !== 'all' && classicFormGroupIncludes(id, form))
+      .map(({ id }) => id);
+    const compatibleMixes = customGroups.filter(({ id }) => classicFormGroupIncludes(id, form)).map(({ id }) => id);
+    const activeGroup = [...dedicatedGroups, ...compatibleMixes].find(id => id === classicGroup);
+    const nativeGroup = dedicatedGroups.find(id => id === form.category);
+    const groupPriority = [...new Set([
+      activeGroup,
+      nativeGroup,
+      ...dedicatedGroups,
       'all',
-      ...compatibleMixes.filter(group => group !== activeMix).map(({ id }) => id),
-    ].filter(Boolean);
+      ...compatibleMixes,
+    ].filter(Boolean))];
     caption.textContent = `Official Classic ranks for ${form.name} · ${form.label}`;
     const rows = [...listsBySeason.values()].map(slots => {
       const snapshot = slots.get(groupPriority.find(id => slots.has(id)));

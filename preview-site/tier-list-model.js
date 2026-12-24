@@ -170,9 +170,12 @@ export function classicFormGroup(groupId) {
   return { id: groupId, label, color: FORM_GROUPS[categories[0]].color, categories };
 }
 
-export function classicFormGroupIncludes(groupId, category) {
+export function classicFormGroupIncludes(groupId, item) {
   const group = classicFormGroup(groupId);
-  return Boolean(group && (group.categories === null || group.categories.includes(category)));
+  if (!group || !item) return false;
+  const { categories } = group;
+  return categories === null || categories.includes(item.category) ||
+    (item.isChampionEvolution === true && categories.includes('champion'));
 }
 
 export function buildItems(catalog, modifiers) {
@@ -186,6 +189,7 @@ export function buildItems(catalog, modifiers) {
       id: form.id, name: card.name, image: form.image, elixir: form.elixir, type: card.type,
       category, label: group.label, color: group.color,
       detail: category === 'base' ? '' : group.label, cardSlug: card.slug,
+      isChampionEvolution: category === 'evolution' && card.rarity === 'champion',
     };
   }));
 

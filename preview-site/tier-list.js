@@ -749,7 +749,7 @@ function start(catalog) {
     if (!classicAvailability && !mix) return rankings;
     return Object.fromEntries(Object.entries(rankings).map(([tier, cards]) => [
       tier, cards.filter(id => classicCardStatus(id) === 'available'
-        && (!mix || classicFormGroupIncludes(mix, index.classic.get(id)?.category))),
+        && (!mix || classicFormGroupIncludes(mix, index.classic.get(id)))),
     ]));
   }
 
@@ -820,7 +820,7 @@ function start(catalog) {
     const queryKey = normalize(query);
     const category = key === 'classic' ? activeFormMix() ?? filter.category : filter.category;
     const eligible = items[key].filter(card => key === 'classic'
-      ? classicCardStatus(card.id) === 'available' && classicFormGroupIncludes(category, card.category)
+      ? classicCardStatus(card.id) === 'available' && classicFormGroupIncludes(category, card)
       : category === 'all' || category === card.category);
     const candidates = eligible.filter(card => !ranked.has(card.id));
     const filtered = candidates.filter(card => {

@@ -375,7 +375,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     const counts = new Map();
     if (classic) {
       for (const { id } of classicGroups) {
-        const count = ranked.filter(card => classicFormGroupIncludes(id, itemById.get(card).category)).length;
+        const count = ranked.filter(card => classicFormGroupIncludes(id, itemById.get(card))).length;
         counts.set(id, count);
       }
     } else {
