@@ -212,6 +212,14 @@ function newestFirst(first, second) {
   return difference || (first.id === second.id ? 0 : first.id < second.id ? 1 : -1);
 }
 
+function officialSnapshotOwner(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') throw new Error('Invalid official ranking');
+  // Rankings recorded before multiple profiles belong to the original profile.
+  const owner = Object.hasOwn(snapshot, 'profileId') ? snapshot.profileId : DEFAULT_RANKING_PROFILE_ID;
+  if (!validProfileId(owner)) throw new Error('Invalid official ranking profile');
+  return owner;
+}
+
 export function readOfficialRevisions(storage = globalThis.localStorage, profileId) {
   const revisions = [];
   try {
@@ -222,10 +230,7 @@ export function readOfficialRevisions(storage = globalThis.localStorage, profile
       const raw = storage.getItem(key);
       if (raw === null) continue;
       const snapshot = JSON.parse(raw);
-      if (!snapshot || typeof snapshot !== 'object') throw new Error('Invalid official ranking');
-      // Every ranking recorded before multiple profiles belongs to the original profile.
-      const snapshotOwner = Object.hasOwn(snapshot, 'profileId') ? snapshot.profileId : DEFAULT_RANKING_PROFILE_ID;
-      if (!validProfileId(snapshotOwner)) throw new Error('Invalid official ranking profile');
+      const snapshotOwner = officialSnapshotOwner(snapshot);
       if (snapshotOwner === owner) {
         revisions.push(normalizeSnapshot({ ...snapshot, profileId: snapshotOwner }, key.slice(OFFICIAL_RANKINGS_PREFIX.length)));
       }
@@ -326,6 +331,51 @@ export function saveOfficialRanking({ mode = 'chaos', tiers, items = [], name, d
     storage.setItem(key, JSON.stringify(snapshot));
   } catch (error) {
     throw new Error('The official ranking could not be saved in this browser.', { cause: error });
+  }
+  return snapshot;
+}
+
+function readOfficialRankingForChange(id, profileId, storage) {
+  if (typeof id !== 'string' || !id.trim()) throw new Error('Choose a saved official ranking.');
+  if (!validProfileId(profileId)) throw new Error('Choose the active ranking profile.');
+  const { activeId } = readRankingProfiles(storage);
+  checkProfileStillActive(profileId, activeId);
+
+  const key = OFFICIAL_RANKINGS_PREFIX + id;
+  try {
+    const raw = storage.getItem(key);
+    if (raw !== null) {
+      const stored = JSON.parse(raw);
+      if (officialSnapshotOwner(stored) === activeId) {
+        const snapshot = normalizeSnapshot({ ...stored, profileId: activeId }, id);
+        return { key, stored, snapshot };
+      }
+    }
+  } catch (error) {
+    throw new Error('The official ranking could not be read from this browser.', { cause: error });
+  }
+  throw new Error('This official ranking is unavailable for the active profile.');
+}
+
+export function updateOfficialRanking({ id, profileId, title, date }, storage = globalThis.localStorage) {
+  const savedTitle = typeof title === 'string' ? title.trim() : '';
+  if (!savedTitle) throw new Error('Enter a ranking title.');
+  if (!validDate(date)) throw new Error('Enter a valid ranking date.');
+  const { key, stored, snapshot } = readOfficialRankingForChange(id, profileId, storage);
+  try {
+    storage.setItem(key, JSON.stringify({ ...stored, title: savedTitle, date }));
+  } catch (error) {
+    throw new Error('The official ranking could not be updated in this browser.', { cause: error });
+  }
+  return { ...snapshot, title: savedTitle, date };
+}
+
+export function deleteOfficialRanking({ id, profileId }, storage = globalThis.localStorage) {
+  const { key, snapshot } = readOfficialRankingForChange(id, profileId, storage);
+  try {
+    storage.removeItem(key);
+  } catch (error) {
+    throw new Error('The official ranking could not be deleted from this browser.', { cause: error });
   }
   return snapshot;
 }

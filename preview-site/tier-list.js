@@ -413,6 +413,7 @@ function start(catalog) {
   const official = createTierOfficial({
     root: $('tier-official-root'),
     onProfileChange: refreshOfficialRankings,
+    onArchiveChange: refreshOfficialRankings,
     getState: () => {
       if (mode === 'classic') {
         const season = /^Season (\d+)\b/i.exec(classicAvailability?.season ?? '')?.[1];

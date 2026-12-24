@@ -7,9 +7,9 @@ import {
 import { readPreviousChaosCardRank, readPreviousChaosRanks } from '../tier-list-card-rank.js';
 import {
   DEFAULT_OFFICIAL_SEASON, DEFAULT_RANKING_PROFILE_ID, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY, RANKING_PROFILES_KEY,
-  createRankingProfile, formatOfficialSeason,
+  createRankingProfile, deleteOfficialRanking, formatOfficialSeason,
   officialGroupsForSeason, officialRaritiesForSeason, officialRank, previousOfficialRank, readOfficialRankings, readOfficialRevisions, readRankingProfile,
-  readRankingProfiles, saveOfficialRanking, saveRankingProfile, selectRankingProfile,
+  readRankingProfiles, saveOfficialRanking, saveRankingProfile, selectRankingProfile, updateOfficialRanking,
 } from '../tier-list-official-model.js';
 
 function memoryStorage() {
@@ -19,6 +19,7 @@ function memoryStorage() {
     key(index) { return [...entries.keys()][index] ?? null; },
     getItem(key) { return entries.get(key) ?? null; },
     setItem(key, value) { entries.set(key, value); },
+    removeItem(key) { entries.delete(key); },
   };
 }
 
@@ -452,6 +453,92 @@ test('profiles keep separate Classic and modifier slot histories for the same se
   assert.throws(() => selectRankingProfile('missing', storage), /existing ranking profile/i);
   assert.equal(storage.length, before);
   assert.equal(readRankingProfile(storage).name, 'Not Enough Elixir');
+});
+
+test('editing an official ranking preserves its place in revision history and retains its original placements', () => {
+  const storage = memoryStorage();
+  const earlier = save(storage, { tiers: customTiers, rankings: { 'tier-middle': [pekka.id] } });
+  const latest = {
+    ...earlier, id: 'later-ranking', rankings: { ...earlier.rankings, 'tier-middle': [], 'tier-last': [pekka.id] },
+    savedAt: new Date(Date.parse(earlier.savedAt) + 60_000).toISOString(),
+  };
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + latest.id, JSON.stringify(latest));
+  const date = '2028-02-29';
+  const title = 'Earlier CHAOS picks';
+  const edited = updateOfficialRanking({ id: earlier.id, profileId: earlier.profileId, title: ` ${title} `, date }, storage);
+
+  assert.deepEqual(edited, { ...earlier, title, date });
+  assert.deepEqual(readOfficialRankings(storage), [latest]);
+  assert.deepEqual(readOfficialRevisions(storage), [latest, edited]);
+  assert.deepEqual(previousOfficialRank(readOfficialRankings(storage), 4, 'common', pekka.id).snapshot, latest);
+  assert.deepEqual(officialRank(edited, pekka.id), officialRank(earlier, pekka.id));
+});
+
+test('editing or deleting a legacy Classic ranking keeps legacy fields in storage and normalizes the returned record', () => {
+  const storage = memoryStorage();
+  const original = saveClassic(storage, { season: 90, availability: { cutoff: '2027-01-03', season: 'Season 90' } });
+  const key = OFFICIAL_RANKINGS_PREFIX + original.id;
+  const legacy = { ...original, customField: { source: 'old' } };
+  delete legacy.profileId;
+  delete legacy.classicGroup;
+  storage.setItem(key, JSON.stringify(legacy));
+  const metadata = { title: 'Classic December ranks', date: '2026-12-11' };
+  const target = { id: original.id, profileId: original.profileId };
+  const edited = updateOfficialRanking({ ...target, ...metadata }, storage);
+
+  assert.deepEqual(edited, { ...original, ...metadata, customField: legacy.customField });
+  assert.deepEqual(JSON.parse(storage.getItem(key)), { ...legacy, ...metadata });
+  assert.deepEqual(deleteOfficialRanking(target, storage), edited);
+  assert.equal(storage.getItem(key), null);
+});
+
+test('deleting the active official ranking restores the previous revision of that slot', () => {
+  const storage = memoryStorage();
+  const earlier = saveClassic(storage, { season: 90, classicGroup: 'evolution' });
+  const base = saveClassic(storage, { season: 90, classicGroup: 'base' });
+  const latest = {
+    ...earlier, id: 'active-evolution-ranking',
+    savedAt: new Date(Date.parse(earlier.savedAt) + 60_000).toISOString(),
+  };
+  storage.setItem(OFFICIAL_RANKINGS_PREFIX + latest.id, JSON.stringify(latest));
+
+  assert.deepEqual(readOfficialRankings(storage), [base, latest]);
+  assert.deepEqual(deleteOfficialRanking({ id: latest.id, profileId: latest.profileId }, storage), latest);
+  assert.deepEqual(readOfficialRankings(storage), [base, earlier]);
+  assert.deepEqual(deleteOfficialRanking({ id: earlier.id, profileId: earlier.profileId }, storage), earlier);
+  assert.deepEqual(readOfficialRevisions(storage), [base]);
+});
+
+test('official mutations reject invalid metadata, missing revisions and different profiles', () => {
+  const storage = memoryStorage();
+  const home = save(storage);
+  const { profileId, ...legacy } = home;
+  const homeKey = OFFICIAL_RANKINGS_PREFIX + home.id;
+  const raw = JSON.stringify(legacy);
+  storage.setItem(homeKey, raw);
+  const guest = createRankingProfile({ name: 'Guest' }, storage);
+  const current = save(storage, { profileId: guest.id });
+  const metadata = { title: 'Updated ranking', date: '2026-12-01' };
+  const edit = (id, profileId, overrides) => updateOfficialRanking({ id, profileId, ...metadata, ...overrides }, storage);
+  const remove = (id, profileId) => deleteOfficialRanking({ id, profileId }, storage);
+
+  assert.throws(() => edit(home.id, profileId), /active ranking profile changed/i);
+  assert.throws(() => remove(home.id, profileId), /active ranking profile changed/i);
+  assert.throws(() => edit(home.id, guest.id), /unavailable/i);
+  assert.throws(() => remove(home.id, guest.id), /unavailable/i);
+  assert.throws(() => edit(current.id, guest.id, { title: '   ' }), /title/i);
+  assert.throws(() => edit(current.id, guest.id, { date: '2026-02-30' }), /date/i);
+  assert.throws(() => edit('missing-id', guest.id), /unavailable/i);
+  assert.throws(() => remove('missing-id', guest.id), /unavailable/i);
+  assert.throws(() => remove(current.id), /active ranking profile/i);
+  const mismatchedKey = OFFICIAL_RANKINGS_PREFIX + 'different-id';
+  storage.setItem(mismatchedKey, JSON.stringify(current));
+  assert.throws(() => edit('different-id', guest.id), /could not be read/i);
+  assert.throws(() => remove('different-id', guest.id), /could not be read/i);
+  assert.deepEqual(JSON.parse(storage.getItem(mismatchedKey)), current);
+  storage.removeItem(mismatchedKey);
+  assert.equal(storage.getItem(homeKey), raw);
+  assert.deepEqual(readOfficialRankings(storage), [current]);
 });
 
 function saveCardsSnapshot(storage, id, creator, savedAt, rankings, extra = {}) {

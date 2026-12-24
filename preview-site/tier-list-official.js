@@ -2,9 +2,9 @@ import { CHAOS_RARITIES, CLASSIC_FORM_GROUPS, classicFormGroup, classicFormGroup
 import { CHAOS_CATALOG_SEASONS } from './chaos-card-history.js';
 import { CLASSIC_SEASONS } from './tier-list-seasons.js';
 import {
-  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, RANKING_PROFILE_AVATAR_LIMIT, RANKING_PROFILE_KEY,
+  DEFAULT_OFFICIAL_SEASON, OFFICIAL_CARDS_GROUP, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_AVATAR_LIMIT, RANKING_PROFILE_KEY,
   RANKING_PROFILE_NAME_LIMIT, RANKING_PROFILES_KEY,
-  createRankingProfile, selectRankingProfile,
+  createRankingProfile, deleteOfficialRanking, selectRankingProfile, updateOfficialRanking,
   formatOfficialSeason, officialGroupsForSeason, officialRaritiesForSeason,
   readOfficialRankings, readOfficialRevisions, readRankingProfiles,
   saveOfficialRanking, saveRankingProfile,
@@ -90,6 +90,10 @@ function classicGroupLabel(id) {
   return classicFormGroup(id ?? 'all').label;
 }
 
+function rankingGroupId(snapshot) {
+  return snapshot.mode === 'classic' ? snapshot.classicGroup ?? 'all' : snapshot.rarity;
+}
+
 function profileCard({ name, avatar }, { chooser, actions } = {}) {
   const card = element('div', 'tier-official-profile');
   const image = element('span', 'tier-official-avatar');
@@ -148,7 +152,7 @@ async function prepareAvatar(file) {
   }
 }
 
-export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, onProfileChange }) {
+export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, onProfileChange, onArchiveChange }) {
   const dialog = element('dialog', 'tier-archive-dialog tier-official-dialog');
   dialog.setAttribute('aria-labelledby', 'tier-official-title');
   const header = element('div', 'tier-archive-header');
@@ -166,7 +170,8 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
   const archiveSeasons = new Map();
 
   window.addEventListener('storage', event => {
-    if (!dialog.open || (event.key !== null && event.key !== RANKING_PROFILES_KEY && event.key !== RANKING_PROFILE_KEY)) return;
+    if (!dialog.open || (event.key !== null && event.key !== RANKING_PROFILES_KEY && event.key !== RANKING_PROFILE_KEY &&
+      !event.key.startsWith(OFFICIAL_RANKINGS_PREFIX))) return;
     if (dialog.dataset.view === 'archive') openArchive();
     if (dialog.dataset.view === 'compare') openComparison();
   });
@@ -186,14 +191,19 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     heading.focus();
   }
 
-  function snapshotRow(snapshot, profileId, revision = false) {
+  function snapshotRow(snapshot, profileId, { revision = false, nextRankingId } = {}) {
     const row = element('div', 'tier-official-entry');
+    row.dataset.rankingId = snapshot.id;
     const description = element('div', 'tier-official-entry-copy');
     const classic = snapshot.mode === 'classic';
+    const label = classic ? snapshot.title : groupLabels.get(snapshot.rarity);
+    const season = seasonLabel(snapshot.mode, snapshot.officialSeason);
     const time = element('time', '', dateText(snapshot.date));
     time.dateTime = snapshot.date;
     const count = Object.values(snapshot.rankings).flat().length;
-    if (classic) description.append(element('strong', '', snapshot.title));
+    if (classic || snapshot.title !== `${season} · ${label}`) {
+      description.append(element('strong', 'tier-official-entry-title', snapshot.title));
+    }
     description.append(time, element('span', '', `${snapshot.creator} · ${count} ranked`));
     if (classic && snapshot.availability) {
       description.append(element('span', '', `Available through ${dateText(snapshot.availability.cutoff)}`));
@@ -201,9 +211,10 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       description.append(element('span', '', catalogLabel(snapshot.catalogSeason, snapshot.rarity)));
     }
     const load = button('Load');
-    const label = classic ? snapshot.title : groupLabels.get(snapshot.rarity);
     const formGroup = classic ? ` · ${classicGroupLabel(snapshot.classicGroup)}` : '';
-    load.setAttribute('aria-label', `Load ${label} ${revision ? 'revision' : 'ranking'} for ${seasonLabel(snapshot.mode, snapshot.officialSeason)}, ${dateText(snapshot.date)}${formGroup}`);
+    const kind = revision ? 'revision' : 'ranking';
+    const context = `${season}, ${dateText(snapshot.date)}${formGroup}`;
+    load.setAttribute('aria-label', `Load ${label} ${kind} for ${context}`);
     load.addEventListener('click', () => {
       try {
         if (readRankingProfiles().activeId !== profileId) {
@@ -217,8 +228,87 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       dialog.close();
       onLoad(snapshot);
     });
-    row.append(description, load);
+    const edit = button('Edit');
+    edit.setAttribute('aria-label', `Edit details for ${snapshot.title} ${kind} · ${context}`);
+    edit.addEventListener('click', () => openRankingEdit(snapshot, profileId, revision));
+    const remove = button('Delete', 'tier-archive-button tier-official-danger');
+    remove.setAttribute('aria-label', `Delete ${snapshot.title} ${kind} · ${context}`);
+    remove.addEventListener('click', () => openRankingDelete(snapshot, profileId, revision, nextRankingId));
+    const actions = element('div', 'tier-official-entry-actions');
+    actions.append(load, edit, remove);
+    row.append(description, actions);
     return row;
+  }
+
+  function returnToRankingArchive(snapshot, revision, focusRankingId = snapshot.id) {
+    openArchive({ focusRankingId, expandedGroup: revision ? rankingGroupId(snapshot) : undefined });
+  }
+
+  function openRankingEdit(snapshot, profileId, revision) {
+    show('edit-ranking', 'Edit ranking details');
+    const form = element('form', 'tier-archive-save-form');
+    const title = element('input');
+    title.required = true;
+    title.maxLength = 100;
+    title.value = snapshot.title;
+    const date = element('input');
+    date.type = 'date';
+    date.required = true;
+    date.value = snapshot.date;
+    const error = errorMessage();
+    const actions = element('div', 'tier-archive-actions');
+    const cancel = button('Cancel');
+    cancel.addEventListener('click', () => returnToRankingArchive(snapshot, revision));
+    const save = button('Save changes', 'tier-archive-button tier-archive-primary');
+    save.type = 'submit';
+    actions.append(cancel, save);
+    form.append(field('Ranking title', title), field('Ranking date', date), error, actions);
+    content.append(form);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      let updated;
+      try {
+        updated = updateOfficialRanking({ id: snapshot.id, profileId, title: title.value, date: date.value });
+      } catch (failure) {
+        showError(error, failure.message || 'Could not update this ranking in this browser.');
+        return;
+      }
+      onArchiveChange?.();
+      returnToRankingArchive(updated, revision);
+      onStatus?.(`Updated ${updated.title}.`);
+    });
+    title.focus();
+  }
+
+  function openRankingDelete(snapshot, profileId, revision, nextRankingId) {
+    show('delete-ranking', 'Delete official ranking');
+    const confirm = element('div', 'tier-official-confirm');
+    const kind = revision ? 'revision' : 'ranking';
+    confirm.append(element('p', 'tier-official-help',
+      `Permanently delete the ${kind} “${snapshot.title}” dated ${dateText(snapshot.date)}?`));
+    if (!revision && nextRankingId) {
+      confirm.append(element('p', 'tier-official-help', 'The most recent earlier revision will become active.'));
+    }
+    const error = errorMessage();
+    const actions = element('div', 'tier-archive-actions');
+    const cancel = button('Cancel');
+    cancel.addEventListener('click', () => returnToRankingArchive(snapshot, revision));
+    const remove = button('Delete ranking', 'tier-archive-button tier-official-danger-confirm');
+    remove.addEventListener('click', () => {
+      let deleted;
+      try {
+        deleted = deleteOfficialRanking({ id: snapshot.id, profileId });
+      } catch (failure) {
+        showError(error, failure.message || 'Could not delete this ranking in this browser.');
+        return;
+      }
+      onArchiveChange?.();
+      returnToRankingArchive(deleted, revision, nextRankingId);
+      onStatus?.(`Deleted ${deleted.title}.`);
+    });
+    actions.append(cancel, remove);
+    content.append(confirm, error, actions);
+    cancel.focus();
   }
 
   function openComparison() {
@@ -243,7 +333,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     }
   }
 
-  function openArchive({ focusProfile = false } = {}) {
+  function openArchive({ focusProfile = false, focusRankingId, expandedGroup } = {}) {
     const state = getState();
     const classic = state.mode === 'classic';
     const mode = classic ? 'classic' : 'chaos';
@@ -326,19 +416,20 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       help.hidden = slots.hidden;
       const groups = classic ? classicGroupsWith(saved.map(snapshot => snapshot.classicGroup)) : officialGroupsForSeason(selected);
       for (const { id, label, color } of groups) {
-        const inGroup = snapshot => (classic ? snapshot.classicGroup ?? 'all' : snapshot.rarity) === id;
+        const inGroup = snapshot => rankingGroupId(snapshot) === id;
         const snapshot = saved.find(inGroup);
         if (!snapshot) continue;
+        const older = revisions.filter(record => record.officialSeason === selected && inGroup(record) && record.id !== snapshot.id);
         const slot = element('section', 'tier-official-slot');
         if (classic) slot.dataset.classicGroup = id;
         slot.style.setProperty('--official-rarity', color);
         slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label),
-          snapshotRow(snapshot, profile.id));
-        const older = revisions.filter(record => record.officialSeason === selected && inGroup(record) && record.id !== snapshot.id);
+          snapshotRow(snapshot, profile.id, { nextRankingId: older[0]?.id }));
         if (older.length) {
           const details = element('details', 'tier-official-revisions');
+          details.open = id === expandedGroup;
           details.append(element('summary', '', `Earlier revisions (${older.length})`),
-            ...older.map(record => snapshotRow(record, profile.id, true)));
+            ...older.map(record => snapshotRow(record, profile.id, { revision: true, nextRankingId: snapshot.id })));
           slot.append(details);
         }
         slots.append(slot);
@@ -348,6 +439,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     season.addEventListener('change', renderSlots);
     renderSlots();
     if (focusProfile) chooser.focus();
+    if (focusRankingId) slots.querySelector(`[data-ranking-id="${CSS.escape(focusRankingId)}"] button`)?.focus();
   }
 
   function openSave() {

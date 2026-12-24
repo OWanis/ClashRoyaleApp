@@ -1,4 +1,4 @@
-.tier-official-dialog[data-view="profile"] {
+.tier-official-dialog:is([data-view="profile"], [data-view="edit-ranking"], [data-view="delete-ranking"]) {
   width: min(480px, calc(100% - 32px));
 }
 
@@ -170,6 +170,36 @@
   font-weight: 650;
 }
 
+.tier-official-entry-title {
+  color: #edf4ff;
+  font-size: .9rem;
+}
+
+.tier-official-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tier-official-entry-actions .tier-archive-button {
+  min-height: 38px;
+  padding-inline: 10px;
+}
+
+.tier-official-danger {
+  border-color: #835365;
+  color: #ffc5cb;
+}
+
+.tier-official-danger:hover, .tier-official-danger-confirm {
+  border-color: #bd7081;
+  background: #593143;
+  color: #fff0f2;
+}
+
+.tier-official-danger-confirm:hover { background: #703d51; }
+
 .tier-official-revisions {
   margin-top: 3px;
   padding-top: 7px;
@@ -198,6 +228,10 @@
 
 .tier-official-confirm .tier-official-help {
   color: #f1d5bc;
+}
+
+.tier-official-dialog[data-view="delete-ranking"] :is(.tier-archive-error, .tier-archive-actions) {
+  margin-top: 12px;
 }
 
 .tier-official-dialog .tier-archive-button:disabled {
