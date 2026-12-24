@@ -321,22 +321,20 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       const selected = season.value === '' ? null : Number(season.value);
       archiveSeasons.set(archiveKey, selected);
       slots.replaceChildren();
-      const groups = classic ? classicGroupsWith([
-        selected === current ? state.formMix ?? state.classicGroup : null,
-        ...active.filter(snapshot => snapshot.officialSeason === selected).map(snapshot => snapshot.classicGroup),
-      ]) : officialGroupsForSeason(selected);
+      const saved = active.filter(snapshot => snapshot.officialSeason === selected);
+      slots.hidden = saved.length === 0;
+      help.hidden = slots.hidden;
+      const groups = classic ? classicGroupsWith(saved.map(snapshot => snapshot.classicGroup)) : officialGroupsForSeason(selected);
       for (const { id, label, color } of groups) {
+        const inGroup = snapshot => (classic ? snapshot.classicGroup ?? 'all' : snapshot.rarity) === id;
+        const snapshot = saved.find(inGroup);
+        if (!snapshot) continue;
         const slot = element('section', 'tier-official-slot');
         if (classic) slot.dataset.classicGroup = id;
         slot.style.setProperty('--official-rarity', color);
-        slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label));
-        const belongs = snapshot => snapshot.officialSeason === selected &&
-          (classic ? (snapshot.classicGroup ?? 'all') === id : snapshot.rarity === id);
-        const snapshot = active.find(belongs);
-        if (snapshot) slot.append(snapshotRow(snapshot, profile.id));
-        else slot.append(element('p', 'tier-official-help', id === cardsGroup
-          ? 'No official Cards ranking saved for this season.' : 'No official ranking saved.'));
-        const older = revisions.filter(record => belongs(record) && record.id !== snapshot?.id);
+        slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label),
+          snapshotRow(snapshot, profile.id));
+        const older = revisions.filter(record => record.officialSeason === selected && inGroup(record) && record.id !== snapshot.id);
         if (older.length) {
           const details = element('details', 'tier-official-revisions');
           details.append(element('summary', '', `Earlier revisions (${older.length})`),
@@ -419,7 +417,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
     const date = element('input');
     date.type = 'date';
     date.required = true;
-    date.value = classic ? state.availability?.cutoff ?? today() : today();
+    date.value = today();
     const fields = element('div', 'tier-archive-date-fields');
     fields.append(field(classic ? 'Classic season number (optional)' : 'C.H.A.O.S. season number', season), field('Ranking date', date));
     const error = errorMessage();

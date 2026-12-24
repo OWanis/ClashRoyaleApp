@@ -294,7 +294,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
     const date = element('input');
     date.type = 'date';
     date.name = 'ranking-date';
-    date.value = scope?.cutoff ?? today();
+    date.value = today();
     date.required = true;
     const season = element('input');
     season.name = 'season';
