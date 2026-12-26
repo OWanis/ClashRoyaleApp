@@ -1,5 +1,9 @@
 Vercel project: use Root Directory preview-site, Framework Other, build command node build.mjs, output directory public. No API key or database is required.
 
+Open Custom Card Lab from the explorer navigation to set up a test arena. Select a placeholder unit and spawn time, then place it on its side of the river. The deployment list lets you change spawn times or remove units. Load practice setup for a ready-to-run example. Run a test to play, pause, scrub or replay the same interaction. Browser storage retains the setup on the current device.
+
+The lab uses a deterministic 20-second model with bridge movement, nearest-enemy targeting, attack cooldowns and knockouts. Its placeholder stats and drafts are independent of the official catalog. Browser drafts are local to the current device. Concept publishing is a separate step.
+
 The build verifies all 188 original card images against the approved SHA-256 manifest. Fourteen originals are retained under pinned-assets/ because their official CDN URLs now return changed artwork; the remaining images are fetched from the official CDN. Both paths enforce the same byte lengths and hashes. It also verifies and copies 26 ability icons extracted from owner-supplied game screenshots. ability-icons.json records source image hashes, exact crop coordinates, form bindings, and output checksums. Crops retain the original activation-elixir badge. Full screenshots are not published. These presentation assets do not change canonical observations or imply historical ability artwork.
 
 The One-shot explorer tab ranks displayed Level 11 HP and damage per hit with original or filtered numbering. Click entries to compare HP thresholds. See ONE_SHOT.md for calculation rules and limitations. Run npm test for calculation checks.

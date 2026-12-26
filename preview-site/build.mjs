@@ -54,6 +54,11 @@ await copyFile('catalog-expansion.js','public/catalog-expansion.js');
 await mkdir('public/catalog-refresh-art',{recursive:true});
 for(const asset of CATALOG_EXPANSION.assets){const bytes=await readFile('catalog-refresh-art/'+asset.filename);if(createHash('sha256').update(bytes).digest('hex')!==asset.sha256||bytes.length!==asset.bytes)throw Error('Catalog addition artwork integrity failed');await copyFile('catalog-refresh-art/'+asset.filename,'public/catalog-refresh-art/'+asset.filename);}
 for (const file of tierListFiles) await copyFile(file, 'public/' + file);
+await mkdir('public/custom-card-lab', { recursive: true });
+for (const file of ['index.html', 'arena.css', 'arena-board.js', 'arena-ui.js']) {
+ await copyFile('custom-card-lab/' + file, 'public/custom-card-lab/' + file);
+}
+await copyFile('arena-model.js', 'public/custom-card-lab/arena-model.js');
 await copyFile('BALANCE_RULES.md','public/BALANCE_RULES.md');
 await writeFile('public/robots.txt','User-agent: *\nDisallow: /\n');
 let next=0,completed=0;

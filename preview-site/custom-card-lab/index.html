@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom Card Lab · Clash Meta Lab</title>
+  <link rel="stylesheet" href="/custom-card-lab/arena.css">
+  <script defer src="/custom-card-lab/arena-model.js"></script>
+  <script defer src="/custom-card-lab/arena-board.js"></script>
+  <script defer src="/custom-card-lab/arena-ui.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/"><span aria-hidden="true">♜</span> Clash Meta Lab</a>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Card Explorer</a>
+    </div>
+  </header>
+  <main>
+    <header class="page-heading">
+      <div>
+        <h1>Custom Card Lab</h1>
+        <p>Place a test card and its opponents, then run the interaction.</p>
+      </div>
+      <span class="fan-label">Unofficial fan project</span>
+    </header>
+
+    <div class="workspace">
+      <section class="panel setup-panel" aria-labelledby="setup-title">
+        <div class="panel-heading">
+          <h2 id="setup-title">Scenario setup</h2>
+        </div>
+        <div class="panel-body">
+          <fieldset id="setup-controls">
+            <legend>Unit to place</legend>
+            <div class="unit-options" id="unit-options">
+              <button type="button" data-unit="card" aria-pressed="true"><span class="unit-mark card-mark" aria-hidden="true"></span><span>Test card<small>Friendly</small></span></button>
+              <button type="button" data-unit="enemy" aria-pressed="false"><span class="unit-mark enemy-mark" aria-hidden="true"></span><span>Melee enemy<small>Enemy</small></span></button>
+              <button type="button" data-unit="ranged" aria-pressed="false"><span class="unit-mark ranged-mark" aria-hidden="true"></span><span>Ranged enemy<small>Enemy</small></span></button>
+            </div>
+            <label class="spawn-label" for="spawn-time">Spawn time <span class="time-input"><input id="spawn-time" type="number" value="0" min="0" step="0.1" inputmode="decimal"><span aria-hidden="true">s</span></span></label>
+            <p id="placement-hint">Choose a unit and select a tile on its side. You can also use the arrow keys and Enter.</p>
+            <button type="button" id="practice" class="quiet">Load practice setup</button>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="panel arena-panel" aria-labelledby="arena-title">
+        <div class="panel-heading">
+          <h2 id="arena-title">Test arena</h2>
+          <span id="arena-mode" class="mode" data-mode="setup">Setup</span>
+        </div>
+        <div class="map-label enemy-label"><span class="side-dot enemy-dot" aria-hidden="true"></span> Enemy side</div>
+        <div class="board" id="board">
+          <canvas id="arena" role="img" aria-label="Test arena with an enemy bank at the top, two river crossings, and your bank at the bottom."></canvas>
+          <div id="board-grid" role="group" aria-label="Deployment tiles" aria-describedby="placement-hint"></div>
+        </div>
+        <div class="map-label friendly-label"><span class="side-dot friendly-dot" aria-hidden="true"></span> Your side</div>
+
+        <div class="playback">
+          <div class="playback-actions">
+            <button type="button" id="run" class="primary" disabled>Run test</button>
+            <button type="button" id="play-pause" class="primary" hidden>Pause</button>
+            <button type="button" id="replay" hidden>↻ Replay</button>
+            <button type="button" id="edit-setup" hidden>Edit setup</button>
+          </div>
+          <div class="timeline">
+            <label class="sr-only" for="timeline">Playback time</label>
+            <input id="timeline" type="range" min="0" value="0" disabled>
+            <output id="time-readout" for="timeline">0.0 s</output>
+          </div>
+        </div>
+        <p class="arena-status" id="run-events" role="status">Place a test card and an enemy to start.</p>
+        <noscript><p>Enable JavaScript to use the test arena.</p></noscript>
+      </section>
+
+      <section class="panel placements-panel" aria-labelledby="placements-title">
+        <div class="panel-heading">
+          <h2 id="placements-title">Deployments</h2>
+          <span class="count" id="placement-count">0 placed</span>
+        </div>
+        <div class="panel-body">
+          <p id="empty-placements" class="empty">No units placed yet.</p>
+          <ul id="placements" class="placements"></ul>
+          <button type="button" id="clear" class="quiet" hidden>Clear deployments</button>
+        </div>
+      </section>
+      <p id="draft-note" class="draft-note">This setup saves in your browser. The arena uses placeholder units and simplified movement and attacks.</p>
+    </div>
+  </main>
+</body>
+</html>
