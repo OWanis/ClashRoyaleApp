@@ -92,6 +92,7 @@ export function readPreviousChaosRanks(storage = globalThis.localStorage) {
 export function readPreviousChaosCardRank(season, cardSlug, storage = globalThis.localStorage) {
   const previous = readPreviousChaosRanks(storage).cardRank(season, cardSlug);
   if (!previous) return null;
-  const { catalogSeason, ...rank } = previous;
+  const rank = { ...previous };
+  delete rank.catalogSeason;
   return rank;
 }

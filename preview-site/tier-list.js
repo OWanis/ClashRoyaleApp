@@ -1104,7 +1104,7 @@ function start(catalog) {
     try {
       const result = await exportTierListPng({
         title: edit.title || (key === CHAOS_CARDS ? 'C.H.A.O.S. Card Tier List' : MODES[exportMode] + ' Tier List'),
-        subtitle: 'Clash Meta Lab · ' + MODES[exportMode] + (scope
+        subtitle: 'IN MID-LADDER · ' + MODES[exportMode] + (scope
           ? ' · ' + (scope.season || 'Through ' + formatDate(scope.cutoff))
           : exportMode === 'chaos' ? ' · ' + formatChaosSeason(chaosDraft.catalogSeason) : ''),
         showNames: flags.names, monochrome, groups,
@@ -1342,10 +1342,6 @@ function start(catalog) {
   window.addEventListener('blur', () => finishDrag(false));
   workspace.addEventListener('dragstart', event => event.preventDefault());
 
-  for (const slug of ['mega-knight', 'pekka', 'knight']) {
-    const item = items.classic.find(card => card.cardSlug === slug && ['base', 'champion'].includes(card.category));
-    if (item) $('tier-hero-art').append(cardArt(item, true));
-  }
   const sourceNote = $('tier-source-note');
   for (const [label, url] of [
     ['RoyaleAPI modifier stats', CHAOS_SOURCE],

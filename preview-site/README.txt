@@ -1,3 +1,6 @@
+NOT ENOUGH ELIXIR · IN MID-LADDER
+Brand assets and usage: BRAND.md. Saved browser data keeps its existing storage identifiers.
+
 Vercel project: use Root Directory preview-site, Framework Other, build command node build.mjs, output directory public. No API key or database is required.
 
 Open Custom Card Lab from the explorer navigation to set up a test arena. Select a placeholder unit and spawn time, then place it on its side of the river. The deployment list lets you change spawn times or remove units. Load practice setup for a ready-to-run example. Run a test to play, pause, scrub or replay the same interaction. Browser storage retains the setup on the current device.

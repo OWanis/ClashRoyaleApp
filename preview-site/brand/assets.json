@@ -1,0 +1,24 @@
+{
+  "name": "NOT ENOUGH ELIXIR",
+  "tagline": "IN MID-LADDER",
+  "provenance": "Transparent web adaptation of the owner-provided elixir icon, with complementary vector ladder artwork.",
+  "assets": [
+    {
+      "file": "elixir.png",
+      "sha256": "e18396c9c990b8ed14745af600dfbfbe4bde9877c3e9bc2705e4d6ce501f234d",
+      "bytes": 706632,
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "ladder.svg",
+      "sha256": "82ae92c8b78b5459a419f914e1b8130ca241c0e21aa49ae270d262f3a10c84ec",
+      "bytes": 701
+    },
+    {
+      "file": "site.webmanifest",
+      "sha256": "d6761499960987a587398da301c6e20bd42d8e2bd426a3aecfe705f798f9a4f5",
+      "bytes": 332
+    }
+  ]
+}

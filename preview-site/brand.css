@@ -1,0 +1,284 @@
+@font-face {
+  font-family: NEE Display;
+  src: url('fonts/BarlowCondensed-ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --nee-night: #12162d;
+  --nee-surface: #1a1f3d;
+  --nee-raised: #252a50;
+  --nee-line: #454872;
+  --nee-pink: #ff78d8;
+  --nee-violet: #a38aff;
+  --nee-ice: #a6eaff;
+  --nee-text: #f6f3ff;
+  --nee-muted: #b9bbd7;
+  --nee-display: 'NEE Display', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --explorer-text: var(--nee-text);
+  --explorer-muted: var(--nee-muted);
+  --explorer-link: var(--nee-ice);
+  --explorer-gold: var(--nee-pink);
+  --explorer-line: var(--nee-line);
+  --explorer-input: linear-gradient(145deg, #242947, #191e37);
+  --explorer-control: linear-gradient(145deg, #303557, #222743);
+  --explorer-selected: linear-gradient(130deg, #614075, #3b315f);
+  --explorer-panel: linear-gradient(145deg, #242a49, #191f38 78%);
+  --tier-text: var(--nee-text);
+  --tier-muted: var(--nee-muted);
+  --tier-surface: var(--nee-surface);
+  --tier-border: var(--nee-line);
+  --tier-focus: var(--nee-ice);
+  --tier-gold: var(--nee-pink);
+  --panel: var(--nee-surface);
+  --inset: #161a31;
+  --line: var(--nee-line);
+  --muted: var(--nee-muted);
+  --gold: var(--nee-pink);
+  background: var(--nee-night);
+  color: var(--nee-text);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 0 0, #59408842, transparent 650px),
+    radial-gradient(ellipse at 100% 0, #31477d5c, transparent 800px),
+    var(--nee-night);
+}
+body::selection { background: #b449a2; color: white; }
+a { color: var(--nee-ice); }
+
+/* The owner's wordmark and adapted transparent elixir icon. */
+body > .nee-masthead {
+  padding: 14px 4vw;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #4e437069;
+  background: linear-gradient(105deg, #1f1c3b, #1c2548 74%, #222342);
+  box-shadow: 0 1px #ffffff05;
+}
+.nee-masthead .nee-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--nee-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.nee-brand > .nee-logo {
+  width: 60px;
+  height: 66px;
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 8px #c93da42b);
+}
+.nee-brand .nee-wordmark {
+  display: block;
+  color: var(--nee-text);
+  font: 800 clamp(22px, 2.5vw, 28px)/1 var(--nee-display);
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+.nee-brand .nee-wordmark em { color: var(--nee-pink); font-style: normal; }
+.nee-brand .nee-tagline {
+  display: block;
+  margin-top: 7px;
+  color: #c7b9e4;
+  font: 800 12px/1 var(--nee-display);
+  letter-spacing: .13em;
+}
+.nee-masthead .nee-site-tag {
+  border: 1px solid #81619566;
+  border-radius: 999px;
+  padding: 8px 13px;
+  color: #dcc9ef;
+  background: #a55bba13;
+  font: 500 11px/1.3 Inter, Arial, sans-serif;
+  white-space: nowrap;
+}
+.nee-masthead .header-inner { width: 100%; padding: 0; min-height: 0; }
+.nee-footer-brand { color: #f0e9ff; font-weight: 750; letter-spacing: .025em; }
+body > footer { border-color: #424467; color: var(--nee-muted); }
+
+/* A common visual language across the four tools and the test arena. */
+.page-nav :is(button, a), .site-nav a,
+.chip, .tabs button, .version-toggle, .history-effect-tabs button,
+.history-nav-button, .history-effects, .tier-button, .nee-arena button {
+  border-color: var(--nee-line);
+  background: var(--explorer-control);
+  color: #eeebfa;
+}
+.page-nav :is(button, a):hover, .site-nav a:hover,
+.tabs button:hover, .chip:hover, .tier-button:hover:not(:disabled) {
+  border-color: #ad8bcc;
+  background: linear-gradient(140deg, #48416b, #2e3152);
+}
+.page-nav button[aria-selected="true"], .site-nav a[aria-current="page"],
+.tabs button[aria-selected="true"], .chip[aria-pressed="true"],
+.version-toggle[aria-pressed="true"], .history-effect-tabs button[aria-pressed="true"],
+.chaos-timeline-tab[aria-selected="true"], .tier-modes button[aria-selected="true"] {
+  border-color: #d88ac5;
+  background: var(--explorer-selected);
+  color: #fff0fc;
+  box-shadow: inset 0 -2px #ef86d1, 0 0 14px #ab448126;
+}
+:is(main, dialog) :is(input, select) {
+  border-color: var(--nee-line);
+  background: var(--explorer-input);
+  color: var(--nee-text);
+}
+input::placeholder { color: #a8a9c6; }
+:is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--nee-ice); outline-offset: 3px; }
+.eyebrow { color: #efa1de; }
+.textbutton, .history-source, .back-link { color: var(--nee-ice); }
+.notice { border-color: #ae84c6; background: linear-gradient(110deg, #302b4c, #202640); color: #d0cbe2; }
+.cost { border-color: #e47cc3a6; background: linear-gradient(145deg, #8d3e90, #602e73); color: #fff0fc; }
+
+/* Diagonal lines, navy glass and pink light echo the supplied identity banner. */
+.explorer-hero, .tier-hero, .history-banner, .nee-arena .page-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #706395;
+  background:
+    radial-gradient(ellipse at 65% 105%, #9e42aa42, transparent 60%),
+    radial-gradient(ellipse at 100% 5%, #3f589d80, transparent 70%),
+    linear-gradient(115deg, #27233f, #242b57 73%, #1a2143);
+  box-shadow: inset 0 1px #ffffff0b, 0 12px 30px #080b2040;
+}
+.explorer-hero::before, .tier-hero::before, .history-banner::before, .nee-arena .page-heading::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(114deg, transparent 21%, #cfbaff0a 21.1%, transparent 21.25%, transparent 86%, #cfbaff0b 86.1%, transparent 86.25%),
+    repeating-linear-gradient(54deg, transparent 0 63px, #e3d4ff08 64px, transparent 65px);
+  pointer-events: none;
+}
+.explorer-hero h1, .tier-hero h1, .history-banner h1 { color: #faf5ff; text-shadow: 0 3px 12px #0b0b2c55; }
+.explorer-hero-copy p, .tier-hero p { color: #d6cfe8; }
+.explorer-hero-art.nee-hero-art, .tier-hero-art.nee-hero-art {
+  position: absolute;
+  right: clamp(25px, 5vw, 80px);
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 2vw, 25px);
+  opacity: 1;
+  pointer-events: none;
+}
+.nee-hero-art > img.nee-hero-drop {
+  width: clamp(135px, 17vw, 215px);
+  height: calc(100% - 12px);
+  max-height: 190px;
+  margin: 0;
+  object-fit: contain;
+  transform: rotate(-9deg);
+  opacity: 1;
+  filter: drop-shadow(0 6px 12px #b93fa329);
+}
+.nee-hero-art > img.nee-hero-ladder {
+  width: clamp(65px, 9vw, 108px);
+  height: calc(100% - 26px);
+  margin: 0;
+  max-height: 160px;
+  object-fit: contain;
+  transform: rotate(3deg);
+  opacity: .74;
+  filter: drop-shadow(0 4px 5px #10112d75);
+}
+
+/* Recolor the application chrome while preserving semantic card, rarity and balance colors. */
+#catalog-panel .metric, #catalog-panel .versionbar,
+#history-panel, #tier-editor, .tier-pool, .nee-arena .panel {
+  border-color: var(--nee-line);
+  background: var(--explorer-panel);
+}
+#catalog-panel .metric strong { color: #f5eefe; }
+#grid .card {
+  background:
+    radial-gradient(ellipse at 45% 18%, color-mix(in srgb, var(--explorer-card-accent) 17%, transparent), transparent 72%),
+    linear-gradient(150deg, #282b4b, #1b2039 78%);
+}
+#detail, #breakpoint-detail, .history-picker, .tier-dialog {
+  border-color: #8b739e;
+  background: radial-gradient(ellipse at 100% 0, #59396940, transparent 60%), #1a1e37;
+}
+.detailtop, .tier-dialog-header { border-color: var(--nee-line); background: linear-gradient(110deg, #30304f, #21263f); }
+.stat { border-color: #494a71; background: linear-gradient(145deg, #2c3050, #21253f); }
+.stat-icon { background: linear-gradient(145deg, #282a49, #151b32); }
+.stat-section { background: var(--explorer-panel); border-color: #62688e; }
+.rank-row {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--explorer-rank-color) 12%, #292a48), #1c223c 68%);
+}
+.rank-row:hover { background: linear-gradient(100deg, #3b3657, #292d4b); }
+#history-panel .history-nav { border-color: #656084; background: linear-gradient(140deg, #30304fed, #22243fed); }
+.history-banner-season { color: var(--nee-pink); }
+.history-change:is(.balance-buff, .balance-nerf, .balance-rework, .balance-fix) {
+  background:
+    radial-gradient(ellipse at 10% -20%, color-mix(in srgb, var(--balance-color) 17%, transparent), transparent 69%),
+    linear-gradient(145deg, #272a47, #1e243c 78%);
+}
+.history-comparison, .history-matchup-panel, .history-effect-card-panel .crossing-report,
+.history-ranking-card, .history-related-card, .chaos-timeline-update {
+  border-color: #515675;
+  background: var(--explorer-panel);
+}
+.history-ranking-card.is-new-position {
+  border-color: #ed9ddc;
+  background: #443454;
+  box-shadow: inset 4px 0 #ed9ddc;
+}
+.history-effect-card-tab, .history-report-tab, .history-matchup-tab,
+.chaos-timeline-tabs, .chaos-timeline-controls select { border-color: var(--nee-line); background: #222743; }
+.history-effect-card-tab[aria-selected=true], .history-report-tab[aria-selected=true], .history-matchup-tab[aria-selected=true] {
+  border-color: #d9a0dc;
+  background: #463958;
+  box-shadow: inset 0 -2px #db92d5;
+}
+.tier-modes, .tier-filters { border-color: var(--nee-line); background: #1c213c; }
+.tier-button-primary, .nee-arena .primary {
+  border-color: #f9a1e5;
+  background: linear-gradient(145deg, #ffb0e4, #ee77ca);
+  color: #2b1633;
+}
+.tier-button-primary:hover:not(:disabled), .nee-arena .primary:hover:not(:disabled) {
+  border-color: #ffd1ef;
+  background: #ffb0e4;
+  color: #2b1633;
+}
+.nee-arena button.quiet { background: transparent; color: var(--nee-ice); }
+#tier-themes { border-color: #846a9f; background: linear-gradient(145deg, #3b3156, #292641); color: #ecd8ff; }
+.tier-toggle[aria-pressed="true"] { border-color: #c99bda; background: #48365f; color: #f2e6fc; }
+.tier-filter-bar, .tier-pool-head { border-color: var(--nee-line); }
+.nee-arena .page-heading { padding: 24px 28px; border-radius: 17px; }
+.nee-arena .fan-label { color: #e2c7ed; background: #bd6acb17; border-color: #a478b25c; }
+
+@media (max-width: 650px) {
+  body > .nee-masthead { padding: 12px 4vw; }
+  .nee-masthead .nee-site-tag { display: none; }
+  .nee-brand > .nee-logo { width: 46px; height: 52px; }
+  .nee-brand .nee-wordmark { font-size: 22px; }
+  .nee-brand .nee-tagline { font-size: 10px; margin-top: 5px; }
+  .explorer-hero-art.nee-hero-art, .tier-hero-art.nee-hero-art {
+    right: -25px;
+    opacity: .26;
+    mask-image: linear-gradient(90deg, transparent, black 65%);
+  }
+  .nee-hero-art > img.nee-hero-drop { width: 155px; }
+  .nee-hero-art > img.nee-hero-ladder { width: 65px; }
+  .nee-arena .page-heading { padding: 20px; flex-wrap: wrap; }
+}
+@media (max-width: 380px) {
+  .nee-masthead .nee-brand { gap: 5px; }
+  .nee-brand > .nee-logo { width: 40px; }
+  .nee-brand .nee-wordmark { font-size: 20px; }
+}

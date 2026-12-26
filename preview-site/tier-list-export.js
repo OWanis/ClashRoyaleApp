@@ -14,7 +14,7 @@ const bodyFont = 'Inter, Arial, sans-serif';
 const gradeDescriptionFont = `500 14px ${bodyFont}`;
 const gradeDescriptionLineHeight = 19;
 const gradeDescriptionGap = 6;
-const normalRowSurface = ['#1a2840', '#101b2e'];
+const normalRowSurface = ['#252b49', '#191e37'];
 const monochromeRows = [
   {
     surface: ['#787878', '#505050'], grade: ['#787878', '#505050'], border: '#686868',
@@ -177,24 +177,38 @@ function drawCard(context, card, image, x, y, showNames, monochromeStyle) {
   }
 }
 
-function drawHeading(context, title, subtitle, height) {
+function drawHeading(context, title, subtitle, height, brandMark) {
   const backdrop = context.createLinearGradient(0, 0, width, height);
-  backdrop.addColorStop(0, '#162741');
-  backdrop.addColorStop(.53, '#0c1627');
-  backdrop.addColorStop(1, '#0a111e');
+  backdrop.addColorStop(0, '#242546');
+  backdrop.addColorStop(.53, '#1a1f3b');
+  backdrop.addColorStop(1, '#12162d');
   context.fillStyle = backdrop;
   context.fillRect(0, 0, width, height);
 
   const glow = context.createRadialGradient(width - 160, 0, 12, width - 160, 0, 460);
-  glow.addColorStop(0, '#41639a55');
-  glow.addColorStop(1, '#41639a00');
+  glow.addColorStop(0, '#a34baf50');
+  glow.addColorStop(1, '#a34baf00');
   context.fillStyle = glow;
   context.fillRect(0, 0, width, Math.min(460, height));
 
-  context.fillStyle = '#f2c66d';
-  context.font = `700 14px ${bodyFont}`;
+  context.save();
+  context.strokeStyle = '#c7b7f00b';
+  context.lineWidth = 1;
+  for (let x = -220; x < width; x += 80) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x + 200, 177);
+    context.stroke();
+  }
+  context.restore();
+  if (brandMark) context.drawImage(brandMark, margin - 7, 18, 50, 50);
+  const brandX = margin + (brandMark ? 46 : 0);
+  context.fillStyle = '#f6f3ff';
+  context.font = `800 24px ${displayFont}`;
   context.textAlign = 'left';
-  context.fillText('CLASH META LAB', margin, 53);
+  context.fillText('NOT ENOUGH ', brandX, 51);
+  context.fillStyle = '#ff78d8';
+  context.fillText('ELIXIR', brandX + context.measureText('NOT ENOUGH ').width, 51);
   context.fillStyle = '#f1f6ff';
   context.font = `600 60px ${displayFont}`;
   context.fillText(title, margin, 119, width - margin * 2);
@@ -265,8 +279,9 @@ function drawTier(context, row, y, layout, images, showNames) {
 export async function exportTierListPng({ title, subtitle, showNames = true, groups, fileName, monochrome = false }) {
   const cards = groups.flatMap(group => group.tiers.flatMap(tier => tier.cards));
   const sources = new Set(cards.map(card => card.image).filter(Boolean));
-  const [assets] = await Promise.all([
+  const [assets, brandMark] = await Promise.all([
     Promise.all([...sources].map(async source => [source, await loadArtwork(source)])),
+    loadArtwork(new URL('./brand/elixir.png', import.meta.url).href),
     document.fonts?.load(`600 60px ${displayFont}`).catch(() => {}),
   ]);
   const images = new Map(assets);
@@ -294,13 +309,13 @@ export async function exportTierListPng({ title, subtitle, showNames = true, gro
   canvas.width = Math.ceil(width * ratio);
   canvas.height = Math.ceil(height * ratio);
   context.scale(ratio, ratio);
-  drawHeading(context, title, subtitle, height);
+  drawHeading(context, title, subtitle, height, brandMark);
 
   const dimensions = { gradeWidth, cellHeight, columnCount };
   let y = headerHeight;
   for (const group of layouts) {
     if (group.label) {
-      context.fillStyle = group.color || '#f2c66d';
+      context.fillStyle = group.color || '#ff78d8';
       context.textAlign = 'left';
       context.font = `600 28px ${displayFont}`;
       context.fillText(group.label, margin, y + 28, width - margin * 2);
@@ -317,7 +332,7 @@ export async function exportTierListPng({ title, subtitle, showNames = true, gro
   if (!imageFile) throw new Error('Your browser could not create the PNG.');
   const url = URL.createObjectURL(imageFile);
   const link = document.createElement('a');
-  const name = (fileName || title).replace(/\.png$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const name = (fileName || 'not-enough-elixir-' + title).replace(/\.png$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   link.href = url;
   link.download = (name || 'tier-list') + '.png';
   document.body.append(link);

@@ -49,6 +49,16 @@ await mkdir('public/assets',{recursive:true});
 const catalogHtml = await readFile('index.html', 'utf8');
 const catalog = tierListCatalog(catalogHtml);
 await writeFile('public/index.html', catalogHtml);
+await copyFile('brand.css', 'public/brand.css');
+await copyFile('brand.js', 'public/brand.js');
+await mkdir('public/brand', {recursive:true});
+const brand = JSON.parse(await readFile('brand/assets.json', 'utf8'));
+for (const asset of brand.assets) {
+ if (!/^[a-z-]+\.(png|svg|webmanifest)$/.test(asset.file)) throw Error('Invalid brand asset path');
+ const bytes = await readFile('brand/' + asset.file);
+ if (bytes.length !== asset.bytes || createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw Error('Brand artwork integrity failed');
+ await writeFile('public/brand/' + asset.file, bytes);
+}
 await writeFile('public/tier-list-catalog.json', JSON.stringify(catalog));
 await copyFile('catalog-expansion.js','public/catalog-expansion.js');
 await mkdir('public/catalog-refresh-art',{recursive:true});
