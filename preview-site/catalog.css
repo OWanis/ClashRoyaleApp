@@ -35,7 +35,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url('brand/elixir.png') center / 125% 125% no-repeat;
+  /* Scale uniformly, preserving the same proportions as the banner mark. */
+  background: url('brand/elixir.png') center / auto 125% no-repeat;
   filter: saturate(.55) brightness(.92);
   pointer-events: none;
 }
