@@ -21,7 +21,7 @@
     <header class="page-heading">
       <div>
         <h1>Custom Card Lab</h1>
-        <p>Place a test card and its opponents, then run the interaction.</p>
+        <p>Place Water Spirit and its opponents to test the landing and the wave.</p>
       </div>
       <span class="fan-label">Unofficial fan project</span>
     </header>
@@ -35,13 +35,41 @@
           <fieldset id="setup-controls">
             <legend>Unit to place</legend>
             <div class="unit-options" id="unit-options">
-              <button type="button" data-unit="card" aria-pressed="true"><span class="unit-mark card-mark" aria-hidden="true"></span><span>Test card<small>Friendly</small></span></button>
+              <button type="button" data-unit="water-spirit" aria-pressed="true"><span class="unit-mark water-mark" aria-hidden="true"></span><span>Water Spirit<small>Draft #02</small></span></button>
+              <button type="button" data-unit="card" aria-pressed="false"><span class="unit-mark card-mark" aria-hidden="true"></span><span>Test card<small>Friendly</small></span></button>
               <button type="button" data-unit="enemy" aria-pressed="false"><span class="unit-mark enemy-mark" aria-hidden="true"></span><span>Melee enemy<small>Enemy</small></span></button>
               <button type="button" data-unit="ranged" aria-pressed="false"><span class="unit-mark ranged-mark" aria-hidden="true"></span><span>Ranged enemy<small>Enemy</small></span></button>
             </div>
             <label class="spawn-label" for="spawn-time">Spawn time <span class="time-input"><input id="spawn-time" type="number" value="0" min="0" step="0.1" inputmode="decimal"><span aria-hidden="true">s</span></span></label>
             <p id="placement-hint">Choose a unit and select a tile on its side. You can also use the arrow keys and Enter.</p>
             <button type="button" id="practice" class="quiet">Load practice setup</button>
+          </fieldset>
+          <fieldset id="water-controls" class="water-controls">
+            <legend>Water Spirit playtest</legend>
+            <div class="preset-picker">
+              <label for="water-preset">Enemy setup</label>
+              <div class="preset-row">
+                <select id="water-preset">
+                  <option value="aligned">Lined up</option>
+                  <option value="spread">Spread out</option>
+                  <option value="late">Staggered</option>
+                </select>
+                <button type="button" id="load-water-preset" class="secondary">Load preset</button>
+              </div>
+            </div>
+            <button type="button" id="undo-preset" class="quiet" hidden>Restore previous setup</button>
+            <details class="water-options">
+              <summary>Prototype wave settings</summary>
+              <label for="wave-width">Width <span class="time-input"><input id="wave-width" type="number" inputmode="decimal" required><small>tiles</small></span></label>
+              <label for="wave-damage">Damage <span class="time-input"><input id="wave-damage" type="number" inputmode="numeric" required><small>HP</small></span></label>
+              <label for="wave-knockback">Knockback <span class="time-input"><input id="wave-knockback" type="number" inputmode="decimal" required><small>tiles</small></span></label>
+            </details>
+            <details class="sprite-options">
+              <summary>Water Spirit sprite</summary>
+              <label for="sprite-file">Choose a transparent PNG</label>
+              <input type="file" id="sprite-file" accept=".png,image/png" aria-describedby="sprite-status">
+              <p id="sprite-status" role="status">The selected image stays in this tab.</p>
+            </details>
           </fieldset>
         </div>
       </section>
@@ -71,7 +99,8 @@
             <output id="time-readout" for="timeline">0.0 s</output>
           </div>
         </div>
-        <p class="arena-status" id="run-events" role="status">Place a test card and an enemy to start.</p>
+        <p class="arena-status" id="run-events" role="status">Place a friendly unit and an enemy to start.</p>
+        <p class="water-results" id="water-results" hidden></p>
         <noscript><p>Enable JavaScript to use the test arena.</p></noscript>
       </section>
 
@@ -86,7 +115,7 @@
           <button type="button" id="clear" class="quiet" hidden>Clear deployments</button>
         </div>
       </section>
-      <p id="draft-note" class="draft-note">This setup saves in your browser. The arena uses placeholder units and simplified movement and attacks.</p>
+      <p id="draft-note" class="draft-note">Your setup saves in this browser. Water Spirit’s values are provisional.</p>
     </div>
   </main>
 </body>

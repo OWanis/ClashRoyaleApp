@@ -22,10 +22,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; }
 a { color: inherit; text-decoration: none; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled, fieldset:disabled button, input:disabled { cursor: default; opacity: .57; }
-button:focus-visible, a:focus-visible, input:focus-visible, .tile:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, .tile:focus-visible {
   outline: 2px solid #ffe29f;
   outline-offset: 3px;
 }
@@ -127,7 +127,7 @@ h2 { font-size: 26px; line-height: 1; }
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(10, minmax(0, 1fr));
 }
-.tile {
+.nee-arena .tile {
   display: grid;
   place-content: center;
   min-width: 0;
@@ -162,12 +162,13 @@ h2 { font-size: 26px; line-height: 1; }
 .timeline input { width: 100%; min-width: 0; min-height: 32px; margin: 0; accent-color: var(--gold); }
 .timeline output { color: var(--muted); white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
 .arena-status { min-height: 1.45em; margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.water-results { margin: 5px 0 2px; color: #a2e8f4; font-size: 13px; line-height: 1.45; }
 
 .panel-body { padding: 13px 16px 15px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend, .spawn-label { color: #d4e0f1; font-size: 13px; font-weight: 700; }
 legend { margin-bottom: 8px; padding: 0; }
-.unit-options { display: grid; gap: 6px; }
+.unit-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .unit-options button {
   display: flex;
   gap: 11px;
@@ -187,6 +188,12 @@ legend { margin-bottom: 8px; padding: 0; }
 .unit-options small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
 .unit-mark { display: inline-block; flex: 0 0 13px; width: 13px; height: 13px; border-radius: 50%; background: var(--enemy); }
 .card-mark { background: var(--friendly); border-radius: 3px; }
+.water-mark {
+  border: 1px solid #c2f8ff;
+  border-radius: 72% 42% 62% 49%;
+  background: linear-gradient(140deg, #ddfeff 3%, #48dbef 39%, #068fbe);
+  transform: rotate(-25deg);
+}
 .ranged-mark { width: 11px; height: 11px; flex-basis: 11px; margin-inline: 1px; border-radius: 2px; transform: rotate(45deg); background: #f6c775; }
 .spawn-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
 .time-input { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
@@ -212,6 +219,40 @@ legend { margin-bottom: 8px; padding: 0; }
   font-weight: 700;
 }
 .quiet:hover:not(:disabled) { color: var(--gold); }
+.water-controls { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+.water-controls legend { padding-right: 8px; color: #aee9f7; }
+.preset-picker label, .water-options label, .sprite-options label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.preset-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.preset-row select, .secondary {
+  min-height: 37px;
+  padding: 4px 8px;
+  border: 1px solid #415575;
+  border-radius: 8px;
+  background: var(--inset);
+  color: #edf3fc;
+  font-size: 13px;
+}
+.secondary { background: #203c55; font-weight: 700; }
+.secondary:hover:not(:disabled) { border-color: #98d9ee; }
+.water-options, .sprite-options { margin-top: 9px; padding-top: 7px; border-top: 1px solid var(--line); }
+.water-options summary, .sprite-options summary { cursor: pointer; color: #b6dcf5; font-size: 13px; font-weight: 650; }
+.water-options label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0 0;
+}
+.water-options small { min-width: 22px; }
+.sprite-options label { margin-top: 8px; }
+.sprite-options input { max-width: 100%; font-size: 12px; }
+#sprite-status { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .empty { margin: 0; }
 .placements { list-style: none; margin: 0; padding: 0; }
 .placements li {
@@ -239,7 +280,6 @@ legend { margin-bottom: 8px; padding: 0; }
     grid-template-rows: auto;
     grid-template-areas: "setup" "arena" "deployments" "note";
   }
-  .unit-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .unit-options button { gap: 7px; padding-inline: 6px; font-size: 12px; overflow-wrap: anywhere; }
 }
 @media (max-width: 540px) {

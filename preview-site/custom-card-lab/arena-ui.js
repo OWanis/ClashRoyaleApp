@@ -4,16 +4,30 @@
   const { ArenaModel: model, ArenaBoard } = globalThis;
   const {
     COLS, ROWS, DURATION_MS, STEP_MS, MAX_UNITS, MAX_SPAWN_MS, TYPES,
+    WATER_SPIRIT_DEFAULTS, WATER_SPIRIT_LIMITS, validateWaterSpiritOptions,
     validateScenario, isPlacementTile, simulate,
   } = model;
   const storageKey = 'clash-meta-lab:arena-draft:v1';
-  const markerClass = { card: 'card-mark', enemy: 'enemy-mark', ranged: 'ranged-mark' };
+  const waterStorageKey = 'clash-meta-lab:water-spirit-options:v1';
+  const waterSpirit = 'water-spirit';
+  const markerClass = { [waterSpirit]: 'water-mark', card: 'card-mark', enemy: 'enemy-mark', ranged: 'ranged-mark' };
   const byId = id => document.getElementById(id);
   const grid = byId('board-grid');
   const boardNode = byId('board');
   const board = ArenaBoard.create(byId('arena'));
   const spawnTime = byId('spawn-time');
   const setupControls = byId('setup-controls');
+  const waterControls = byId('water-controls');
+  const waterPreset = byId('water-preset');
+  const undoPreset = byId('undo-preset');
+  const waterResults = byId('water-results');
+  const spriteFile = byId('sprite-file');
+  const spriteStatus = byId('sprite-status');
+  const waterFields = {
+    waveWidth: byId('wave-width'),
+    waveDamage: byId('wave-damage'),
+    knockback: byId('wave-knockback'),
+  };
   const unitChoices = [...byId('unit-options').querySelectorAll('button[data-unit]')];
   const practice = byId('practice');
   const placementsList = byId('placements');
@@ -30,15 +44,17 @@
   const arrows = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 
   let placements = readDraft();
-  let selected = 'card';
+  let previousPlacements = null;
+  let selected = waterSpirit;
   let tabbableTile;
   let frames = null;
-  let hitCounts;
+  let hitTotals;
   let unitTypes;
   let timeMs = 0;
   let playing = false;
   let requestId = 0;
   let playbackStartedAt = 0;
+  let spriteRevision = 0;
 
   function readDraft() {
     try {
@@ -52,12 +68,42 @@
     return [];
   }
 
-  function saveDraft() {
+  function saveDraft(value = placements, key = storageKey) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(placements));
+      localStorage.setItem(key, JSON.stringify(value));
     } catch {
       byId('draft-note').textContent = 'Browser storage is unavailable. This setup will last until you reload the page.';
     }
+  }
+
+  function waterSettings() {
+    return Object.fromEntries(Object.entries(waterFields).map(([key, input]) => [key, input.valueAsNumber]));
+  }
+
+  function setUpWaterSettings() {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(waterStorageKey));
+    } catch {
+      // Built-in test values apply when the previous settings cannot be read.
+    }
+    const settings = saved && validateWaterSpiritOptions(saved).length === 0
+      ? { ...WATER_SPIRIT_DEFAULTS, ...saved }
+      : WATER_SPIRIT_DEFAULTS;
+    for (const [key, input] of Object.entries(waterFields)) {
+      const { min, max, step } = WATER_SPIRIT_LIMITS[key];
+      Object.assign(input, { min, max, step, value: settings[key] });
+      input.addEventListener('change', () => {
+        if (Object.values(waterFields).every(field => field.validity.valid)) {
+          saveDraft(waterSettings(), waterStorageKey);
+        }
+      });
+    }
+  }
+
+  function refreshBoard() {
+    if (frames) displayFrame();
+    else board.setup(placements, TYPES[selected].side);
   }
 
   function setMessage(text) {
@@ -178,6 +224,7 @@
     clear.hidden = placements.length === 0;
     clear.disabled = Boolean(frames);
     practice.disabled = placements.length > 0;
+    undoPreset.hidden = previousPlacements === null;
     placementsList.replaceChildren(...placements.map(placementRow));
   }
 
@@ -188,7 +235,7 @@
     const hasCard = placements.some(({ type }) => TYPES[type].side === 'friendly');
     const hasEnemy = placements.some(({ type }) => TYPES[type].side === 'enemy');
     run.disabled = !(hasCard && hasEnemy);
-    setMessage(status ?? (run.disabled ? 'Place a test card and an enemy to start.' : 'Ready to run.'));
+    setMessage(status ?? (run.disabled ? 'Place a friendly unit and an enemy to start.' : 'Ready to run.'));
   }
 
   function buildGrid() {
@@ -225,8 +272,24 @@
     editSetup.hidden = !active;
     grid.hidden = active;
     setupControls.disabled = active;
+    waterControls.disabled = active;
     seek.disabled = !active;
+    waterResults.hidden = !active || !placements.some(({ type }) => type === waterSpirit);
     renderDeployments();
+  }
+
+  function countHits(replayFrames) {
+    const totals = { hits: 0, impacts: 0, waves: 0, pushes: 0 };
+    return replayFrames.map(({ attacks }) => {
+      totals.hits += attacks.length;
+      for (const attack of attacks) {
+        if (attack.kind === 'water-impact') totals.impacts++;
+        if (attack.kind !== 'water-wave') continue;
+        totals.waves++;
+        if (Math.hypot(attack.pushedX - attack.toX, attack.pushedY - attack.toY) > 0.001) totals.pushes++;
+      }
+      return { ...totals };
+    });
   }
 
   function displayFrame() {
@@ -236,8 +299,12 @@
     seek.setAttribute('aria-valuetext', `${(frame.timeMs / 1000).toFixed(2)} of ${DURATION_MS / 1000} seconds`);
     const friendly = frame.units.filter(({ type }) => TYPES[type].side === 'friendly').length;
     const enemy = frame.units.length - friendly;
-    const hits = hitCounts[frame.timeMs / STEP_MS];
+    const { hits, impacts, waves, pushes } = hitTotals[frame.timeMs / STEP_MS];
     setMessage(`${friendly} friendly and ${enemy} enemy on the field · ${hits} ${hits === 1 ? 'hit' : 'hits'} landed`);
+    if (!waterResults.hidden) {
+      const text = `${impacts} impact ${impacts === 1 ? 'hit' : 'hits'} · ${waves} wave ${waves === 1 ? 'hit' : 'hits'} · ${pushes} ${pushes === 1 ? 'push' : 'pushes'}`;
+      if (waterResults.textContent !== text) waterResults.textContent = text;
+    }
   }
 
   function setPlaybackState(label, state) {
@@ -272,13 +339,15 @@
     requestId = requestAnimationFrame(advance);
   }
 
+  function pickUnit(type) {
+    selected = type;
+    for (const choice of unitChoices) choice.setAttribute('aria-pressed', String(choice.dataset.unit === type));
+    syncGrid();
+    refreshBoard();
+  }
+
   for (const button of unitChoices) {
-    button.addEventListener('click', () => {
-      selected = button.dataset.unit;
-      for (const choice of unitChoices) choice.setAttribute('aria-pressed', String(choice === button));
-      syncGrid();
-      board.setup(placements, TYPES[selected].side);
-    });
+    button.addEventListener('click', () => pickUnit(button.dataset.unit));
   }
 
   practice.addEventListener('click', () => {
@@ -292,6 +361,64 @@
     run.focus();
   });
 
+  byId('load-water-preset').addEventListener('click', () => {
+    const preset = waterPreset.value;
+    const support = {
+      aligned: { x: 2, y: 1, spawnMs: 0 },
+      spread: { x: 5, y: 1, spawnMs: 0 },
+      late: { x: 2, y: 1, spawnMs: 2000 },
+    }[preset];
+    if (previousPlacements === null) previousPlacements = placements.map(placement => ({ ...placement }));
+    placements = [
+      { id: 1, type: waterSpirit, x: 2, y: 6, spawnMs: 0 },
+      { id: 2, type: 'enemy', x: 2, y: 3, spawnMs: 0 },
+      { id: 3, type: 'ranged', ...support },
+    ];
+    pickUnit(waterSpirit);
+    spawnTime.value = 0;
+    saveDraft();
+    const label = waterPreset.selectedOptions[0].textContent;
+    renderSetup(`${label} loaded. Run the test or adjust deployments.`);
+  });
+
+  undoPreset.addEventListener('click', () => {
+    placements = previousPlacements;
+    previousPlacements = null;
+    saveDraft();
+    renderSetup('Previous setup restored.');
+    byId('load-water-preset').focus();
+  });
+
+  spriteFile.addEventListener('change', async () => {
+    const file = spriteFile.files[0];
+    if (!file) return;
+    const revision = ++spriteRevision;
+    if (file.size > 8 * 1024 * 1024) {
+      spriteStatus.textContent = 'Choose a PNG smaller than 8 MB.';
+      spriteFile.value = '';
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    try {
+      const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      if (signature.join(',') !== '137,80,78,71,13,10,26,10') throw new Error('PNG signature required');
+      image.src = url;
+      await image.decode();
+      if (Math.max(image.naturalWidth, image.naturalHeight) > 4096) throw new Error('Sprite dimensions exceeded');
+      if (revision !== spriteRevision) return;
+      board.setWaterSpiritSprite(image);
+      refreshBoard();
+      spriteStatus.textContent = 'Sprite loaded for this tab.';
+    } catch {
+      if (revision !== spriteRevision) return;
+      spriteStatus.textContent = 'Choose a valid PNG up to 4096 pixels per side.';
+      spriteFile.value = '';
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
+
   clear.addEventListener('click', () => {
     placements = [];
     saveDraft();
@@ -300,10 +427,18 @@
   });
 
   run.addEventListener('click', () => {
-    frames = simulate(placements);
+    const hasWaterSpirit = placements.some(({ type }) => type === waterSpirit);
+    if (hasWaterSpirit) {
+      const invalidField = Object.values(waterFields).find(field => !field.validity.valid);
+      if (invalidField) {
+        invalidField.closest('details').open = true;
+        invalidField.reportValidity();
+        return;
+      }
+    }
+    frames = simulate(placements, hasWaterSpirit ? waterSettings() : undefined);
     unitTypes = new Map(placements.map(({ id, type }) => [id, type]));
-    let totalHits = 0;
-    hitCounts = frames.map(({ attacks }) => (totalHits += attacks.length));
+    hitTotals = countHits(frames);
     timeMs = 0;
     showRunControls(true);
     startPlayback();
@@ -351,10 +486,8 @@
   spawnTime.max = MAX_SPAWN_MS / 1000;
   seek.max = DURATION_MS;
   seek.step = STEP_MS;
+  setUpWaterSettings();
   buildGrid();
   renderSetup();
-  new ResizeObserver(() => {
-    if (frames) displayFrame();
-    else board.setup(placements, TYPES[selected].side);
-  }).observe(boardNode);
+  new ResizeObserver(refreshBoard).observe(boardNode);
 })();

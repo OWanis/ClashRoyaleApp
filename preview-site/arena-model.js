@@ -11,10 +11,21 @@
   const STEP_MS = 50;
   const MAX_SPAWN_MS = 19000;
   const MAX_UNITS = 12;
+  const WATER_SPIRIT = 'water-spirit';
+  const WATER_SPIRIT_RULES = Object.freeze({
+    jumpRange: 2, jumpMs: 300, impactDamage: 20, waveRange: 4, waveSpeed: 5,
+  });
+  const WATER_SPIRIT_DEFAULTS = Object.freeze({ waveWidth: 1.3, waveDamage: 24, knockback: 1.1 });
+  const WATER_SPIRIT_LIMITS = Object.freeze({
+    waveWidth: Object.freeze({ min: 0.5, max: 3, step: 0.1 }),
+    waveDamage: Object.freeze({ min: 0, max: 100, step: 1 }),
+    knockback: Object.freeze({ min: 0, max: 2, step: 0.1 }),
+  });
 
   // Placeholder values are local to the sandbox. Speeds and ranges use tiles.
   const TYPES = Object.freeze({
     card: Object.freeze({ label: 'Test card', side: 'friendly', maxHp: 150, damage: 34, range: 0.9, speed: 2.15, cooldownMs: 800 }),
+    [WATER_SPIRIT]: Object.freeze({ label: 'Water Spirit', side: 'friendly', maxHp: 55, range: WATER_SPIRIT_RULES.jumpRange, speed: 2.6 }),
     enemy: Object.freeze({ label: 'Melee enemy', side: 'enemy', maxHp: 85, damage: 16, range: 0.85, speed: 1.7, cooldownMs: 800 }),
     ranged: Object.freeze({ label: 'Ranged enemy', side: 'enemy', maxHp: 65, damage: 15, range: 2.8, speed: 1.4, cooldownMs: 1100 }),
   });
@@ -63,6 +74,26 @@
     return errors;
   }
 
+  function validateWaterSpiritOptions(options = {}) {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
+      return ['Water Spirit settings must be an object.'];
+    }
+
+    const errors = [];
+    for (const [key, value] of Object.entries(options)) {
+      if (!Object.hasOwn(WATER_SPIRIT_LIMITS, key)) {
+        errors.push(`Unknown Water Spirit setting: ${key}.`);
+        continue;
+      }
+      const { min, max, step } = WATER_SPIRIT_LIMITS[key];
+      const steps = Number.isFinite(value) ? (value - min) / step : NaN;
+      if (!Number.isFinite(steps) || value < min || value > max || Math.abs(steps - Math.round(steps)) > 1e-8) {
+        errors.push(`${key} must be between ${min} and ${max}, in steps of ${step}.`);
+      }
+    }
+    return errors;
+  }
+
   function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
@@ -72,7 +103,7 @@
     let range = Infinity;
 
     for (const candidate of units) {
-      if (TYPES[candidate.type].side === TYPES[unit.type].side) continue;
+      if (candidate.hp <= 0 || candidate.jump || TYPES[candidate.type].side === TYPES[unit.type].side) continue;
       const candidateRange = distance(unit, candidate);
       if (candidateRange < range) {
         target = candidate;
@@ -123,6 +154,7 @@
     const attacks = [];
 
     for (const unit of units) {
+      if (unit.type === WATER_SPIRIT) continue;
       const rules = TYPES[unit.type];
       if (timeMs < unit.nextAttackMs) continue;
       const { target, range } = nearestEnemy(unit, units);
@@ -146,11 +178,155 @@
     }));
   }
 
+  function startJumps(units, timeMs) {
+    for (const unit of units) {
+      if (unit.type !== WATER_SPIRIT || unit.jump) continue;
+      const { target, range } = nearestEnemy(unit, units);
+      if (!target || range > WATER_SPIRIT_RULES.jumpRange) continue;
+
+      unit.jump = {
+        id: unit.id,
+        targetId: target.id,
+        fromX: unit.x,
+        fromY: unit.y,
+        toX: target.x,
+        toY: target.y,
+        startedAtMs: timeMs,
+        landsAtMs: timeMs + WATER_SPIRIT_RULES.jumpMs,
+      };
+    }
+  }
+
+  function advanceJumps(units, timeMs, activeWaves, attacks) {
+    const jumps = [];
+    const impacts = [];
+
+    for (const unit of units) {
+      const jump = unit.jump;
+      if (!jump) continue;
+      const target = units.find(other => other.id === jump.targetId && other.hp > 0);
+      if (target) {
+        jump.toX = target.x;
+        jump.toY = target.y;
+      }
+
+      const deltaX = jump.toX - jump.fromX;
+      const deltaY = jump.toY - jump.fromY;
+      if (timeMs < jump.landsAtMs) {
+        const progress = (timeMs - jump.startedAtMs) / WATER_SPIRIT_RULES.jumpMs;
+        unit.x = jump.fromX + deltaX * progress;
+        unit.y = jump.fromY + deltaY * progress;
+        jumps.push({ ...jump, progress });
+        continue;
+      }
+
+      const length = Math.hypot(deltaX, deltaY);
+      const dx = length ? deltaX / length : 0;
+      const dy = length ? deltaY / length : -1;
+      const impact = { id: unit.id, fromId: unit.id, targetId: jump.targetId, x: jump.toX, y: jump.toY, dx, dy };
+      impacts.push(impact);
+      if (target) {
+        const damage = WATER_SPIRIT_RULES.impactDamage;
+        target.hp -= damage;
+        attacks.push({
+          kind: 'water-impact', fromId: unit.id, targetId: target.id,
+          fromX: jump.fromX, fromY: jump.fromY, toX: impact.x, toY: impact.y, damage,
+        });
+      }
+
+      // The landing target takes the direct hit. The wave starts behind it.
+      activeWaves.push({
+        id: impact.id, fromId: impact.fromId, originX: impact.x, originY: impact.y,
+        dx, dy, startedAtMs: timeMs, hitIds: new Set([jump.targetId]),
+      });
+      unit.hp = 0;
+    }
+
+    return { jumps, impacts };
+  }
+
+  function clamp(value, max) {
+    return Math.min(Math.max(value, 0), max);
+  }
+
+  function pushedPosition(unit, wave, distance) {
+    const x = clamp(unit.x + wave.dx * distance, COLS - 1);
+    const y = clamp(unit.y + wave.dy * distance, ROWS - 1);
+    if (unit.y > NORTH_BANK && unit.y < SOUTH_BANK) return { x: unit.x, y };
+
+    const bank = unit.y <= NORTH_BANK ? NORTH_BANK : SOUTH_BANK;
+    const crossesBank = unit.y <= NORTH_BANK ? y > bank : y < bank;
+    if (!crossesBank || (x === unit.x && BRIDGE_COLS.includes(x))) return { x, y };
+
+    // Stop lateral knockback at the bank if it would push a ground unit into water.
+    const stepsToBank = (bank - unit.y) / wave.dy;
+    return { x: clamp(unit.x + wave.dx * stepsToBank, COLS - 1), y: bank };
+  }
+
+  function intersectsWave(unit, previous, wave, distance, width) {
+    const x = unit.x - wave.originX;
+    const y = unit.y - wave.originY;
+    const gap = x * wave.dx + y * wave.dy - distance;
+    if (gap > 0) return false;
+
+    const previousX = (previous?.x ?? unit.x) - wave.originX;
+    const previousY = (previous?.y ?? unit.y) - wave.originY;
+    const previousGap = previousX * wave.dx + previousY * wave.dy - wave.distance;
+    // Check the crossing between ticks. A newly spawned unit can't be hit by a front that already passed it.
+    if (previousGap <= 0 || (!previous && gap < 0)) return false;
+
+    const fraction = previousGap / (previousGap - gap);
+    const hitX = previousX + (x - previousX) * fraction;
+    const hitY = previousY + (y - previousY) * fraction;
+    return Math.abs(hitX * wave.dy - hitY * wave.dx) <= width / 2;
+  }
+
+  function advanceWaves(activeWaves, units, previousPositions, timeMs, options, attacks) {
+    const waves = [];
+    const { waveRange, waveSpeed } = WATER_SPIRIT_RULES;
+
+    for (const wave of activeWaves) {
+      if (wave.distance === waveRange) continue;
+
+      const distance = Math.min(waveRange, (timeMs - wave.startedAtMs) * waveSpeed / 1000);
+      const x = wave.originX + wave.dx * distance;
+      const y = wave.originY + wave.dy * distance;
+
+      if (distance > 0) {
+        for (const unit of units) {
+          if (unit.hp <= 0 || TYPES[unit.type].side !== 'enemy' || wave.hitIds.has(unit.id)) continue;
+          if (!intersectsWave(unit, previousPositions.get(unit.id), wave, distance, options.waveWidth)) continue;
+
+          wave.hitIds.add(unit.id);
+          const pushed = pushedPosition(unit, wave, options.knockback);
+          attacks.push({
+            kind: 'water-wave', fromId: wave.fromId, targetId: unit.id,
+            fromX: x, fromY: y, toX: unit.x, toY: unit.y,
+            damage: options.waveDamage, pushedX: pushed.x, pushedY: pushed.y,
+          });
+          unit.hp -= options.waveDamage;
+          unit.x = pushed.x;
+          unit.y = pushed.y;
+        }
+      }
+
+      wave.distance = distance;
+      waves.push({
+        id: wave.id, fromId: wave.fromId, originX: wave.originX, originY: wave.originY,
+        x, y, dx: wave.dx, dy: wave.dy, width: options.waveWidth, distance, range: waveRange,
+        startedAtMs: wave.startedAtMs,
+      });
+    }
+
+    return waves;
+  }
+
   function advanceUnits(units) {
     // Plan using positions at the start of the tick, then move everyone together.
     const moves = [];
 
     for (const unit of units) {
+      if (unit.jump) continue;
       const rules = TYPES[unit.type];
       const { target, range } = nearestEnemy(unit, units);
       if (!target || range <= rules.range) continue;
@@ -171,14 +347,17 @@
     }
   }
 
-  function simulate(placements) {
-    const errors = validateScenario(placements);
+  function simulate(placements, waterSpiritOptions) {
+    const errors = [...validateScenario(placements), ...validateWaterSpiritOptions(waterSpiritOptions)];
     if (errors.length) throw new RangeError(errors.join(' '));
+    const options = { ...WATER_SPIRIT_DEFAULTS, ...waterSpiritOptions };
 
     // Equal spawn times and equal-distance targeting preserve placement order.
     const queue = [...placements].sort((a, b) => a.spawnMs - b.spawnMs);
     const frames = [];
+    const activeWaves = [];
     let units = [];
+    let previousPositions = new Map();
     let nextSpawn = 0;
 
     for (let timeMs = 0; timeMs <= DURATION_MS; timeMs += STEP_MS) {
@@ -187,9 +366,14 @@
         units.push({ id, type, x, y, hp: TYPES[type].maxHp, nextAttackMs: timeMs });
       }
 
+      startJumps(units, timeMs);
       const attacks = resolveAttacks(units, timeMs);
+      const { jumps, impacts } = advanceJumps(units, timeMs, activeWaves, attacks);
+      const waves = advanceWaves(activeWaves, units, previousPositions, timeMs, options, attacks);
       units = units.filter(unit => unit.hp > 0);
-      frames.push({ timeMs, units: units.map(({ id, type, x, y, hp }) => ({ id, type, x, y, hp })), attacks });
+      const visibleUnits = units.map(({ id, type, x, y, hp }) => ({ id, type, x, y, hp }));
+      frames.push({ timeMs, units: visibleUnits, attacks, jumps, impacts, waves });
+      previousPositions = new Map(visibleUnits.map(unit => [unit.id, unit]));
       advanceUnits(units);
     }
 
@@ -198,6 +382,7 @@
 
   root.ArenaModel = Object.freeze({
     COLS, ROWS, RIVER_ROWS, BRIDGE_COLS, DURATION_MS, STEP_MS, MAX_SPAWN_MS, MAX_UNITS, TYPES,
-    isPlacementTile, validateScenario, simulate,
+    WATER_SPIRIT_RULES, WATER_SPIRIT_DEFAULTS, WATER_SPIRIT_LIMITS,
+    isPlacementTile, validateScenario, validateWaterSpiritOptions, simulate,
   });
 })(globalThis);

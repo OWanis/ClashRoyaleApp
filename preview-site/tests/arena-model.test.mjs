@@ -4,7 +4,8 @@ import '../arena-model.js';
 
 const {
   BRIDGE_COLS, DURATION_MS, MAX_SPAWN_MS, MAX_UNITS, STEP_MS, TYPES,
-  isPlacementTile, simulate, validateScenario,
+  WATER_SPIRIT_DEFAULTS, WATER_SPIRIT_RULES,
+  isPlacementTile, simulate, validateScenario, validateWaterSpiritOptions,
 } = globalThis.ArenaModel;
 
 const card = Object.freeze({ id: 'card', type: 'card', x: 1, y: 8, spawnMs: 0 });
@@ -73,4 +74,84 @@ test('delaying an enemy changes the result and an empty arena is playable', () =
   const delayed = simulate([card, melee, { ...ranged, spawnMs: 4000 }]).at(-1);
   assert.ok(delayed.units.find(({ id }) => id === card.id).hp > immediate.units.find(({ id }) => id === card.id).hp);
   assert.ok(simulate([]).every(({ units, attacks }) => units.length === 0 && attacks.length === 0));
+});
+
+const waterSpirit = Object.freeze({ id: 'spirit', type: 'water-spirit', x: 2, y: 6, spawnMs: 0 });
+const frontline = Object.freeze({ id: 'frontline', type: 'enemy', x: 2, y: 3, spawnMs: 0 });
+const support = Object.freeze({ id: 'support', type: 'ranged', x: 2, y: 1, spawnMs: 0 });
+
+function waterHits(frames) {
+  return frames.flatMap(({ attacks }) => attacks.filter(({ kind }) => kind === 'water-wave'));
+}
+
+test('Water Spirit locks the frontline on takeoff and launches a traveling wave after landing', () => {
+  const scenario = Object.freeze([waterSpirit, frontline, support]);
+  const frames = simulate(scenario);
+  assert.deepEqual(simulate(scenario), frames);
+  const takeoff = frames.find(({ jumps }) => jumps.length);
+  const landing = frames.find(({ impacts }) => impacts.length);
+  assert.equal(takeoff.jumps[0].targetId, frontline.id);
+  assert.equal(takeoff.jumps[0].progress, 0);
+  assert.equal(landing.timeMs - takeoff.timeMs, WATER_SPIRIT_RULES.jumpMs);
+  assert.equal(landing.jumps.length, 0);
+  assert.ok(landing.units.every(({ id }) => id !== waterSpirit.id));
+  assert.equal(landing.attacks[0].kind, 'water-impact');
+  assert.equal(landing.attacks[0].targetId, frontline.id);
+  assert.equal(landing.units.find(({ id }) => id === frontline.id).hp, TYPES.enemy.maxHp - WATER_SPIRIT_RULES.impactDamage);
+  assert.equal(landing.waves[0].distance, 0);
+  assert.equal(landing.waves[0].dx, 0);
+  assert.equal(landing.waves[0].dy, -1);
+
+  const active = frames.flatMap(({ waves }) => waves);
+  assert.ok(active.every((wave, index) => index === 0 || wave.distance > active[index - 1].distance));
+  assert.equal(active.at(-1).distance, WATER_SPIRIT_RULES.waveRange);
+  assert.equal(frames.at(-1).waves.length, 0);
+});
+
+test('Water Spirit damages and pushes each lined-up support once', () => {
+  const rearSupport = { ...support, id: 'rear-support', y: 0 };
+  const frames = simulate([waterSpirit, frontline, support, rearSupport]);
+  const hits = waterHits(frames);
+  assert.deepEqual(hits.map(({ targetId }) => targetId), [support.id, rearSupport.id]);
+  for (const hit of hits) {
+    assert.equal(hit.damage, WATER_SPIRIT_DEFAULTS.waveDamage);
+    assert.equal(hit.pushedX, hit.toX);
+    assert.ok(hit.pushedY < hit.toY && hit.pushedY >= 0);
+    const hitFrame = frames.find(({ attacks }) => attacks.includes(hit));
+    const opponent = hitFrame.units.find(({ id }) => id === hit.targetId);
+    assert.equal(opponent.hp, TYPES.ranged.maxHp - hit.damage);
+    assert.equal(opponent.y, hit.pushedY);
+  }
+});
+
+test('Water Spirit leaves off-line and late supports alone', () => {
+  const offLine = simulate([waterSpirit, frontline, { ...support, x: 5 }]);
+  const late = simulate([waterSpirit, frontline, { ...support, spawnMs: 2000 }]);
+  const missedFront = simulate([waterSpirit, frontline, { ...support, spawnMs: 1100 }]);
+  assert.ok(missedFront[1100 / STEP_MS].waves.length > 0);
+  for (const frames of [offLine, late, missedFront]) {
+    assert.deepEqual(waterHits(frames), []);
+    assert.equal(frames.at(-1).units.find(({ id }) => id === support.id).hp, TYPES.ranged.maxHp);
+    assert.equal(frames.flatMap(({ impacts }) => impacts).length, 1);
+  }
+
+  const arrivesBeforeFront = simulate([waterSpirit, frontline, { ...support, spawnMs: 700 }]);
+  assert.equal(waterHits(arrivesBeforeFront)[0].targetId, support.id);
+});
+
+test('Water Spirit settings change only wave width, damage and knockback', () => {
+  const scenario = [waterSpirit, frontline, { ...support, x: 3 }];
+  assert.deepEqual(waterHits(simulate(scenario)), []);
+  const frames = simulate(scenario, { waveWidth: 3, waveDamage: 12, knockback: 0 });
+  const [hit] = waterHits(frames);
+  assert.equal(hit.targetId, support.id);
+  assert.equal(hit.damage, 12);
+  assert.equal(hit.pushedX, hit.toX);
+  assert.equal(hit.pushedY, hit.toY);
+  assert.equal(frames.find(({ impacts }) => impacts.length).attacks[0].damage, WATER_SPIRIT_RULES.impactDamage);
+
+  assert.deepEqual(validateWaterSpiritOptions({ waveWidth: 1.3, waveDamage: 0, knockback: 2 }), []);
+  assert.match(validateWaterSpiritOptions({ waveDamage: 14.5 })[0], /steps of 1/);
+  assert.match(validateWaterSpiritOptions({ knockback: 'high' })[0], /between 0 and 2/);
+  assert.throws(() => simulate(scenario, { waveWidth: 4 }), /waveWidth/);
 });
