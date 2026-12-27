@@ -61,6 +61,7 @@ for (const asset of brand.assets) {
 }
 await writeFile('public/tier-list-catalog.json', JSON.stringify(catalog));
 await copyFile('catalog-expansion.js','public/catalog-expansion.js');
+for (const file of ['catalog-model.js', 'catalog-ui.js', 'catalog.css']) await copyFile(file, 'public/' + file);
 await mkdir('public/catalog-refresh-art',{recursive:true});
 for(const asset of CATALOG_EXPANSION.assets){const bytes=await readFile('catalog-refresh-art/'+asset.filename);if(createHash('sha256').update(bytes).digest('hex')!==asset.sha256||bytes.length!==asset.bytes)throw Error('Catalog addition artwork integrity failed');await copyFile('catalog-refresh-art/'+asset.filename,'public/catalog-refresh-art/'+asset.filename);}
 for (const file of tierListFiles) await copyFile(file, 'public/' + file);

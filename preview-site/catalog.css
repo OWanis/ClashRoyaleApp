@@ -1,0 +1,120 @@
+/* Card Explorer controls and rarity identity. */
+#catalog-panel .catalog-controls {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+  align-items: end;
+}
+#catalog-panel .catalog-controls label:first-child { grid-column: auto; }
+#catalog-panel .versionbar { margin-top: 18px; }
+#catalog-panel .versionhint { margin: 8px 0 14px; }
+#catalog-panel .quickrow { gap: 8px; }
+#catalog-panel .version-toggle.champion { color: #ffe18a; border-color: #8c7647; }
+#catalog-panel .version-toggle.champion[aria-pressed=true] {
+  color: #fff0b7;
+  border-color: #f1cc6c;
+  background: linear-gradient(145deg, #60502d, #403445);
+  box-shadow: inset 0 -2px #e3c16a, 0 0 14px #e3c16a25;
+}
+
+/* Use the brand's real droplet, rather than a pill, for numeric elixir values. */
+#catalog-panel .elixir-filter, #grid .elixir-droplet {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  isolation: isolate;
+  color: white;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+#catalog-panel .elixir-filter { width: 44px; height: 54px; }
+#catalog-panel .elixir-filter::before, #grid .elixir-droplet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('brand/elixir.png') center / 135% 135% no-repeat;
+  pointer-events: none;
+}
+#catalog-panel .elixir-number, #grid .elixir-number {
+  display: block;
+  transform: translateY(6px);
+  font: 800 21px/1 var(--nee-display);
+  color: #fff;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px #240536, 1px 0 #240536, -1px 0 #240536, 0 -1px #240536;
+}
+#catalog-panel .elixir-filter:hover::before { filter: brightness(1.2) drop-shadow(0 0 6px #d758b76b); }
+#catalog-panel .elixir-filter[aria-pressed=true] {
+  border-color: #e999d066;
+  background: #d561b617;
+  box-shadow: none;
+}
+#catalog-panel .elixir-filter[aria-pressed=true]::before {
+  filter: brightness(1.15) drop-shadow(0 0 3px #ffd0f5) drop-shadow(0 0 8px #dc4daf80);
+}
+#catalog-panel .elixir-filter:focus-visible { outline: 2px solid var(--nee-ice); outline-offset: 3px; }
+#grid .cost.elixir-droplet {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  z-index: 1;
+  width: 38px;
+  height: 47px;
+}
+#grid .cost.elixir-droplet .elixir-number { font-size: 20px; }
+#grid .cost-tower {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  z-index: 1;
+  padding: 4px 7px;
+  border: 1px solid #8493ac;
+  border-radius: 6px;
+  color: #eef3ff;
+  background: #242c45e6;
+  font-size: 10px;
+}
+#grid .card > img { margin-top: 10px; }
+
+/* Form badges retain their meaning; the card frame always communicates rarity. */
+#grid .card { --card-rarity-color: #80cbff; }
+#grid .card[data-rarity=common] { --card-rarity-color: #80cbff; }
+#grid .card[data-rarity=rare] { --card-rarity-color: #ffa74d; }
+#grid .card[data-rarity=epic] { --card-rarity-color: #dc8cff; }
+#grid .card[data-rarity=legendary] { --card-rarity-color: #67edce; }
+#grid .card[data-rarity=champion] { --card-rarity-color: #ffdb6e; }
+#grid .card {
+  border: 2px solid color-mix(in srgb, var(--card-rarity-color) 78%, #3e3956);
+  border-top: 4px solid var(--card-rarity-color);
+  background:
+    radial-gradient(ellipse at 45% 5%, color-mix(in srgb, var(--card-rarity-color) 24%, transparent), transparent 72%),
+    linear-gradient(150deg, #282b4b, #1b2039 78%);
+  box-shadow: inset 0 1px #ffffff13, 0 4px 14px #080b242e;
+}
+#grid .card:is(:hover, :focus-visible) {
+  border-color: var(--card-rarity-color);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--card-rarity-color) 28%, transparent);
+}
+#grid .card-rarity { color: var(--card-rarity-color); font-weight: 700; }
+#grid .card-rarity::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin: 0 5px 2px 0;
+  background: var(--card-rarity-color);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--card-rarity-color) 45%, transparent);
+}
+@media (max-width: 600px) {
+  #catalog-panel .catalog-controls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #catalog-panel .versionbar { gap: 7px; padding: 12px; }
+  #catalog-panel .version-toggle { flex: 0 1 auto; font-size: 13px; padding: 9px 11px; }
+}
+@media (max-width: 450px) {
+  #grid .cost.elixir-droplet { width: 34px; height: 42px; left: 4px; top: 4px; }
+  #grid .cost.elixir-droplet .elixir-number { font-size: 18px; transform: translateY(5px); }
+}

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 // Save public explorer preferences only; card and balance data stay untouched.
-const key='clashroyale-explorer-view-v1',controlIds=['search','type','form','cost','bp-card','bp-search','bp-version','bp-numbering','history-update','history-group-select','history-reference-mode','history-search','history-attack','history-hp'];
+const key='clashroyale-explorer-view-v1',controlIds=['bp-card','bp-search','bp-version','bp-numbering','history-update','history-group-select','history-reference-mode','history-search','history-attack','history-hp'];
 const buttons={page:'[data-page]',timeline:'.history-timeline-filters [data-kind]',grouping:'[data-grouping]',layout:'[data-layout]',stat:'[data-bp-kind]',effects:'.history-effect-tabs [data-mode]'};
 const attributes={page:'page',timeline:'kind',grouping:'grouping',layout:'layout',stat:'bpKind',effects:'mode'};
 const get=id=>document.getElementById(id);
@@ -15,14 +15,15 @@ function set(id,value){const input=get(id);if(!input||typeof value!=='string')re
 function snapshot(){
  const controls=Object.fromEntries(controlIds.map(id=>[id,get(id)?.value]));
  const selected=Object.fromEntries(Object.entries(buttons).map(([name,selector])=>[name,[...document.querySelectorAll(selector)].find(b=>b.getAttribute(name==='page'?'aria-selected':'aria-pressed')==='true')?.dataset[attributes[name]]]));
- return {version:1,controls,selected,details:globalThis.HistoryUIPreferences?.get(),scrollY:window.scrollY};
+ return {version:1,controls,selected,catalog:globalThis.CatalogUIPreferences?.get(),details:globalThis.HistoryUIPreferences?.get(),scrollY:window.scrollY};
 }
 let saved;try{saved=JSON.parse(localStorage.getItem(key));}catch{/* Storage may be unavailable or contain an older invalid value. */}
 if(saved?.version!==1||!saved.controls||!saved.selected)saved=null;
 const explicitPage=linkedPage();
 if(saved){
  const c=saved.controls,s=saved.selected;globalThis.HistoryUIPreferences?.restore(saved.details);
- for(const id of ['search','type','form','cost','bp-card','bp-search','bp-version','bp-numbering'])set(id,c[id]);
+ globalThis.CatalogUIPreferences?.restore(saved.catalog,c);
+ for(const id of ['bp-card','bp-search','bp-version','bp-numbering'])set(id,c[id]);
  click('stat',s.stat);click('timeline',s.timeline);set('history-update',c['history-update']);
  // Restore the season layout even when the last active view was Date or Month.
  click('grouping','season');click('layout',s.layout);click('grouping',s.grouping);set('history-group-select',c['history-group-select']);
