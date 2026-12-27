@@ -117,5 +117,48 @@
     }
     return result.slice(0, 2);
   }
-  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, costOf, numericCost, entries, summaryStats };
+  // Derive totals only within one explicitly finite attack or effect. Never
+  // combine a screenshot with later patch values or multiply a troop count.
+  function damageTotals({ card, observation }) {
+    const result = [];
+    const seconds = value => String(value ?? '').match(/^(\d+(?:\.\d+)?)\s*(?:sec|s)$/i);
+    const values = raw => {
+      const text = String(raw ?? '').trim();
+      if (/^\d+(?:\.\d+)?$/.test(text)) return [Number(text)];
+      const repeated = text.match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+)$/i);
+      if (repeated) return [Number(repeated[1]) * Number(repeated[2])];
+      const range = text.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/);
+      return range ? range.slice(1).map(Number) : null;
+    };
+    const contexts = [{ label: '', fields: observation.fieldsDisplayed, spell: card.cardType === 'spell' },
+      ...(observation.abilities || []).map(a => ({ label: a.name || 'Ability', fields: a.fieldsDisplayed })),
+      ...(observation.supplementalPanels || []).map(p => ({ label: p.fieldsDisplayed.Ability || p.fieldsDisplayed.Component || p.fieldsDisplayed.Variant || p.kind, fields: p.fieldsDisplayed }))];
+    for (const context of contexts) for (const [field, raw] of Object.entries(context.fields)) {
+      const fields = context.fields;
+      let multiplier, label = field, note;
+      if (card.name === 'Void' && /^(?:Damage|Crown Tower):/.test(field)) {
+        multiplier = 3;
+        label = field.replace(/^Crown Tower:/, 'Crown Tower Damage:');
+        note = raw + ' × 3 strikes in one cast, with the same target-count tier for every strike.';
+      } else if (/damage/i.test(field) && !/\/sec|per second|dps/i.test(field) && /^\d+(?:\.\d+)?\s*[x×]\s*\d+$/i.test(String(raw))) {
+        multiplier = 1;
+        const [, perHit, count] = String(raw).match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+)$/i);
+        note = perHit + ' × ' + count + ' hits within one attack. All listed hits must connect.';
+      } else if (/damage\/sec$/i.test(field)) {
+        const prefix = field.replace(/damage\/sec$/i, '').trim();
+        let duration = seconds(fields[(prefix ? prefix + ' ' : '') + 'Duration']);
+        if (!duration && (context.spell || context.label)) duration = seconds(fields.Duration);
+        if (!duration && field === 'Crown Tower Damage/Sec' && fields['Poison Damage/Sec']) duration = seconds(fields['Poison Duration']);
+        if (!duration) continue;
+        multiplier = Number(duration[1]);
+        label = field.replace(/damage\/sec$/i, 'Damage');
+        note = raw + ' damage/sec × ' + duration[1] + ' seconds, using the displayed rate and duration. Full duration must connect.';
+      } else continue;
+      const parsed = values(raw);
+      if (!parsed) continue;
+      result.push({ context: context.label, field: label + ' (total)', text: parsed.map(value => number(value * multiplier)).join(' – '), note });
+    }
+    return result;
+  }
+  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, costOf, numericCost, entries, summaryStats, damageTotals };
 })(globalThis);

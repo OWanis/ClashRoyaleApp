@@ -136,3 +136,30 @@ test('finite damage-over-time summaries remain one-cast arithmetic and leave all
   assert.equal(JSON.stringify(cards), saved);
   assert.equal(entries.find(e => e.card.name === 'Executioner').observation.fieldsDisplayed['Area Damage'], '179 x2');
 });
+
+test('detail damage totals separate troop, building and Crown Tower damage from dated balance values', () => {
+  const entry = all().find(e => e.card.name === 'Earthquake');
+  const saved = JSON.stringify(entry.observation);
+  const totals = model.damageTotals(entry);
+  assert.deepEqual(totals.map(({ field, text }) => [field, text]), [['Damage (total)', '243'], ['Building Damage (total)', '849'], ['Crown Tower Damage (total)', '147']]);
+  assert.ok(totals.every(row => row.note.includes('3 seconds')));
+  assert.equal(JSON.stringify(entry.observation), saved);
+  const altered = structuredClone(entry);altered.observation.fieldsDisplayed['Crown Tower Damage/Sec'] = '1';
+  assert.equal(model.damageTotals(altered).find(row => row.field === 'Crown Tower Damage (total)').text, '3');
+});
+
+test('detail totals preserve finite attack, target-tier, ability and form scopes', () => {
+  const find = (name, form = 'base') => all().find(e => e.card.name === name && e.form.formType === form);
+  assert.deepEqual(model.damageTotals(find('Arrows')).map(row => row.text), ['366', '75']);
+  assert.deepEqual(model.damageTotals(find('Executioner', 'evolution')).map(row => row.text), ['358', '480']);
+  const voidTotals = model.damageTotals(find('Void'));
+  assert.equal(voidTotals.length, 6);
+  assert.equal(voidTotals.find(row => row.field === 'Damage: 1 Target (total)').text, '2088');
+  assert.equal(voidTotals.find(row => row.field === 'Crown Tower Damage: 5+ Targets (total)').text, '105');
+  assert.deepEqual(model.damageTotals(find('Poison')).map(row => row.text), ['736', '168']);
+  assert.ok(model.damageTotals(find('Goblinstein')).some(row => row.context === 'Lightning Link' && row.field === 'Damage (total)' && row.text === '658'));
+  assert.deepEqual(model.damageTotals(find('Goblins')), []);
+  assert.deepEqual(model.damageTotals(find('Lightning')), []);
+  const unknown = structuredClone(find('Earthquake'));delete unknown.observation.fieldsDisplayed.Duration;
+  assert.deepEqual(model.damageTotals(unknown), []);
+});

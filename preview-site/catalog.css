@@ -123,3 +123,7 @@
   #grid .cost.elixir-droplet { width: 24px; height: 31px; left: 5px; top: 5px; }
   #grid .cost.elixir-droplet .elixir-number { font-size: 15px; transform: translateY(3px); }
 }
+
+#detail .damage-total-formula { font-size: 11px; line-height: 1.5; margin: 10px 0 0; color: var(--nee-muted, #b9bbd7); }
+#detail .balance-extra-value { flex-wrap: wrap; }
+#detail .balance-extra-value .history-arrow { color: var(--balance-color, #9ebbea); }

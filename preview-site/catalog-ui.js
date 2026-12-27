@@ -37,6 +37,24 @@
     state.versions = model.toggle(state.versions, button.dataset.version);
     render();
   });
+  globalThis.appendDamageTotals = function (body, card, observation) {
+    const totals = model.damageTotals({ card, observation });
+    if (!totals.length) return;
+    const section = statSection('Damage totals', '', 'Calculated from the selected observation. Totals cover one full attack or effect; they do not mean one-hit damage.');
+    section.classList.add('damage-totals');
+    for (const context of [...new Set(totals.map(row => row.context))]) {
+      if (context) section.append(el('h4', '', context));
+      const rows = totals.filter(row => row.context === context);
+      const grid = stats(Object.fromEntries(rows.map(row => [row.field, row.text])));
+      for (const [i, tile] of [...grid.children].entries()) {
+        tile.dataset.totalField = rows[i].field;
+        tile.dataset.totalContext = context;
+        tile.append(el('p', 'section-note damage-total-formula', rows[i].note));
+      }
+      section.append(grid);
+    }
+    body.append(section);
+  };
   function renderCard({ card, form, observation: o, cost }) {
     const button = el('button', 'card ' + form.formType);
     button.type = 'button';
