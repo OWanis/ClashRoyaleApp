@@ -4,7 +4,10 @@
   let state = model.defaults();
   const versionButtons = [...document.querySelectorAll('[data-version]')];
   const filterButtons = [];
+  const multiSelectButton = $('catalog-multiselect');
+  multiSelectButton.title = 'Applies to versions, card types, rarities and elixir costs. Turning off keeps the last choice in each row.';
   const typeOptions = [['', 'All types'], ['troop', 'Troops'], ['spell', 'Spells'], ['building', 'Buildings'], ['tower_troop', 'Tower Troops']];
+  const rarityOptions = [['', 'All rarities'], ...['common', 'rare', 'epic', 'legendary', 'champion'].map(value => [value, title(value)])];
   const costOptions = [['', 'Any cost'], ...Array.from({ length: 9 }, (_, i) => [String(i + 1), String(i + 1)]), ['?', '?'], ['na', 'Tower']];
   function droplet(value) {
     const badge = el('span', 'cost elixir-droplet');
@@ -13,13 +16,13 @@
     badge.append(el('span', 'elixir-number', value));
     return badge;
   }
-  for (const [id, filter, options] of [['quick-types', 'type', typeOptions], ['quick-costs', 'cost', costOptions]]) {
+  for (const [id, filter, options] of [['quick-types', 'types', typeOptions], ['quick-rarities', 'rarities', rarityOptions], ['quick-costs', 'costs', costOptions]]) {
     for (const [value, label] of options) {
       const button = el('button', 'chip');
       button.type = 'button';
       button.dataset.filter = filter;
       button.dataset.value = value;
-      if (filter === 'cost' && value && value !== 'na') {
+      if (filter === 'costs' && value && value !== 'na') {
         button.classList.add('elixir-filter');
         button.append(el('span', 'elixir-number', label));
         button.setAttribute('aria-label', value === '?' ? 'Variable elixir cost' : value + ' elixir');
@@ -28,13 +31,17 @@
         button.textContent = label;
         if (value === 'na') button.setAttribute('aria-label', 'Tower Troops · no elixir cost');
       }
-      button.addEventListener('click', () => { state[filter] = value; render(); });
+      button.addEventListener('click', () => { state = model.choose(state, filter, value); render(); });
       filterButtons.push(button);
       $(id).append(button);
     }
   }
   for (const button of versionButtons) button.addEventListener('click', () => {
-    state.versions = model.toggle(state.versions, button.dataset.version);
+    state = model.choose(state, 'versions', button.dataset.version);
+    render();
+  });
+  multiSelectButton.addEventListener('click', () => {
+    state = model.setMultiSelect(state, !state.multiSelect);
     render();
   });
   globalThis.appendDamageTotals = function (body, card, observation) {
@@ -85,7 +92,11 @@
   function render() {
     const entries = model.entries(DATA.cards, state);
     for (const button of versionButtons) button.setAttribute('aria-pressed', String(button.dataset.version === 'all' ? !state.versions.length : state.versions.includes(button.dataset.version)));
-    for (const button of filterButtons) button.setAttribute('aria-pressed', String(state[button.dataset.filter] === button.dataset.value));
+    for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.value ? state[button.dataset.filter].includes(button.dataset.value) : !state[button.dataset.filter].length));
+    multiSelectButton.setAttribute('aria-checked', String(state.multiSelect));
+    $('catalog-multiselect-state').textContent = state.multiSelect ? 'On' : 'Off';
+    $('catalog-filter-hint').textContent = state.multiSelect ? 'Select multiple versions, types, rarities and elixir costs. Choices within each row are combined.' : 'Select one option per row. Turn on Multi-select to combine choices.';
+    document.querySelector('#catalog-panel .versionbar').setAttribute('aria-label', 'Card versions');
     $('grid').replaceChildren(...entries.map(renderCard));
     const count = new Set(entries.map(entry => entry.card)).size;
     $('count').textContent = count + (count === 1 ? ' card' : ' cards') + ' · ' + entries.length + (entries.length === 1 ? ' version' : ' versions');
@@ -94,7 +105,7 @@
       if (state.query && model.entries(DATA.cards, { query: state.query, versions: [] }).length) {
         const show = el('button', 'textbutton', 'Show matching versions');
         show.type = 'button';
-        show.addEventListener('click', () => { state.type = ''; state.cost = ''; state.versions = []; render(); });
+        show.addEventListener('click', () => { state.types = []; state.costs = []; state.rarities = []; state.versions = []; render(); });
         empty.append(show);
       }
       $('grid').append(empty);

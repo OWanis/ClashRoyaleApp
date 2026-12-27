@@ -77,7 +77,7 @@ test('rarity sorting includes Champions and uses alphabetical ties', () => {
 });
 
 test('new preferences round-trip, legacy dropdown state migrates and malformed filters recover', () => {
-  const state = { query: 'wizard', type: 'troop', cost: '5', versions: ['evolution', 'hero'], sort: 'elixir-desc' };
+  const state = { query: 'wizard', types: ['troop'], costs: ['5'], rarities: [], versions: ['evolution', 'hero'], multiSelect: true, sort: 'elixir-desc' };
   assert.deepEqual(model.restore(JSON.parse(JSON.stringify(state))), state);
   assert.deepEqual(model.restore(null, { search: 'wizard', type: 'troop', cost: '5', form: 'hero' }), { ...state, versions: ['hero'], sort: 'name-asc' });
   assert.deepEqual(model.restore(null, { form: '' }).versions, ['base', 'champion']);
@@ -162,4 +162,48 @@ test('detail totals preserve finite attack, target-tier, ability and form scopes
   assert.deepEqual(model.damageTotals(find('Lightning')), []);
   const unknown = structuredClone(find('Earthquake'));delete unknown.observation.fieldsDisplayed.Duration;
   assert.deepEqual(model.damageTotals(unknown), []);
+});
+
+
+test('global multi-select combines choices within every filter row and intersects across rows', () => {
+  const state = { versions: ['base'], types: ['spell', 'building'], costs: ['3', '4'], rarities: ['common', 'rare'], multiSelect: true };
+  const entries = model.entries(cards, state);
+  assert.ok(entries.some(e => e.card.name === 'Earthquake'));
+  assert.ok(entries.some(e => e.card.name === 'Cannon'));
+  assert.ok(entries.some(e => e.card.name === 'Fireball'));
+  assert.ok(!entries.some(e => ['Archers', 'Poison', 'Rocket'].includes(e.card.name)));
+  assert.ok(entries.every(e => state.types.includes(e.card.cardType) && state.costs.includes(e.cost) && state.rarities.includes(e.card.rarity)));
+  assert.equal(new Set(entries.map(e => e.form.id)).size, entries.length);
+});
+
+test('one switch controls selection and deselection for versions, types, rarities and costs', () => {
+  let state = model.defaults();
+  for (const [group, first, second] of [['versions', 'evolution', 'hero'], ['types', 'troop', 'spell'], ['rarities', 'rare', 'epic'], ['costs', '3', '4']]) {
+    state = model.choose(state, group, 'all');
+    state = model.choose(model.choose(state, group, first), group, second);
+    assert.deepEqual(state[group], [first, second]);
+    const removed = model.choose(state, group, first);
+    assert.deepEqual(removed[group], [second]);
+  }
+  state = model.setMultiSelect(state, false);
+  assert.deepEqual(state.versions, ['hero']);assert.deepEqual(state.types, ['spell']);assert.deepEqual(state.rarities, ['epic']);assert.deepEqual(state.costs, ['4']);
+  for (const [group, value] of [['versions', 'base'], ['types', 'building'], ['rarities', 'common'], ['costs', '2']]) {
+    state = model.choose(state, group, value);
+    assert.deepEqual(state[group], [value]);
+    assert.deepEqual(model.choose(state, group, value)[group], [value]);
+    assert.deepEqual(model.choose(state, group, 'all')[group], []);
+  }
+  state = model.setMultiSelect(state, true);
+  assert.deepEqual(model.choose(state, 'costs', '3').costs, ['2', '3']);
+});
+
+test('expanded filter preferences round-trip and legacy single filters migrate without changing saved versions', () => {
+  const old = { query: 'wizard', type: 'troop', cost: '5', versions: ['hero', 'evolution'], sort: 'rarity-desc' };
+  assert.deepEqual(model.restore(old), { query: 'wizard', types: ['troop'], costs: ['5'], rarities: [], versions: ['hero', 'evolution'], multiSelect: true, sort: 'rarity-desc' });
+  const state = { ...model.restore(old), types: ['troop', 'spell'], rarities: ['epic', 'legendary'], costs: ['3', '5'] };
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(state))), state);
+  const single = model.setMultiSelect(state, false);
+  assert.equal(single.multiSelect, false);assert.deepEqual(single.types, ['spell']);assert.deepEqual(single.rarities, ['legendary']);assert.deepEqual(single.costs, ['5']);
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(single))), single);
+  assert.deepEqual(model.normalize({ types: ['bad'], costs: ['100'], rarities: ['bad'] }), model.defaults());
 });

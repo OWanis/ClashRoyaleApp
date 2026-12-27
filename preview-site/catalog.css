@@ -143,3 +143,19 @@
 #detail .damage-total-formula { font-size: 11px; line-height: 1.5; margin: 10px 0 0; color: var(--nee-muted, #b9bbd7); }
 #detail .balance-extra-value { flex-wrap: wrap; }
 #detail .balance-extra-value .history-arrow { color: var(--balance-color, #9ebbea); }
+
+#catalog-panel .catalog-selection-mode { display: flex; justify-content: flex-end; margin: 16px 0 0; }
+#catalog-panel .catalog-multiselect { display: inline-flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid #6c627f; border-radius: 10px; background: #24263f; font-size: 13px; }
+#catalog-panel .catalog-switch-track { width: 32px; height: 18px; border-radius: 18px; padding: 3px; background: #55516a; }
+#catalog-panel .catalog-switch-track::before { content: ''; display: block; width: 12px; height: 12px; border-radius: 50%; background: #f6f3ff; }
+#catalog-panel .catalog-multiselect[aria-checked=true] { border-color: #e6a0d2; background: #513849; }
+#catalog-panel .catalog-multiselect[aria-checked=true] .catalog-switch-track { background: #d477bd; }
+#catalog-panel .catalog-multiselect[aria-checked=true] .catalog-switch-track::before { transform: translateX(14px); }
+#catalog-panel .catalog-switch-state { min-width: 20px; color: #ddd0e8; font-size: 11px; }
+#quick-rarities [data-value=common] { --rarity-color: #80cbff; }
+#quick-rarities [data-value=rare] { --rarity-color: #ffa74d; }
+#quick-rarities [data-value=epic] { --rarity-color: #dc8cff; }
+#quick-rarities [data-value=legendary] { --rarity-color: #67edce; }
+#quick-rarities [data-value=champion] { --rarity-color: #ffdb6e; }
+#quick-rarities [data-value]:not([data-value=""])::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--rarity-color); margin-right: 6px; vertical-align: 1px; }
+#quick-rarities .chip[aria-pressed=true]:not([data-value=""]) { border-color: var(--rarity-color); box-shadow: inset 0 -2px var(--rarity-color); background: color-mix(in srgb, var(--rarity-color) 17%, #25283f); }

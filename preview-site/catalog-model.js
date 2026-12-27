@@ -8,18 +8,23 @@
   const rarities = ['common', 'rare', 'epic', 'legendary', 'champion'];
   const formOrder = { base: 0, evolution: 1, hero: 2 };
   const names = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  const groups = { versions, types: types.filter(Boolean), costs: costs.filter(Boolean), rarities };
   function defaults() {
-    return { query: '', type: '', cost: '', versions: ['base', 'champion'], sort: 'name-asc' };
+    return { query: '', types: [], costs: [], rarities: [], versions: ['base', 'champion'], multiSelect: true, sort: 'name-asc' };
   }
   function normalize(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
-    const initial = defaults();
-    const selected = Array.isArray(input.versions) ? versions.filter(v => input.versions.includes(v)) : null;
+    const initial = defaults(), multiple = input.multiSelect !== false;
+    const selection = (group, legacy) => {
+      const raw = Array.isArray(input[group]) ? input[group] : groups[group].includes(input[legacy]) ? [input[legacy]] : initial[group];
+      let selected = [...new Set(raw)].filter(value => groups[group].includes(value));
+      if (group === 'versions' && raw.length && !selected.length) selected = initial.versions;
+      return multiple ? selected : selected.slice(-1);
+    };
     return {
       query: typeof input.query === 'string' ? input.query : '',
-      type: types.includes(input.type) ? input.type : '',
-      cost: costs.includes(input.cost) ? input.cost : '',
-      versions: selected && (selected.length || !input.versions.length) ? selected : initial.versions,
+      types: selection('types', 'type'), costs: selection('costs', 'cost'), rarities: selection('rarities', 'rarity'),
+      versions: selection('versions'), multiSelect: multiple,
       sort: sorts.includes(input.sort) ? input.sort : initial.sort,
     };
   }
@@ -34,10 +39,20 @@
     if (form.formType === 'base') return [card.rarity === 'champion' ? 'champion' : 'base'];
     return [...new Set([form.formType, ...(card.rarity === 'champion' ? ['champion'] : [])])];
   }
-  function toggle(selected, version) {
-    if (version === 'all') return [];
-    if (!versions.includes(version)) return [...selected];
-    return versions.filter(v => selected.includes(v) ? v !== version : v === version);
+  function toggle(selected, value, allowed = versions, multiple = true) {
+    if (value === 'all' || value === '') return [];
+    if (!allowed.includes(value)) return [...selected];
+    if (!multiple) return [value];
+    return selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
+  }
+  function choose(input, group, value) {
+    const state = normalize(input);
+    if (!groups[group]) return state;
+    state[group] = toggle(state[group], value, groups[group], state.multiSelect);
+    return state;
+  }
+  function setMultiSelect(input, enabled) {
+    return normalize({ ...normalize(input), multiSelect: enabled === true });
   }
   function observation(card, form) {
     return card.observations.find(o => o.cardFormId === form.id && o.capturedOn === null) ||
@@ -69,7 +84,8 @@
     const state = normalize(input), query = state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const result = [], seen = new Set();
     for (const card of cards) {
-      if (state.type && card.cardType !== state.type) continue;
+      if (state.types.length && !state.types.includes(card.cardType)) continue;
+      if (state.rarities.length && !state.rarities.includes(card.rarity)) continue;
       for (const form of card.forms) {
         if (seen.has(form.id) || state.versions.length && !categories(card, form).some(v => state.versions.includes(v))) continue;
         const search = [card.name, form.name, form.formType, form.formType === 'evolution' ? 'evo' : '', card.rarity, card.cardType].join(' ').toLowerCase();
@@ -77,7 +93,7 @@
         const o = observation(card, form);
         if (!o) continue;
         const cost = costOf(o);
-        if (state.cost && cost !== state.cost) continue;
+        if (state.costs.length && !state.costs.includes(cost)) continue;
         seen.add(form.id);
         result.push({ card, form, observation: o, cost });
       }
@@ -160,5 +176,5 @@
     }
     return result;
   }
-  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, costOf, numericCost, entries, summaryStats, damageTotals };
+  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, choose, setMultiSelect, costOf, numericCost, entries, summaryStats, damageTotals };
 })(globalThis);
