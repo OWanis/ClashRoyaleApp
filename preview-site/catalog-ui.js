@@ -5,7 +5,6 @@
   const versionButtons = [...document.querySelectorAll('[data-version]')];
   const filterButtons = [];
   const multiSelectButton = $('catalog-multiselect');
-  multiSelectButton.title = 'Applies to versions, card types, rarities and elixir costs. Turning off keeps the last choice in each row.';
   const typeOptions = [['', 'All types'], ['troop', 'Troops'], ['spell', 'Spells'], ['building', 'Buildings'], ['tower_troop', 'Tower Troops']];
   const rarityOptions = [['', 'All rarities'], ...['common', 'rare', 'epic', 'legendary', 'champion'].map(value => [value, title(value)])];
   const costOptions = [['', 'Any cost'], ...Array.from({ length: 9 }, (_, i) => [String(i + 1), String(i + 1)]), ['?', '?'], ['na', 'Tower']];
@@ -82,7 +81,6 @@
       mini.append(value);
     }
     button.append(mini);
-    if (o.sourcePreview) button.append(el('span', 'catalog-source-status', form.catalogStatus === 'scheduled' ? 'Scheduled · ' + form.availableFrom : 'Published source preview'));
     const badges = el('div', 'badges');
     for (const other of card.forms) badges.append(el('span', 'badge ' + other.formType + (other.id === form.id ? ' current' : ''), title(other.formType)));
     button.append(badges);
@@ -95,7 +93,6 @@
     for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.value ? state[button.dataset.filter].includes(button.dataset.value) : !state[button.dataset.filter].length));
     multiSelectButton.setAttribute('aria-checked', String(state.multiSelect));
     $('catalog-multiselect-state').textContent = state.multiSelect ? 'On' : 'Off';
-    $('catalog-filter-hint').textContent = state.multiSelect ? 'Select multiple versions, types, rarities and elixir costs. Choices within each row are combined.' : 'Select one option per row. Turn on Multi-select to combine choices.';
     document.querySelector('#catalog-panel .versionbar').setAttribute('aria-label', 'Card versions');
     $('grid').replaceChildren(...entries.map(renderCard));
     const count = new Set(entries.map(entry => entry.card)).size;

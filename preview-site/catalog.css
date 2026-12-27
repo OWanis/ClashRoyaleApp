@@ -5,7 +5,6 @@
 }
 #catalog-panel .catalog-controls label:first-child { grid-column: auto; }
 #catalog-panel .versionbar { margin-top: 18px; }
-#catalog-panel .versionhint { margin: 8px 0 14px; }
 #catalog-panel .quickrow { gap: 8px; }
 #catalog-panel .version-toggle.champion { color: #ffe18a; border-color: #8c7647; }
 #catalog-panel .version-toggle.champion[aria-pressed=true] {
