@@ -109,6 +109,9 @@
   background: var(--card-rarity-color);
   box-shadow: 0 0 5px color-mix(in srgb, var(--card-rarity-color) 45%, transparent);
 }
+#grid .card-mini .mini-stat { max-width: 100%; flex-wrap: wrap; gap: 3px; font-variant-numeric: tabular-nums; }
+#grid .card-mini .mini-amount { white-space: nowrap; }
+#grid .card-mini .mini-repeat { color: #b1b7cc; font: 400 10px/1.2 Inter, Arial, sans-serif; }
 @media (max-width: 600px) {
   #catalog-panel .catalog-controls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   #catalog-panel .versionbar { gap: 7px; padding: 12px; }

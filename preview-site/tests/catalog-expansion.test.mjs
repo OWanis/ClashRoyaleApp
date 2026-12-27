@@ -15,3 +15,10 @@ test('source-preview rows never become confirmed one-shot claims',()=>{
  const rows=OneShot.build(CatalogExpansion.apply(raw).cards).rows,preview=rows.filter(r=>r.preview),verified=rows.find(r=>r.kind==='hp'&&!r.preview&&!r.protected);assert.ok(preview.length>5);for(const d of preview.filter(r=>r.kind==='damage'))assert.ok(['mechanic','inapplicable'].includes(OneShot.compare(d,verified).group));
  const king=CATALOG_EXPANSION.entries.find(e=>e.cardName==='Barbarian King').observation;assert.equal(king.fieldsDisplayed.Hitpoints,'3520');const grab=king.supplementalPanels.find(p=>p.fieldsDisplayed.Ability==='Gauntlet Grab').fieldsDisplayed;assert.deepEqual([grab['Pull Radius'],grab['Damage Radius']],['5.5','2']);
 });
+
+test('current Bandit artwork replaces only the matched Base asset while preserving original evidence and stats',()=>{
+ const saved=JSON.stringify(raw),before=raw.cards.find(c=>c.name==='Bandit'),override=CATALOG_EXPANSION.artworkOverrides.find(a=>a.cardFormId===before.forms[0].id),merged=CatalogExpansion.apply(raw),after=merged.cards.find(c=>c.name==='Bandit');
+ assert.equal(before.assets[0].data,override.expectedOriginalData);assert.equal(after.assets[0].data,override.data);assert.deepEqual(after.observations,before.observations);assert.deepEqual(after.forms,before.forms);assert.equal(JSON.stringify(raw),saved);assert.deepEqual(CatalogExpansion.apply(merged),merged);
+ const artifact=CATALOG_EXPANSION.assets.find(a=>override.data.endsWith(a.filename)),bytes=readFileSync(new URL('../'+override.data,import.meta.url));assert.equal(bytes.length,artifact.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),artifact.sha256);assert.equal(override.source.providerId,26000046);
+ const drift=structuredClone(raw);drift.cards.find(c=>c.name==='Bandit').assets[0].data='assets/fixture-other-art.png';assert.equal(CatalogExpansion.apply(drift).cards.find(c=>c.name==='Bandit').assets[0].data,'assets/fixture-other-art.png');
+});

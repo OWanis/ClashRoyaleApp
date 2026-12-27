@@ -48,10 +48,12 @@
     sub.append(el('span', 'card-rarity', title(card.rarity)), document.createTextNode(' · ' + title(card.cardType)));
     button.append(costBadge, imageFor(card, form), el('h3', '', card.name), sub, el('div', 'active-form', title(form.formType)));
     const mini = el('div', 'card-mini');
-    for (const key of ['Hitpoints', 'Damage', 'Ranged Damage', 'Area Damage'].filter(k => o.fieldsDisplayed[k]).slice(0, 2)) {
-      const value = el('span');
-      value.title = key;
-      value.append(statIcon(key), document.createTextNode(o.fieldsDisplayed[key]));
+    for (const stat of model.summaryStats({ card, form, observation: o })) {
+      const value = el('span', 'mini-stat');
+      value.title = stat.note;
+      value.setAttribute('aria-label', stat.field + ': ' + stat.text + (stat.annotation ? ' ' + stat.annotation : '') + '. ' + stat.note);
+      value.append(statIcon(stat.kind === 'hp' ? 'Hitpoints' : 'Damage'), el('span', 'mini-amount', stat.text));
+      if (stat.annotation) value.append(el('small', 'mini-repeat', stat.annotation));
       mini.append(value);
     }
     button.append(mini);

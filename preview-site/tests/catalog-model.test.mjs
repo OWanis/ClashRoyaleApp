@@ -95,3 +95,44 @@ test('version toggles add, remove and clear while all forms remain uniquely addr
   assert.equal(entries.length, cards.reduce((n, c) => n + c.forms.length, 0));
   assert.equal(new Set(entries.map(e => e.form.id)).size, entries.length);
 });
+
+test('multi-hit mini stats show totals with understated hit counts for every explicit attack sequence', () => {
+  for (const [name, total, count] of [['Executioner', '358', 2], ['Arrows', '366', 3], ['Electro Wizard', '234', 2], ['Firecracker', '320', 5], ['Hunter', '840', 10]]) {
+    const entry = model.entries(cards, { versions: [] }).find(e => e.card.name === name && e.form.formType === 'base');
+    const damage = model.summaryStats(entry).find(s => s.kind === 'damage');
+    assert.equal(damage.text, total, name);
+    assert.equal(damage.count, count, name);
+    assert.equal(damage.annotation, '(' + count + ')');
+    assert.match(damage.note, /not single-hit damage/);
+  }
+});
+
+test('Void range spans 5+ targets once through one target three times, excluding Crown Tower tiers', () => {
+  const entry = all().find(e => e.card.name === 'Void');
+  const [damage] = model.summaryStats(entry);
+  assert.equal(damage.text, '153 – 2088');
+  assert.equal(damage.annotation, '(1–3)');
+  assert.match(damage.note, /5\+ targets and one strike/);
+  assert.match(damage.note, /one target and all three strikes/);
+  assert.match(damage.note, /one cast/);
+});
+
+test('ramp ranges stay ranges and troop or target counts never multiply per-unit damage', () => {
+  for (const [name, expected] of [['Inferno Tower', '43 – 847'], ['Goblins', '125'], ['Lightning', '1057']]) {
+    const entry = all().find(e => e.card.name === name && e.form.formType === 'base');
+    const damage = model.summaryStats(entry).find(s => s.kind === 'damage');
+    assert.equal(damage.text, expected, name);
+    assert.equal(damage.count, undefined, name);
+  }
+});
+
+test('finite damage-over-time summaries remain one-cast arithmetic and leave all observations unchanged', () => {
+  const saved = JSON.stringify(cards), entries = all();
+  const poison = model.summaryStats(entries.find(e => e.card.name === 'Poison'))[0];
+  assert.equal(poison.text, '736');assert.equal(poison.annotation, '(8 ticks)');assert.match(poison.note, /within one cast/);
+  const earthquake = model.summaryStats(entries.find(e => e.card.name === 'Earthquake'))[0];
+  assert.equal(earthquake.text, '243');assert.equal(earthquake.annotation, '(3s)');
+  for (const entry of entries) model.summaryStats(entry);
+  assert.equal(JSON.stringify(cards), saved);
+  assert.equal(entries.find(e => e.card.name === 'Executioner').observation.fieldsDisplayed['Area Damage'], '179 x2');
+});

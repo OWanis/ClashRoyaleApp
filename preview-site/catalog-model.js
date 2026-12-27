@@ -84,5 +84,38 @@
     }
     return result.sort((a, b) => compare(a, b, state.sort));
   }
-  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, costOf, numericCost, entries };
+  const number = value => Number(value.toFixed(3)).toString();
+  function damageSummary(field, raw) {
+    const text = String(raw).trim(), repeated = text.match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+)$/i);
+    if (repeated && Number(repeated[2]) > 1) {
+      const count = Number(repeated[2]), value = Number(repeated[1]) * count;
+      return { kind: 'damage', field, text: number(value), count, annotation: '(' + count + ')',
+        note: field + ': ' + number(value) + ' total across ' + count + ' hits (' + repeated[1] + ' each). All listed hits must connect; this is not single-hit damage.' };
+    }
+    const range = text.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/);
+    return { kind: 'damage', field, text: range ? range[1] + ' – ' + range[2] : text, note: field };
+  }
+  function summaryStats({ card, observation: o }) {
+    const fields = o.fieldsDisplayed, result = [];
+    if (fields.Hitpoints) result.push({ kind: 'hp', field: 'Hitpoints', text: fields.Hitpoints, note: 'Hitpoints per troop' });
+    if (card.name === 'Void') {
+      const low = fields['Damage: 5+ Targets'], high = fields['Damage: 1 Target'];
+      if (/^\d+(?:\.\d+)?$/.test(String(low)) && /^\d+(?:\.\d+)?$/.test(String(high))) {
+        result.push({ kind: 'damage', field: 'Damage', text: low + ' – ' + number(Number(high) * 3), annotation: '(1–3)',
+          note: 'From ' + low + ' damage with 5+ targets and one strike, to ' + number(Number(high) * 3) + ' with one target and all three strikes in one cast. The maximum assumes the target stays alone for every strike.' });
+      }
+      return result.slice(0, 2);
+    }
+    for (const field of ['Damage', 'Ranged Damage', 'Area Damage']) if (fields[field]) result.push(damageSummary(field, fields[field]));
+    if (!result.some(stat => stat.kind === 'damage') && card.cardType === 'spell') {
+      const rate = String(fields['Damage/Sec'] ?? ''), duration = String(fields.Duration ?? '').match(/^(\d+(?:\.\d+)?)\s*(?:sec|s)$/i);
+      if (/^\d+(?:\.\d+)?$/.test(rate) && duration && Number(duration[1]) > 0) {
+        const total = Number(rate) * Number(duration[1]), poison = card.name === 'Poison' && Number(duration[1]) === 8;
+        result.push({ kind: 'damage', field: 'Full-duration damage', text: number(total), annotation: poison ? '(8 ticks)' : '(' + duration[1] + 's)',
+          note: 'Calculated from the listed ' + rate + ' damage/sec × ' + duration[1] + ' seconds within one cast. Full duration must connect; this is not one-hit damage.' });
+      }
+    }
+    return result.slice(0, 2);
+  }
+  root.CatalogExplorer = { versions, sorts, defaults, normalize, restore, categories, toggle, costOf, numericCost, entries, summaryStats };
 })(globalThis);
