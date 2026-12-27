@@ -36,23 +36,38 @@
   inset: 0;
   z-index: -1;
   /* Scale uniformly, preserving the same proportions as the banner mark. */
-  background: url('brand/elixir.png') center / auto 125% no-repeat;
+  background: url('brand/elixir.png') center / auto 110% no-repeat;
   filter: saturate(.55) brightness(.92);
   pointer-events: none;
 }
 #catalog-panel .elixir-number, #grid .elixir-number {
   display: block;
-  transform: translateY(4px);
-  font: 800 17px/1 var(--nee-display);
+  transform: translateY(3px);
+  font: 800 16px/1 var(--nee-display);
   color: #fff;
   letter-spacing: 0;
   text-shadow: 0 1px 2px #240536, 1px 0 #240536, -1px 0 #240536, 0 -1px #240536;
 }
 #catalog-panel .elixir-filter:hover::before { filter: saturate(.65) brightness(1.02); }
 #catalog-panel .elixir-filter[aria-pressed=true] {
-  border-color: #e999d066;
-  background: #d561b617;
-  box-shadow: none;
+  border-color: #ffc3ec;
+  background: #70527a99;
+  box-shadow: inset 0 -3px #f2b4e1;
+}
+#catalog-panel .elixir-filter[aria-pressed=true]::after {
+  content: '✓';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffe1f6;
+  color: #38213e;
+  font: 800 10px/1 Arial, sans-serif;
+  pointer-events: none;
 }
 #catalog-panel .elixir-filter[aria-pressed=true]::before {
   filter: saturate(.65) brightness(1.02);
@@ -67,7 +82,7 @@
   min-width: 0;
   height: 34px;
 }
-#grid .cost.elixir-droplet .elixir-number { font-size: 16px; }
+#grid .cost.elixir-droplet .elixir-number { font-size: 15px; }
 #grid .cost-tower {
   position: absolute;
   top: 9px;
@@ -122,7 +137,7 @@
 }
 @media (max-width: 450px) {
   #grid .cost.elixir-droplet { width: 24px; height: 31px; left: 5px; top: 5px; }
-  #grid .cost.elixir-droplet .elixir-number { font-size: 15px; transform: translateY(3px); }
+  #grid .cost.elixir-droplet .elixir-number { font-size: 14px; transform: translateY(2px); }
 }
 
 #detail .damage-total-formula { font-size: 11px; line-height: 1.5; margin: 10px 0 0; color: var(--nee-muted, #b9bbd7); }
