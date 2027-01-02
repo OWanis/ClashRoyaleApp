@@ -1,5 +1,5 @@
 import { chaosBalanceTimeline, chaosModifiersForSeason } from './chaos-card-history.js';
-import { isOfficialRankingStorageKey, readPreviousChaosRanks } from './tier-list-card-rank.js';
+import { isChaosRankStorageKey, readPreviousChaosRanks } from './tier-list-card-rank.js';
 import { CHAOS_RARITIES } from './tier-list-model.js';
 
 const rarities = new Map(CHAOS_RARITIES.map(rarity => [rarity.id, rarity]));
@@ -319,7 +319,7 @@ function renderView(panel, cards, openCard) {
   });
   window.addEventListener('focus', refreshRanks);
   window.addEventListener('storage', event => {
-    if (rankToggle.getAttribute('aria-pressed') === 'true' && isOfficialRankingStorageKey(event.key)) refreshRanks();
+    if (rankToggle.getAttribute('aria-pressed') === 'true' && isChaosRankStorageKey(event.key)) refreshRanks();
   });
   season.addEventListener('change', update);
   search.addEventListener('input', update);

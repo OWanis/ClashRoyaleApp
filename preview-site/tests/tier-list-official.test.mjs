@@ -593,6 +593,67 @@ test('the prior-season Cards badge prefers an official placement over a saved li
   assert.equal(readPreviousChaosCardRank(3, 'balloon', storage), null);
 });
 
+test('previous modifier placements use the latest saved list for the same season and rarity after official rankings', () => {
+  const storage = memoryStorage();
+  saveRankingProfile({ name: 'Builder' }, storage);
+  const put = (id, day, rankings, extra) => saveCardsSnapshot(
+    storage, id, 'builder', `2026-11-${day}T12:00:00Z`, rankings, { mode: 'chaos', ...extra },
+  );
+  put('earlier-mixed', 20, { 'tier-last': [pekka.id, princess.id, rare.id] });
+  put('newer-mixed', 21, { 'tier-middle': [pekka.id], 'tier-last': [rare.id] });
+  put('latest-rare', 22, { 'tier-best': [rare.id] }, { rarity: 'rare' });
+  put('latest-s4', 23, { 'tier-best': [pekka.id] }, { catalogSeason: 4 });
+  saveCardsSnapshot(storage, 'different-creator', 'Visitor', '2026-11-24T12:00:00Z',
+    { 'tier-best': [pekka.id] }, { mode: 'chaos' });
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({
+    chaos: { rankings: { S: [pekka.id, princess.id] } },
+    chaosSeasons: { 3: { chaos: { rankings: { B: [princess.id] } } } },
+  }));
+  const savedRare = readPreviousChaosRanks(storage).modifierRank(4, 'rare', rare.id);
+  assert.equal(savedRare.source, 'saved');
+  assert.equal(savedRare.tier, 'First picks');
+  save(storage, { rarity: 'rare', rankings: { B: [rare.id] } });
+
+  const previous = readPreviousChaosRanks(storage);
+  assert.deepEqual(previous.modifierRank(4, 'common', pekka.id), {
+    tier: 'Matchups', tierId: 'tier-middle', position: 2, total: 3, season: 3, catalogSeason: 3,
+    source: 'saved', creator: 'builder',
+    modifier: { cardSlug: 'pekka', cardName: 'P.E.K.K.A', name: pekka.detail, description: pekka.description },
+  });
+  assert.equal(previous.modifierRank(4, 'rare', rare.id).source, 'official');
+  assert.equal(previous.modifierRank(4, 'common', princess.id).source, 'draft');
+  assert.equal(previous.modifierRank(4, 'common', princess.id).tier, 'B');
+  assert.equal(previous.modifierRank(4, 'rare', pekka.id), null);
+  assert.equal(previous.modifierRank(3, 'common', pekka.id), null);
+  assert.equal(previous.modifierRank(4, 'legendary', 'chaos-legendary:pekka'), null);
+  assert.equal(previous.modifierRank(5, 'common', pekka.id).season, 4);
+  assert.equal(previous.modifierRank(5, 'common', pekka.id).tier, 'First picks');
+});
+
+test('secondary profiles use their own saved modifier lists while only the default uses Personal and drafts', () => {
+  const storage = memoryStorage();
+  const archiveMode = { mode: 'chaos' };
+  saveCardsSnapshot(storage, 'personal', '', '2026-11-22T12:00:00Z', { 'tier-best': [pekka.id] }, archiveMode);
+  storage.setItem(TIER_LIST_DRAFT_KEY, JSON.stringify({ chaos: { rankings: { S: [princess.id] } } }));
+  const prior = readPreviousChaosRanks(storage);
+  assert.equal(prior.modifierRank(4, 'common', pekka.id).source, 'saved');
+  assert.equal(prior.modifierRank(4, 'common', pekka.id).creator, undefined);
+  assert.equal(prior.modifierRank(4, 'common', princess.id).source, 'draft');
+
+  createRankingProfile({ name: 'Guest' }, storage);
+  const noPersonal = readPreviousChaosRanks(storage);
+  assert.equal(noPersonal.modifierRank(4, 'common', pekka.id), null);
+  assert.equal(noPersonal.modifierRank(4, 'common', princess.id), null);
+  saveCardsSnapshot(storage, 'guest', ' guest ', '2026-11-23T12:00:00Z', { 'tier-middle': [pekka.id] }, archiveMode);
+  const guest = readPreviousChaosRanks(storage);
+  assert.equal(guest.modifierRank(4, 'common', pekka.id).source, 'saved');
+  assert.equal(guest.modifierRank(4, 'common', pekka.id).tier, 'Matchups');
+  assert.equal(guest.modifierRank(4, 'common', princess.id), null);
+
+  selectRankingProfile(DEFAULT_RANKING_PROFILE_ID, storage);
+  assert.equal(readPreviousChaosRanks(storage).modifierRank(4, 'common', pekka.id).tier, 'First picks');
+});
+
 test('a previous-ranking lookup reuses stored data across card and modifier rows', () => {
   const storage = memoryStorage();
   saveRankingProfile({ name: 'Builder' }, storage);

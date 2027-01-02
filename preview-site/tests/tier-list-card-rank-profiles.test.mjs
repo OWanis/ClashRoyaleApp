@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isOfficialRankingStorageKey, readPreviousChaosRanks } from '../tier-list-card-rank.js';
+import { TIER_LIST_SNAPSHOT_PREFIX } from '../tier-list-archive.js';
+import { isChaosRankStorageKey, isOfficialRankingStorageKey, readPreviousChaosRanks } from '../tier-list-card-rank.js';
 import { chaosCardRankId, TIER_LIST_DRAFT_KEY, TIERS } from '../tier-list-model.js';
 import {
   createRankingProfile, DEFAULT_RANKING_PROFILE_ID, OFFICIAL_RANKINGS_PREFIX, RANKING_PROFILE_KEY,
@@ -62,6 +63,10 @@ test('prior-season ranks stay scoped to a profile while only the initial profile
 test('rank views refresh for profile changes, official saves, and cleared storage', () => {
   for (const key of [null, RANKING_PROFILE_KEY, RANKING_PROFILES_KEY, OFFICIAL_RANKINGS_PREFIX + 'revision']) {
     assert.equal(isOfficialRankingStorageKey(key), true);
+    assert.equal(isChaosRankStorageKey(key), true);
   }
   assert.equal(isOfficialRankingStorageKey(TIER_LIST_DRAFT_KEY), false);
+  assert.equal(isChaosRankStorageKey(TIER_LIST_DRAFT_KEY), true);
+  assert.equal(isChaosRankStorageKey(TIER_LIST_SNAPSHOT_PREFIX + 'saved'), true);
+  assert.equal(isChaosRankStorageKey('unrelated-storage'), false);
 });

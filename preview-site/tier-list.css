@@ -296,6 +296,7 @@ h1, h2, h3, p { margin: 0; }
 .tier-controls-copy h2 { font: 800 clamp(32px, 4vw, 43px)/1 var(--tier-display); letter-spacing: .018em; }
 .tier-controls-copy p { margin-top: 6px; color: var(--tier-muted); font-size: clamp(13px, 1.3vw, 16px); }
 .tier-edit-actions { justify-content: flex-end; }
+.tier-compare-controls { display: flex; gap: 6px; }
 .tier-icon-button { min-width: 38px; padding: 8px; }
 .tier-action-separator { width: 1px; height: 24px; margin-inline: 2px; background: #3d536d; }
 .tier-toggle[aria-pressed="true"] { color: #e2f4ff; border-color: #7aa7ca; background: #2b4564; }
@@ -950,6 +951,7 @@ kbd {
   .tier-button { gap: 5px; padding-inline: 7px; font-size: 12px; }
   #tier-workspace .tier-actions .tier-button { font-size: 12px; }
   .tier-edit-actions { justify-content: flex-start; gap: 4px; }
+  .tier-compare-controls { gap: 4px; }
   .tier-pool-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tier-search { grid-column: 1 / -1; }
   .tier-filters { gap: 1px; }

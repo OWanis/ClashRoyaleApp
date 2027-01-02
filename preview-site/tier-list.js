@@ -9,9 +9,9 @@ import {
   matchingPreviousTier, validateRankings, validateTiers, tierColor, tierDescription, moveCard, relatedRanks, buildItems,
 } from './tier-list-model.js';
 import { createTierArchive } from './tier-list-archive.js';
-import { isOfficialRankingStorageKey, readPreviousChaosCardRank } from './tier-list-card-rank.js';
+import { isChaosRankStorageKey, isOfficialRankingStorageKey, readPreviousChaosRanks } from './tier-list-card-rank.js';
 import { createTierOfficial } from './tier-list-official.js';
-import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, previousOfficialRank, readOfficialRankings } from './tier-list-official-model.js';
+import { OFFICIAL_CARDS_GROUP, formatOfficialSeason, officialRank, readOfficialRankings } from './tier-list-official-model.js';
 import { createTierConfig } from './tier-list-config.js';
 import { createTierDatePicker } from './tier-list-date-picker.js';
 import { createTierThemes } from './tier-list-themes.js';
@@ -576,10 +576,9 @@ function start(catalog) {
     const modifierTiers = edits.chaos.tiers;
     const cardView = boardKey() === CHAOS_CARDS;
     const marked = cardView ? related.filter(rank => modifierTiers.find(tier => tier.id === rank.tier)?.label === tierLabel(rank.tier)) : related;
-    const previous = mode === 'chaos' && item && flags.seasonHistory
-      ? cardView ? readPreviousChaosCardRank(chaosDraft.rankingSeason, item.cardSlug)
-        : previousOfficialRank(officialRankings, chaosDraft.rankingSeason, item.category, item.id)
-      : null;
+    const previousRanks = mode === 'chaos' && item && flags.seasonHistory ? readPreviousChaosRanks() : null;
+    const previous = cardView ? previousRanks?.cardRank(chaosDraft.rankingSeason, item.cardSlug)
+      : previousRanks?.modifierRank(chaosDraft.rankingSeason, item.category, item.id);
     const previousTier = matchingPreviousTier(edits[boardKey()].tiers, previous);
     for (const [tier, row] of rows) {
       for (const marker of row.querySelectorAll('.tier-cross-mark[data-rarity]')) {
@@ -601,7 +600,7 @@ function start(catalog) {
       const descriptions = [grade.querySelector('.tier-rank-description').textContent];
       const showPrevious = previousTier === tier;
       if (showPrevious) {
-        const season = previous.snapshot?.officialSeason ?? previous.season;
+        const { season } = previous;
         const label = `${item.label} (S${season})`;
         const source = { saved: 'Saved list', draft: 'Draft' }[previous.source] ?? 'Official ranking';
         const description = `${label} · ${source} · ${previous.tier} tier · row ${previous.position} of ${previous.total}`;
@@ -618,14 +617,22 @@ function start(catalog) {
       if (description) grade.setAttribute('aria-description', description);
       else grade.removeAttribute('aria-description');
     }
-    updateRankReferences(mode === 'chaos' ? item : null, cardView ? related : []);
+    updateRankReferences(mode === 'chaos' ? item : null, cardView ? related : [], previous, previousTier);
   }
 
-  function updateRankReferences(item, draftRanks) {
+  function updateRankReferences(item, draftRanks, previous, previousTier) {
     const references = gesture?.active ? gesture.ghost.querySelector('.tier-rank-references') : pickerReferences;
     if (!references) return;
     pickerReferences.hidden = gesture?.active || !item;
     references.replaceChildren();
+    if (item && flags.seasonHistory && !previousTier) {
+      const season = chaosDraft.rankingSeason - 1;
+      const scope = season > 0 ? `S${season} ${item.label}` : 'previous season';
+      const tag = el('span', 'tier-rank-reference', previous ? `${scope} · ${previous.tier}` : `No ${scope} rank`);
+      tag.style.setProperty('--reference-accent', item.color);
+      if (previous) tag.title = 'This tier is absent from the current layout.';
+      references.append(tag);
+    }
     if (item && flags.cross) {
       for (const rank of draftRanks) {
         const tier = edits.chaos.tiers.find(tier => tier.id === rank.tier);
@@ -939,9 +946,8 @@ function start(catalog) {
         rarityList.dataset.catalogSeason = String(chaosDraft.catalogSeason);
       }
     }
-    $('tier-cross').hidden = !chaos;
+    $('tier-compare-controls').hidden = !chaos;
     $('tier-cross').title = modifiers ? 'Show other rarity ranks while holding a modifier' : 'Show all modifier ranks while holding a card';
-    $('tier-previous-season').hidden = !chaos;
     $('tier-card-groups').hidden = chaos;
     renderFormMix();
     $('tier-search-label').textContent = modifiers ? 'Search modifiers' : 'Search cards';
@@ -1073,6 +1079,7 @@ function start(catalog) {
   $('tier-official').addEventListener('click', () => official.openArchive());
   window.addEventListener('storage', event => {
     if (isOfficialRankingStorageKey(event.key)) refreshOfficialRankings();
+    else if (flags.seasonHistory && isChaosRankStorageKey(event.key)) updateCrossMarks();
   });
   returnButton.addEventListener('click', event => {
     if (picked) place(picked, null, null, event.detail === 0);

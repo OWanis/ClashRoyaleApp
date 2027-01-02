@@ -2,7 +2,7 @@ import { MODES, classicFormGroup, validateTiers } from './tier-list-model.js';
 import { normalizeAvailability } from './tier-list-availability.js';
 import { formatChaosSeason } from './chaos-card-history.js';
 
-const storagePrefix = 'clash-meta-lab:tier-list-snapshot:v1:';
+export const TIER_LIST_SNAPSHOT_PREFIX = 'clash-meta-lab:tier-list-snapshot:v1:';
 const modeLabels = { ...MODES, chaosCards: 'C.H.A.O.S. Cards' };
 const trendLabels = { classic: 'Card or form', chaos: 'Modifier', chaosCards: 'Card' };
 const seriesColors = ['#73c8ff', '#ffc06f', '#c591ff', '#72e0b0', '#ff8ba3', '#ebe17b', '#89a7ff'];
@@ -48,7 +48,7 @@ export function readTierListSnapshots(defaultTiers, storage = globalThis.localSt
   const snapshots = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
-    if (!key?.startsWith(storagePrefix)) continue;
+    if (!key?.startsWith(TIER_LIST_SNAPSHOT_PREFIX)) continue;
     const raw = storage.getItem(key);
     if (raw !== null) snapshots.push(JSON.parse(raw));
   }
@@ -345,7 +345,7 @@ export function createTierArchive({ root, tiers: defaultTiers, getState, onLoad,
       if (formMix) snapshot.formMix = formMix;
       if (catalog) snapshot.catalogSeason = catalog;
       try {
-        localStorage.setItem(storagePrefix + snapshot.id, JSON.stringify(snapshot));
+        localStorage.setItem(TIER_LIST_SNAPSHOT_PREFIX + snapshot.id, JSON.stringify(snapshot));
       } catch {
         error.textContent = 'Could not save this list in browser storage.';
         error.hidden = false;

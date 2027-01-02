@@ -63,7 +63,10 @@
             <button class="tier-button tier-icon-button" type="button" id="tier-undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled><span data-icon="undo"></span></button>
             <button class="tier-button tier-icon-button" type="button" id="tier-redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled><span data-icon="redo"></span></button>
             <span class="tier-action-separator"></span>
-            <button class="tier-button tier-toggle" type="button" id="tier-cross" aria-pressed="false" aria-keyshortcuts="T" title="Show other rarity ranks while holding a modifier"><span data-icon="layers"></span> <span class="tier-toggle-label">Compare</span> <kbd>T</kbd></button>
+            <div class="tier-compare-controls" id="tier-compare-controls">
+              <button class="tier-button tier-toggle" type="button" id="tier-cross" aria-pressed="false" aria-keyshortcuts="T" title="Show other rarity ranks while holding a modifier"><span data-icon="layers"></span> <span class="tier-toggle-label">Compare</span> <kbd>T</kbd></button>
+              <button class="tier-button tier-toggle" type="button" id="tier-previous-season" aria-pressed="true" title="Show a selected or dragged card’s rank from the previous season"><span data-icon="history"></span> Previous rank</button>
+            </div>
             <button class="tier-button tier-toggle" type="button" id="tier-history-toggle" aria-pressed="false" aria-keyshortcuts="F" aria-controls="tier-move-history" title="Show move history"><span data-icon="history"></span> <span class="tier-toggle-label">History</span> <kbd>F</kbd></button>
             <button class="tier-button tier-toggle" type="button" id="tier-names" aria-pressed="false" aria-keyshortcuts="S" title="Show card names on tiers"><span data-icon="name"></span> <span class="tier-toggle-label">Names</span> <kbd>S</kbd></button>
             <button class="tier-button tier-toggle" type="button" id="tier-right-labels" aria-pressed="true" aria-controls="tier-board" title="Show tier names on the right edge"><span data-icon="right-labels"></span> Right labels</button>
@@ -81,7 +84,6 @@
         </div>
         <div class="tier-season-controls" id="tier-season-controls" hidden>
           <label class="tier-ranking-season"><span>C.H.A.O.S. season</span> <select id="tier-ranking-season"></select></label>
-          <button class="tier-button tier-toggle" type="button" id="tier-previous-season" aria-pressed="true" title="Show a selected or dragged card’s rank from the previous season"><span data-icon="history"></span> Previous rank</button>
           <span class="tier-season-catalog" id="tier-season-catalog" hidden></span>
         </div>
         <div id="tier-availability-bar" hidden></div>
