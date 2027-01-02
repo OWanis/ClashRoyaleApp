@@ -201,7 +201,7 @@ export function buildItems(catalog, modifiers) {
       id: modifier.id, name: card?.name ?? modifier.cardName,
       image: base?.image ?? modifier.image, elixir: base?.elixir ?? null,
       type: card?.type ?? modifier.cardType, category: rarity.id, label: rarity.label, color: rarity.color,
-      detail: modifier.name, description: modifier.description, cardSlug: modifier.cardSlug,
+      detail: modifier.name, description: modifier.description, sourceUrl: modifier.sourceUrl, cardSlug: modifier.cardSlug,
     };
   });
   const modifierCardSlugs = new Set(modifiers.map(modifier => modifier.cardSlug));

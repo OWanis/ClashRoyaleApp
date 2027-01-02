@@ -2,14 +2,13 @@ import {
   CHAOS_CATALOG_SOURCE, CHAOS_NAMU_SOURCE, CHAOS_SEASON_3_MODIFIERS,
   CHAOS_SEASON_3_SOURCE, CHAOS_SOURCE,
 } from './tier-list-data.js';
-import { CHAOS_SEASON_4_PATCH } from './chaos-season-4-data.js';
-import { CHAOS_RARITIES, RARITIES } from './tier-list-model.js';
+import { CHAOS_SEASON_4_LEGENDARY, CHAOS_SEASON_4_PATCH } from './chaos-season-4-data.js';
+import { CHAOS_RARITIES } from './tier-list-model.js';
 
 export const CHAOS_CATALOG_SEASONS = [3, 4];
 export const LATEST_CHAOS_SEASON = CHAOS_CATALOG_SEASONS.at(-1);
 export const CHAOS_SEASON_4_SOURCE = 'https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-fight-the-holiday-spirit/';
 const season4PatchUrl = CHAOS_SEASON_4_SOURCE + '#Reworked-Modifiers';
-const season4LegendaryUrl = CHAOS_SEASON_4_SOURCE + '#Legendary-Modifiers';
 
 export function formatChaosSeason(season) {
   const month = { 3: 'November 2026', 4: 'December 2026' }[season];
@@ -25,6 +24,7 @@ const modifierSources = {
 const rarityOrder = CHAOS_RARITIES.map(rarity => rarity.id);
 
 const season3Slots = new Map(CHAOS_SEASON_3_MODIFIERS.map(row => [`${row.cardSlug}:${row.rarity}`, row]));
+const season3CardNames = new Map(CHAOS_SEASON_3_MODIFIERS.map(row => [row.cardSlug, row.cardName]));
 const season4Revisions = CHAOS_SEASON_4_PATCH.map(patch => {
   const previous = season3Slots.get(`${patch.cardSlug}:${patch.rarity}`);
   if (!previous) throw new Error(`Unrecognized Season 4 C.H.A.O.S. slot: ${patch.cardSlug} ${patch.rarity}`);
@@ -59,6 +59,14 @@ const season4Revisions = CHAOS_SEASON_4_PATCH.map(patch => {
   };
 });
 const season4Changes = new Map(season4Revisions.map(({ modifierId, change }) => [modifierId, change]));
+const season4LegendaryRevisions = CHAOS_SEASON_4_LEGENDARY.map(({ cardSlug, cardName = season3CardNames.get(cardSlug), name, description, sourceUrl }) => {
+  if (!cardName) throw new Error(`Unrecognized Legendary C.H.A.O.S. card: ${cardSlug}`);
+  return {
+    cardSlug,
+    modifierId: `chaos-legendary:${cardSlug}`,
+    update: { cardSlug, cardName, rarity: 'legendary', name, description, sourceUrl },
+  };
+});
 
 export function chaosModifierChange(season, modifierId) {
   return season === 4 ? season4Changes.get(modifierId) ?? null : null;
@@ -87,44 +95,18 @@ const seasons = [
       },
     ],
   },
-  { id: 'season-4', label: formatChaosSeason(4), revisions: season4Revisions, legendary: true },
+  { id: 'season-4', label: formatChaosSeason(4), revisions: [...season4Revisions, ...season4LegendaryRevisions] },
 ];
 
 function displayModifier({ id, rarity, name, description, source, sourceUrl }) {
-  const effect = rarity === 'legendary' ? 'Combines the Common, Rare, and Epic effects above. The Legendary event uses its own card pool.' : description;
-  return { id, rarity, name, description: effect, sourceUrl: sourceUrl ?? modifierSources[source] };
-}
-
-function legendaryModifiers(modifiers) {
-  const byCard = new Map();
-  for (const modifier of modifiers) {
-    if (!byCard.has(modifier.cardSlug)) byCard.set(modifier.cardSlug, new Map());
-    byCard.get(modifier.cardSlug).set(modifier.rarity, modifier);
-  }
-  const combined = [];
-  for (const [cardSlug, slots] of byCard) {
-    if (!RARITIES.every(({ id }) => slots.has(id))) continue;
-    combined.push({
-      id: `chaos-legendary:${cardSlug}`,
-      cardSlug,
-      cardName: slots.get('common').cardName,
-      rarity: 'legendary',
-      name: 'Legendary combination preview',
-      description: [
-        ...RARITIES.map(({ id, label }) => `${label} — ${slots.get(id).description}`),
-        'The Legendary event uses its own card pool.',
-      ].join('\n'),
-      sourceUrl: season4LegendaryUrl,
-    });
-  }
-  return combined;
+  return { id, rarity, name, description, sourceUrl: sourceUrl ?? modifierSources[source] };
 }
 
 function projectChaosSeasons(baseline, seasonHistory) {
   const active = new Map(baseline.map(row => [row.id, row]));
   const snapshots = [];
 
-  for (const { id, label, revisions = [], legendary } of seasonHistory) {
+  for (const { id, label, revisions = [] } of seasonHistory) {
     const changes = [];
     for (const { modifierId, update, change } of revisions) {
       const previous = active.get(modifierId);
@@ -141,10 +123,8 @@ function projectChaosSeasons(baseline, seasonHistory) {
     }
 
     if (!active.size && !changes.length && !snapshots.length) continue;
-    const modifiers = [...active.values()];
-    if (legendary) modifiers.push(...legendaryModifiers(modifiers));
     changes.sort((first, second) => second.date.localeCompare(first.date));
-    snapshots.push({ id, label, modifiers, changes });
+    snapshots.push({ id, label, modifiers: [...active.values()], changes });
   }
 
   return snapshots.reverse();

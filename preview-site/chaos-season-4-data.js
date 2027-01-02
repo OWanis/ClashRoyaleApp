@@ -1,3 +1,5 @@
+import { CHAOS_NAMU_SOURCE } from './tier-list-data.js';
+
 // Supercell’s December 2026 C.H.A.O.S. change list, in source order.
 // Direction reflects the entire modifier change. Mixed effects and mechanical replacements are reworks.
 // Current RoyaleAPI tooltips corroborate the updated names and retained effect details where available.
@@ -1156,5 +1158,317 @@ export const CHAOS_SEASON_4_PATCH = [
     statChanges: [
       { label: "Extra Zappies", before: "+2", after: "+3", direction: "buff" },
     ],
+  },
+];
+
+// Legend of Chaos launch roster. English names are translations of the localized names.
+// The individual source entries describe per-card effects, including exceptions to the general combination rule.
+export const CHAOS_SEASON_4_LEGENDARY = [
+  {
+    cardSlug: "electro-spirit",
+    name: "Blitz Ball",
+    description: "Deploys three Electro Spirits with Lightning attacks.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.5",
+  },
+  {
+    cardSlug: "lava-hound",
+    name: "Lava Beast",
+    description: "Attacks faster and spawns Lava Pups and Fire Spirits.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.6",
+  },
+  {
+    cardSlug: "mega-knight",
+    name: "Up You Go!",
+    description: "Can repeatedly jump and launch enemies with uppercut attacks, with no jump limit.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.7",
+  },
+  {
+    cardSlug: "electro-wizard",
+    name: "Utter Chaos",
+    description: "Its lightning attacks chain between enemies.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.12",
+  },
+  {
+    cardSlug: "ice-wizard",
+    name: "Ice King",
+    description: "Its attacks freeze enemies permanently.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.13",
+  },
+  {
+    cardSlug: "wizard",
+    name: "Archmage",
+    description: "Deploys a trio of Legendary Wizards.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.14",
+  },
+  {
+    cardSlug: "princess",
+    name: "Machine Gun Princess",
+    description: "Fires barrages of arrows from long range.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.16",
+  },
+  {
+    cardSlug: "zappies",
+    name: "Electrocution Squad",
+    description: "Deploys five fast-firing Mini Sparkies.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.25",
+  },
+  {
+    cardSlug: "flying-machine",
+    name: "UFO Mode",
+    description: "Fires an Inferno Beam and spawns Goblins.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.26",
+  },
+  {
+    cardSlug: "elixir-golem",
+    name: "Walking Factory",
+    description: "Its Elixir Golem blobs keep building up. The source gives no exact spawn or evolution timing.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.27",
+  },
+  {
+    cardSlug: "royal-giant",
+    name: "Hogfather",
+    description: "Fires a Royal Hog projectile that deals splash damage at long range.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.30",
+  },
+  {
+    cardSlug: "berserker",
+    name: "Blade Storm",
+    description: "Combines faster attacks, a rush attack, and healing on hit.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.32",
+  },
+  {
+    cardSlug: "dark-prince",
+    name: "Dark Knight",
+    description: "Charges faster, resets its shield, and spawns Vampire Bats while charging.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.34",
+  },
+  {
+    cardSlug: "bandit",
+    name: "Shadow Dancer",
+    description: "Chains long-range dashes and creates clones when dashing.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.35",
+  },
+  {
+    cardSlug: "firecracker",
+    name: "Firecracker",
+    description: "Jumps backward and creates Firecracker clones.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.36",
+  },
+  {
+    cardSlug: "ronin",
+    name: "Swordmaster",
+    description: "Always reflects ranged projectiles, parries more often, enrages allies on parry, and gains increased stats.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.37",
+  },
+  {
+    cardSlug: "elite-barbarians",
+    name: "One Against a Hundred",
+    description: "Deploys giant Evolved Elite Barbarians that level up automatically and split on defeat.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.38",
+  },
+  {
+    cardSlug: "inferno-dragon",
+    name: "Dragon Fire",
+    description: "Attacks faster at longer range. At full charge, it burns units across the Arena, including allies. The area effect excludes towers.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.39",
+  },
+  {
+    cardSlug: "heal-spirit",
+    name: "Healthcare Plan",
+    description: "Can be deployed anywhere and spawns three extra Spirits.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.40",
+  },
+  {
+    cardSlug: "royal-hogs",
+    name: "Holy Hogs!",
+    description: "Deploys Archers mounted on explosive Royal Hogs.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.41",
+  },
+  {
+    cardSlug: "three-musketeers",
+    name: "Gunpowder Gang",
+    description: "Summons an army of enraged Musketeers at the chosen moment.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.42",
+  },
+  {
+    cardSlug: "skeleton-army",
+    name: "Eternal Army",
+    description: "Spawns an endless army of Skeletroopers.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.43",
+  },
+  {
+    cardSlug: "skeleton-barrel",
+    name: "Raining Skeletons",
+    description: "Launches three airships carrying Giant Skeleton bombers.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.44",
+  },
+  {
+    cardSlug: "archers",
+    name: "Fireworks Barrage",
+    description: "Deploys Firecracker-style Archers whose attacks sharply lower enemy levels.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.46",
+  },
+  {
+    cardSlug: "balloon",
+    name: "Bombing Spree",
+    description: "Bombs faster and automatically spawns Skeletroopers.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.47",
+  },
+  {
+    cardSlug: "battle-healer",
+    name: "Battlefield Angel",
+    description: "A necromancy-themed Battle Healer. The Legendary source does not specify its revive or healing rules.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.48",
+  },
+  {
+    cardSlug: "bowler",
+    name: "Living Grenade",
+    description: "Throws boulders that ricochet and explode.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.49",
+  },
+  {
+    cardSlug: "cannon-cart",
+    name: "Rampart Defense",
+    description: "A mobile artillery turret with a shield.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.50",
+  },
+  {
+    cardSlug: "electro-dragon",
+    name: "Electro Breath",
+    description: "Creates a moving electrical storm that stuns enemies.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.51",
+  },
+  {
+    cardSlug: "electro-giant",
+    name: "Electrostatic Storm",
+    description: "Spawns Spirits on attack and creates a Tornado-like shockwave within range.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.52",
+  },
+  {
+    cardSlug: "goblin-machine",
+    name: "Mecha Goblin",
+    description: "The Legendary source names an Iron Goblin form. Its precise combat effects are undocumented.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.53",
+  },
+  {
+    cardSlug: "miner",
+    name: "Tunnel Rat",
+    description: "Heals enemy Crown Towers when attacking them and deals heavy damage to enemies along its tunnel path.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.54",
+  },
+  {
+    cardSlug: "phoenix",
+    name: "Take Flight",
+    description: "One Phoenix deployment can yield six Phoenixes. The source gives no exact revival sequence.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.55",
+  },
+  {
+    cardSlug: "sparky",
+    name: "Overcharged, Underpaid",
+    description: "A rapid-fire tank with shots that pierce enemies.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.56",
+  },
+  {
+    cardSlug: "wall-breakers",
+    name: "Endless Run",
+    description: "Continuously spawns explosive Skeleton Runners with no spawn limit.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.57",
+  },
+  {
+    cardSlug: "mega-minion",
+    name: "Raiding Party",
+    description: "Sends out a pack of invisible Mega Minions whose hits slow enemies.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.1.58",
+  },
+  {
+    cardSlug: "fireball",
+    name: "Apocalypse Now",
+    description: "Combines a Super Fireball with a Tornado and leaves burning ground.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.1",
+  },
+  {
+    cardSlug: "the-log",
+    name: "Lumberjack and the Loooong Log",
+    description: "Rolls a long distance and spawns a Lumberjack.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.2",
+  },
+  {
+    cardSlug: "poison",
+    name: "Miasma",
+    description: "Creates a spreading Poison area that persists indefinitely.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.5",
+  },
+  {
+    cardSlug: "zap",
+    name: "Bzzzt!",
+    description: "Combines Lightning with a Zap that lowers enemy levels.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.11",
+  },
+  {
+    cardSlug: "arrows",
+    name: "Fiery Queen",
+    description: "Deploys the Archer Queen and fires two volleys of Fireball Arrows.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.12",
+  },
+  {
+    cardSlug: "barbarian-barrel",
+    name: "Barrels Everywhere!",
+    description: "Rolls nine Barbarian Barrels in three waves of three, concentrated in a smaller area than the Epic effect.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.13",
+  },
+  {
+    cardSlug: "lightning",
+    name: "Zeus’s Wrath",
+    description: "Creates an electrified zone that enemies cannot enter.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.14",
+  },
+  {
+    cardSlug: "earthquake",
+    name: "Great Quake Storm",
+    description: "The Legendary source describes an especially destructive Earthquake. Its exact effects and area are undocumented.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.15",
+  },
+  {
+    cardSlug: "tornado",
+    name: "Storm of Disaster",
+    description: "Creates a larger, stronger Tornado that lasts longer.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.16",
+  },
+  {
+    cardSlug: "mirror",
+    cardName: "Mirror",
+    name: "Magic Reflector",
+    description: "Copies the last card played and applies that card’s Legendary modifier to the copy.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.2.17",
+  },
+  {
+    cardSlug: "tesla",
+    name: "Mad Science",
+    description: "Its attacks chain and reduce the target’s level. It also spawns Dr. Goblinstein.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.3.8",
+  },
+  {
+    cardSlug: "goblin-cage",
+    name: "Packed Goblin Army",
+    description: "Holds a large army of Goblins inside the cage. The source gives no unit counts.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.3.9",
+  },
+  {
+    cardSlug: "elixir-collector",
+    name: "Elixir Refinery",
+    description: "Produces Elixir Golems and explodes. The source gives no exact spawning or explosion triggers.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.3.10",
+  },
+  {
+    cardSlug: "bomb-tower",
+    name: "Bomb Fortress",
+    description: "Creates a large explosion. The source gives no exact damage, radius, or trigger.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.3.11",
+  },
+  {
+    cardSlug: "cannon",
+    name: "Munitions Cart",
+    description: "A wheeled cannon that fires long-range explosive shells.",
+    sourceUrl: CHAOS_NAMU_SOURCE + "#s-4.3.12",
   },
 ];

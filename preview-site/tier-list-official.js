@@ -423,7 +423,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
         const slot = element('section', 'tier-official-slot');
         if (classic) slot.dataset.classicGroup = id;
         slot.style.setProperty('--official-rarity', color);
-        slot.append(element('h3', 'tier-official-rarity', id === 'legendary' ? 'Legendary combinations' : label),
+        slot.append(element('h3', 'tier-official-rarity', label),
           snapshotRow(snapshot, profile.id, { nextRankingId: older[0]?.id }));
         if (older.length) {
           const details = element('details', 'tier-official-revisions');
@@ -547,7 +547,7 @@ export function createTierOfficial({ root, getState, onLoad, onSave, onStatus, o
       const available = possible.filter(({ id }) => counts.get(id)).map(({ id }) => id);
       group.value = available.includes(selected) ? selected : available[0] ?? '';
       submit.disabled = !group.value;
-      showError(error, !group.value && counts.has('legendary') ? 'Legendary combinations can be ranked from Season 4 onward.' : '');
+      showError(error, !group.value && counts.has('legendary') ? 'Legendary modifiers can be ranked from Season 4 onward.' : '');
     }
 
     syncGroups(classic ? state.formMix ?? state.classicGroup : state.rarity);

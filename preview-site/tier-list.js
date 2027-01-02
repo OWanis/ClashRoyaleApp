@@ -924,11 +924,9 @@ function start(catalog) {
     }
     $('tier-board-title').textContent = modifiers ? 'Modifier tiers' : 'Card tiers';
     $('tier-pool-heading').textContent = modifiers ? 'Modifier pool' : 'Card pool';
-    let modifierTip = 'Compare shows the selected card’s modifier ranks.';
-    if (modifiers) modifierTip = filters.chaos.category === 'legendary'
-      ? 'Legendary combinations preview. The event uses a separate card pool.'
-      : 'Double-click a modifier for its details.';
-    $('tier-modifier-tip').textContent = modifierTip;
+    $('tier-modifier-tip').textContent = modifiers
+      ? 'Double-click a modifier for its details.'
+      : 'Compare shows the selected card’s modifier ranks.';
     $('tier-rarity-bar').hidden = !chaos;
     $('tier-season-controls').hidden = !chaos;
     $('tier-official').hidden = false;
@@ -1180,7 +1178,12 @@ function start(catalog) {
     const { beforeName, afterName } = change ?? {};
     detailHasRename = Boolean(beforeName && afterName && beforeName !== afterName);
     setDetailComparison(false);
-    $('tier-detail-actions').hidden = !change?.before;
+    const effectSource = $('tier-detail-effect-source');
+    effectSource.hidden = item.category !== 'legendary' || !item.sourceUrl;
+    if (effectSource.hidden) effectSource.removeAttribute('href');
+    else effectSource.href = item.sourceUrl;
+    detailCompare.hidden = !change?.before;
+    $('tier-detail-actions').hidden = detailCompare.hidden && effectSource.hidden;
     if (change?.before) {
       const previousSeason = CHAOS_CATALOG_SEASONS.findLast(season => season < chaosDraft.catalogSeason);
       $('tier-detail-before-season').textContent = previousSeason ? formatChaosSeason(previousSeason) : '';

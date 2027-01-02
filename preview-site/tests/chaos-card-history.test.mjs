@@ -44,7 +44,7 @@ test('the reported Fisherman rework agrees with the current roster and keeps its
   assert.match(change.sourceUrl, /#de883d7b-3bcc-4eca-9433-ff473209ea16$/);
 });
 
-test('the balance timeline contains sourced changes grouped by announcement, without adding combination previews', () => {
+test('the balance timeline contains sourced changes grouped by announcement without roster additions', () => {
   const [december, earlier] = chaosBalanceTimeline();
   assert.deepEqual([december.season, december.date, december.dateKind, december.changes.length], [4, '2026-12-01', 'announced', 131]);
   assert.equal(new Set(december.changes.map(change => change.cardSlug)).size, 80);
@@ -91,14 +91,13 @@ test('qualitative buffs and nerfs have directions and uncertain changes are rewo
   }
 });
 
-test('December projects all published changes, keeps S3 slots stable, and adds sourced Legendary previews', () => {
+test('December projects all published balance changes and keeps S3 slots stable', () => {
   const s3 = chaosModifiersForSeason(3);
   const s4 = chaosModifiersForSeason(4);
   const slugs = new Set(s3.map(row => row.cardSlug));
   const history = [...slugs].map(slug => chaosCardSnapshots(baseCard(slug, slug))[0]);
   assert.deepEqual(s3, CHAOS_SEASON_3_MODIFIERS);
   assert.deepEqual(s4.filter(row => row.rarity !== 'legendary').map(row => row.id), s3.map(row => row.id));
-  assert.equal(new Set(s4.map(row => row.id)).size, 344);
   assert.equal(history.filter(snapshot => snapshot.changes.length).length, 80);
   assert.equal(history.flatMap(snapshot => snapshot.changes).length, 131);
 
@@ -108,10 +107,34 @@ test('December projects all published changes, keeps S3 slots stable, and adds s
   assert.match(december.modifiers.find(row => row.rarity === 'epic').description, /Fireballs/);
   assert.match(november.modifiers.find(row => row.rarity === 'rare').description, /Fireball/i);
   assert.ok(december.changes.every(change => change.sourceUrl === CHAOS_SEASON_4_SOURCE + '#Reworked-Modifiers'));
-  const combined = s4.find(row => row.cardSlug === 'baby-dragon' && row.rarity === 'legendary');
-  assert.match(combined.description, /Common.*\nRare.*3,000 HP.*\nEpic.*Fireballs/);
-  assert.match(combined.sourceUrl, /#Legendary-Modifiers$/);
   assert.match(s4.find(row => row.id === 'mega-minion-1').description, /6 Mini Mega Minions/);
+});
+
+test('December exposes the same 51 Legendary modifiers on card details and the tier list', () => {
+  const s4 = chaosModifiersForSeason(4);
+  const legendary = s4.filter(row => row.rarity === 'legendary');
+  assert.equal(legendary.length, 51);
+  assert.equal(new Set(legendary.map(row => row.cardSlug)).size, 51);
+  assert.equal(new Set(s4.map(row => row.id)).size, s4.length);
+
+  for (const { cardSlug, cardName, id, rarity, name, description, sourceUrl } of legendary) {
+    assert.equal(id, `chaos-legendary:${cardSlug}`);
+    assert.ok(name.trim() && description.trim(), cardSlug);
+    assert.match(sourceUrl, /#s-4\.[123]\.\d+$/);
+    const history = chaosCardSnapshots(baseCard(cardName, cardSlug));
+    assert.equal(history[0].id, 'season-4');
+    assert.deepEqual(history[0].modifiers.filter(row => row.rarity === 'legendary'), [
+      { id, rarity, name, description, sourceUrl },
+    ]);
+    assert.ok(history.slice(1).every(season => season.modifiers.every(row => row.rarity !== 'legendary')));
+  }
+
+  const [babyDragon] = chaosCardSnapshots(baseCard('Baby Dragon'));
+  assert.deepEqual(babyDragon.modifiers.map(row => row.rarity), ['common', 'rare', 'epic']);
+  const [mirror, earlier] = chaosCardSnapshots(baseCard('Mirror'));
+  assert.equal(earlier, undefined);
+  assert.deepEqual(mirror.modifiers.map(row => row.rarity), ['legendary']);
+  assert.match(mirror.modifiers[0].description, /cop(y|ies).*Legendary/i);
 });
 
 test('sparse sourced season revisions leave prior snapshots and unrelated modifiers intact', () => {
